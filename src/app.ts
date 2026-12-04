@@ -8,6 +8,7 @@ import { env } from '@/config/env';
 import { errorHandler, notFoundHandler } from '@/lib/errors/error-handler';
 import { logger } from '@/lib/logger';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/request-id';
+import { healthRouter } from '@/modules/health/health.routes';
 
 const JSON_BODY_LIMIT = '100kb';
 
@@ -38,9 +39,7 @@ export function createApp(): Express {
   );
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
-  app.get('/health', (_req, res) => {
-    res.json({ data: { status: 'ok' } });
-  });
+  app.use('/health', healthRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

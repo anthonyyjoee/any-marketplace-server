@@ -9,3 +9,33 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  customer
+  admin
+
+  @@map("role")
+}
+
+enum Locale {
+  id
+  en
+
+  @@map("locale")
+}
+
+/// One row per Supabase Auth user (customers and admins). Email and password live in auth.users.
+model Profile {
+  /// Same id as auth.users; the row is created by a trigger when someone signs up.
+  id        String   @id @db.Uuid
+  name      String?
+  /// E.164, e.g. +6281234567890.
+  phone     String?
+  role      Role     @default(customer)
+  /// Language for emails; copied from the sign-up metadata.
+  locale    Locale   @default(id)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("profiles")
+}

@@ -92,6 +92,9 @@ export default defineConfig(
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
 
+      // Logging goes through pino (`logger` / `req.log`), which redacts secrets.
+      'no-console': 'error',
+
       // Size
       'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
     },

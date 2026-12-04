@@ -26,3 +26,21 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  deploy-production:
+    name: Deploy production
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PRODUCTION }}
+    steps:
+      # The hook deploys the head of main, which is the release commit at this point. Its URL is a
+      # secret because anyone holding it can deploy.
+      - name: Trigger the Render deploy hook
+        if: env.DEPLOY_HOOK != ''
+        run: curl --fail --silent --show-error --request POST "$DEPLOY_HOOK" > /dev/null
+      - name: Skip without a deploy hook
+        if: env.DEPLOY_HOOK == ''
+        run: echo "::notice::RENDER_DEPLOY_HOOK_PRODUCTION is not set, so production was not deployed."

@@ -30,7 +30,7 @@ export default defineConfig(
     settings: {
       'import-x/resolver': { typescript: true, node: true },
       'import/resolver': { typescript: true, node: true },
-      'import-x/internal-regex': '^@/',
+      'import-x/internal-regex': '^@(test)?/',
       'boundaries/elements': [
         { type: 'module', pattern: 'src/modules/*', capture: ['module'] },
         // Everything else in src (lib, jobs, providers, config, …), so it is checked too.
@@ -91,6 +91,8 @@ export default defineConfig(
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/explicit-module-boundary-types': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
+      // Express recognises error handlers by their 4 parameters, so `_next` must stay.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
 
       // Logging goes through pino (`logger` / `req.log`), which redacts secrets.
       'no-console': 'error',

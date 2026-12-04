@@ -44,11 +44,12 @@ Lists add `meta`:
 | 403 | Signed in but not allowed | `FORBIDDEN` |
 | 404 | Resource doesn't exist (or isn't visible to this user) | `NOT_FOUND` |
 | 409 | Conflicts with current state | `OUT_OF_STOCK`, `INVALID_STATUS_TRANSITION`, `CART_EMPTY` |
+| 413 | Request body is too large | `PAYLOAD_TOO_LARGE` |
 | 429 | Rate limited (`Retry-After` header says when to retry) | `RATE_LIMITED` |
 | 502 | An outside service failed | `PAYMENT_PROVIDER_ERROR`, `SHIPPING_PROVIDER_ERROR` |
 | 500 | Bug | `INTERNAL_ERROR` |
 
-The client shows users a translated message based on `code`, never `message`.
+The client shows users a translated message based on `code`, never `message`. Every code is listed in `src/lib/errors/codes.ts`.
 
 ## Data types
 

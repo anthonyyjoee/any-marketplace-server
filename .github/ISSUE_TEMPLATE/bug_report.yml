@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in the API doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Endpoint, request body (no tokens or personal data) and response.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options: [Local, Staging, Production]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error and time
+      description: Error response and approximate time, so the logs can be found.
+      render: text

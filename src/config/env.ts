@@ -17,6 +17,10 @@ const envSchema = z.object({
   CORS_ORIGINS: commaSeparatedUrls,
   /** Postgres through Supabase's session pooler (port 5432), as the table-owning `postgres` role. */
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  /** The Supabase project URL (local: http://127.0.0.1:54321). */
+  SUPABASE_URL: z.url(),
+  /** Publishable (public) key; enough to verify access tokens. */
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;

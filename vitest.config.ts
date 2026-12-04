@@ -17,6 +17,9 @@ export default defineConfig({
       CORS_ORIGINS: 'http://localhost:3000',
       // The local Supabase stack; only integration tests connect to it.
       DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+      SUPABASE_URL: 'http://127.0.0.1:54321',
+      // Unit tests never call Supabase; integration tests use the local stack's real keys.
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_unit-tests',
     },
     exclude: ['**/*.int.test.ts', 'node_modules/**'],
     coverage: {

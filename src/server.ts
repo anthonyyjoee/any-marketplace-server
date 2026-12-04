@@ -1,3 +1,3 @@
-const port = Number(process.env.PORT ?? 4000);
+const DEFAULT_PORT = 4000;
 
-console.log(`any-marketplace-server will listen on port ${port}`);
+console.log(`any-marketplace-server will listen on port ${DEFAULT_PORT}`);

@@ -29,6 +29,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
+      - name: Check openapi.json is up to date
+        run: |
+          npm run openapi
+          git diff --exit-code openapi.json || {
+            echo "::error file=openapi.json::openapi.json is out of date. Run npm run openapi and commit the result."
+            exit 1
+          }
       - name: Upload coverage
         if: env.CODECOV_TOKEN != ''
         uses: codecov/codecov-action@v7

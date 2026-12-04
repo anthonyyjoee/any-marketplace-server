@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { parseEnv } from './env';
 
 const DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const validSource = { CORS_ORIGINS: 'http://localhost:3000', DATABASE_URL };
+const validSource = {
+  CORS_ORIGINS: 'http://localhost:3000',
+  DATABASE_URL,
+  SUPABASE_URL: 'http://127.0.0.1:54321',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+};
 
 describe('parseEnv', () => {
   it('applies defaults when optional variables are missing', () => {

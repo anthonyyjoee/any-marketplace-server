@@ -133,6 +133,11 @@ export default defineConfig(
     rules: { 'import-x/no-default-export': 'off', 'n/no-process-env': 'off' },
   },
   {
+    // Test helpers read the keys the integration config takes from the local Supabase stack.
+    files: ['test/**'],
+    rules: { 'n/no-process-env': 'off' },
+  },
+  {
     files: ['*.js'],
     extends: [tsConfigs.disableTypeChecked],
   },

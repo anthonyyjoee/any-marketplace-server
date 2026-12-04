@@ -45,7 +45,7 @@ Requirements: Node.js 24 (`nvm use`), npm, and Docker (for the local Supabase st
 ```bash
 npm ci
 cp .env.example .env
-npx supabase start           # local Postgres + Auth
+npm run db:start             # local Postgres + Auth in Docker (db:stop, db:reset)
 npm run db:migrate           # apply Prisma migrations
 npm run seed:admin           # create the first admin account
 npm run dev                  # http://localhost:4000

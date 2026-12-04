@@ -56,9 +56,9 @@ jobs:
       - run: npm ci
       # The local Supabase stack (Postgres + Auth in Docker) once the project defines one.
       - name: Start Supabase
-        if: hashFiles('supabase/config.toml') != ''
+        if: hashFiles('supabase/config.jsonc') != ''
         run: npx supabase start
       - run: npm run test:int
       - name: Stop Supabase
-        if: always() && hashFiles('supabase/config.toml') != ''
+        if: always() && hashFiles('supabase/config.jsonc') != ''
         run: npx supabase stop --no-backup

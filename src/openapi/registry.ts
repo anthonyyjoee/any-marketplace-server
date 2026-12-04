@@ -14,6 +14,14 @@ extendZodWithOpenApi(z);
  */
 export const registry = new OpenAPIRegistry();
 
+/** Routes behind requireAuth or requireAdmin list this under `security`. */
+export const bearerAuth = registry.registerComponent('securitySchemes', 'bearerAuth', {
+  type: 'http',
+  scheme: 'bearer',
+  bearerFormat: 'JWT',
+  description: 'A Supabase access token.',
+});
+
 const errorBody = registry.register(
   'Error',
   z.object({

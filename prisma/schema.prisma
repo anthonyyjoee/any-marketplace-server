@@ -6,6 +6,15 @@ generator client {
   moduleFormat = "esm"
 }
 
+/// Draws docs/erd.svg. Runs only with `npm run erd`; the other scripts generate just the client.
+generator erd {
+  provider        = "prisma-erd-generator"
+  output          = "../docs/erd.svg"
+  renderer        = "graphviz"
+  includeComments = false
+  ignoreEnums     = true
+}
+
 datasource db {
   provider = "postgresql"
 }

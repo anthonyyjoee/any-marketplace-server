@@ -34,6 +34,9 @@ model Profile {
   role      Role     @default(customer)
   /// Language for emails; copied from the sign-up metadata.
   locale    Locale   @default(id)
+  cart      Cart?
+  orders    Order[]
+  refunds   Refund[]
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -108,6 +111,7 @@ model Product {
   images           ProductImage[]
   digitalAssets    DigitalAsset[]
   licenseKeys      LicenseKey[]
+  orderItems       OrderItem[]
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -118,27 +122,29 @@ model Product {
 
 /// One sellable combination of option values. Every product has at least one.
 model ProductVariant {
-  id             String   @id @default(uuid()) @db.Uuid
-  productId      String   @map("product_id") @db.Uuid
-  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku            String   @unique
+  id             String      @id @default(uuid()) @db.Uuid
+  productId      String      @map("product_id") @db.Uuid
+  product        Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String      @unique
   /// One value key per option key, e.g. { "size": "500g", "grind": "whole" }; {} without options.
-  optionValues   Json     @default("{}") @map("option_values")
+  optionValues   Json        @default("{}") @map("option_values")
   /// Whole rupiah.
   price          BigInt
   /// Whole rupiah; shown struck through when higher than price.
-  compareAtPrice BigInt?  @map("compare_at_price")
-  stock          Int      @default(0)
+  compareAtPrice BigInt?     @map("compare_at_price")
+  stock          Int         @default(0)
   /// Physical variants only; shipping rates use it.
-  weightG        Int?     @map("weight_g")
-  lengthCm       Int?     @map("length_cm")
-  widthCm        Int?     @map("width_cm")
-  heightCm       Int?     @map("height_cm")
+  weightG        Int?        @map("weight_g")
+  lengthCm       Int?        @map("length_cm")
+  widthCm        Int?        @map("width_cm")
+  heightCm       Int?        @map("height_cm")
   /// Switched-off combinations stay in the table but can't be bought.
-  isActive       Boolean  @default(true) @map("is_active")
-  sort           Int      @default(0)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  isActive       Boolean     @default(true) @map("is_active")
+  sort           Int         @default(0)
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([productId, sort])
   @@map("product_variants")
@@ -175,17 +181,227 @@ model DigitalAsset {
 
 /// One key per unit sold; unassigned while orderItemId is null.
 model LicenseKey {
-  id           String    @id @default(uuid()) @db.Uuid
-  productId    String    @map("product_id") @db.Uuid
-  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id           String     @id @default(uuid()) @db.Uuid
+  productId    String     @map("product_id") @db.Uuid
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   /// Encrypted by the API before it is stored; never logged.
-  keyEncrypted String    @map("key_encrypted")
+  keyEncrypted String     @map("key_encrypted")
   /// SHA-256 of the plain key, so the same key can't be imported twice.
-  keyHash      String    @unique @map("key_hash")
-  orderItemId  String?   @unique @map("order_item_id") @db.Uuid
-  assignedAt   DateTime? @map("assigned_at") @db.Timestamptz
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  keyHash      String     @unique @map("key_hash")
+  orderItemId  String?    @unique @map("order_item_id") @db.Uuid
+  orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  assignedAt   DateTime?  @map("assigned_at") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([productId, orderItemId])
   @@map("license_keys")
+}
+
+// Cart and orders -------------------------------------------------------------------------------
+
+/// A signed-in customer's cart (userId) or a guest's (guestTokenHash), never both.
+model Cart {
+  id             String     @id @default(uuid()) @db.Uuid
+  userId         String?    @unique @map("user_id") @db.Uuid
+  user           Profile?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the guest's cart_token cookie; the token itself is never stored.
+  guestTokenHash String?    @unique @map("guest_token_hash")
+  items          CartItem[]
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([updatedAt])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  cartId    String         @map("cart_id") @db.Uuid
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId String         @map("variant_id") @db.Uuid
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+/// See the PRD's order status table for the allowed transitions.
+enum OrderStatus {
+  pending_payment
+  paid
+  processing
+  shipped
+  delivered
+  completed
+  cancelled
+  refunded
+
+  @@map("order_status")
+}
+
+model Order {
+  id              String      @id @default(uuid()) @db.Uuid
+  /// Also the invoice number, e.g. INV-20261204-0001.
+  number          String      @unique
+  /// Null for guest orders; guests look them up by number and email.
+  userId          String?     @map("user_id") @db.Uuid
+  user            Profile?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email           String
+  name            String
+  /// E.164.
+  phone           String
+  status          OrderStatus @default(pending_payment)
+  /// Whole rupiah: total = subtotal + shippingCost (no tax, the business isn't PKP).
+  subtotal        BigInt
+  shippingCost    BigInt      @default(0) @map("shipping_cost")
+  total           BigInt
+  currency        String      @default("IDR")
+  /// Language of the customer's emails and invoice.
+  locale          Locale
+  /// Snapshot of the address at checkout (recipient, phone, province, city, district, postal code,
+  /// line, rajaOngkirCityId); null when the order has no physical items.
+  shippingAddress Json?       @map("shipping_address")
+  courier         String?
+  courierService  String?     @map("courier_service")
+  trackingNo      String?     @map("tracking_no")
+  /// Internal notes from the admin; never shown to the customer.
+  notes           String?
+  paidAt          DateTime?   @map("paid_at") @db.Timestamptz
+  shippedAt       DateTime?   @map("shipped_at") @db.Timestamptz
+  completedAt     DateTime?   @map("completed_at") @db.Timestamptz
+  cancelledAt     DateTime?   @map("cancelled_at") @db.Timestamptz
+  items           OrderItem[]
+  payments        Payment[]
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([email])
+  @@map("orders")
+}
+
+/// A line of an order, with what was bought copied at checkout so later catalog edits never
+/// change it.
+model OrderItem {
+  id              String          @id @default(uuid()) @db.Uuid
+  orderId         String          @map("order_id") @db.Uuid
+  order           Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String?         @map("product_id") @db.Uuid
+  product         Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId       String?         @map("variant_id") @db.Uuid
+  variant         ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  type            ProductType
+  /// { "id": "Kopi Gayo", "en": "Gayo Coffee" }
+  nameSnapshot    Json            @map("name_snapshot")
+  /// The chosen option labels in both languages; [] without options.
+  optionsSnapshot Json            @default("[]") @map("options_snapshot")
+  skuSnapshot     String          @map("sku_snapshot")
+  /// Whole rupiah per unit.
+  priceSnapshot   BigInt          @map("price_snapshot")
+  weightGSnapshot Int?            @map("weight_g_snapshot")
+  quantity        Int
+  licenseKeys     LicenseKey[]
+  download        Download?
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+enum PaymentProvider {
+  xendit
+
+  @@map("payment_provider")
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  expired
+  failed
+
+  @@map("payment_status")
+}
+
+/// One attempt to pay an order through a provider (a Xendit invoice).
+model Payment {
+  id          String          @id @default(uuid()) @db.Uuid
+  orderId     String          @map("order_id") @db.Uuid
+  order       Order           @relation(fields: [orderId], references: [id])
+  provider    PaymentProvider
+  /// The provider's id for it, e.g. the Xendit invoice id.
+  providerRef String          @map("provider_ref")
+  status      PaymentStatus   @default(pending)
+  /// Whole rupiah.
+  amount      BigInt
+  /// What the customer paid with, as the provider reports it (QRIS, BCA virtual account, …).
+  method      String?
+  checkoutUrl String?         @map("checkout_url")
+  expiresAt   DateTime?       @map("expires_at") @db.Timestamptz
+  paidAt      DateTime?       @map("paid_at") @db.Timestamptz
+  /// The provider's last payload, minus secrets.
+  raw         Json?
+  refunds     Refund[]
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([provider, providerRef])
+  @@index([orderId])
+  @@map("payments")
+}
+
+enum RefundMethod {
+  /// Through the payment provider's refund API.
+  provider
+  /// Paid back by bank transfer and recorded by the admin.
+  manual_bank_transfer
+
+  @@map("refund_method")
+}
+
+enum RefundStatus {
+  pending
+  succeeded
+  failed
+
+  @@map("refund_status")
+}
+
+model Refund {
+  id          String       @id @default(uuid()) @db.Uuid
+  paymentId   String       @map("payment_id") @db.Uuid
+  payment     Payment      @relation(fields: [paymentId], references: [id])
+  /// Whole rupiah; partial refunds are allowed.
+  amount      BigInt
+  reason      String
+  method      RefundMethod
+  status      RefundStatus @default(pending)
+  providerRef String?      @map("provider_ref")
+  /// The admin who issued it.
+  createdById String?      @map("created_by_id") @db.Uuid
+  createdBy   Profile?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+/// Download allowance for a digital order line (5 by default; the admin can reset it).
+model Download {
+  id          String    @id @default(uuid()) @db.Uuid
+  orderItemId String    @unique @map("order_item_id") @db.Uuid
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  count       Int       @default(0)
+  max         Int       @default(5)
+  lastAt      DateTime? @map("last_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("downloads")
 }

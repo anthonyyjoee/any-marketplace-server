@@ -1,0 +1,11 @@
+// Source of truth for the database. Change it only through migrations: docs/how-to/add-migration.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

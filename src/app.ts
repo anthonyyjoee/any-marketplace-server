@@ -4,6 +4,7 @@ import type { Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
+import { apiRouter } from '@/api-router';
 import { env } from '@/config/env';
 import { errorHandler, notFoundHandler } from '@/lib/errors/error-handler';
 import { logger } from '@/lib/logger';
@@ -42,6 +43,7 @@ export function createApp(): Express {
 
   app.use('/health', healthRouter);
   app.use(apiReferenceRouter);
+  app.use('/api/v1', apiRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

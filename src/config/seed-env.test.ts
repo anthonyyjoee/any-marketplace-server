@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseSeedEnv } from './seed-env';
+import { parseSeedEnv, supabaseAdminConfig } from './seed-env';
 
 const base = { SUPABASE_URL: 'http://127.0.0.1:54321', SUPABASE_SECRET_KEY: 'sb_secret_test' };
 
@@ -15,7 +15,13 @@ describe('parseSeedEnv', () => {
     ).toThrow(/ADMIN_EMAIL[\s\S]*ADMIN_PASSWORD/);
   });
 
-  it('requires the secret key', () => {
-    expect(() => parseSeedEnv({ SUPABASE_URL: base.SUPABASE_URL })).toThrow(/SUPABASE_SECRET_KEY/);
+  it('asks for the secret key only when accounts are created', () => {
+    const seedEnv = parseSeedEnv({ SUPABASE_URL: base.SUPABASE_URL });
+
+    expect(() => supabaseAdminConfig(seedEnv)).toThrow(/SUPABASE_SECRET_KEY/);
+    expect(supabaseAdminConfig(parseSeedEnv(base))).toEqual({
+      url: base.SUPABASE_URL,
+      secretKey: base.SUPABASE_SECRET_KEY,
+    });
   });
 });

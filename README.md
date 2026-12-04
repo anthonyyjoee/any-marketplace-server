@@ -47,13 +47,45 @@ Requirements: Node.js 24 (`nvm use`), npm, and Docker (for the local Supabase st
 npm ci
 cp .env.example .env
 npm run db:start             # local Postgres + Auth in Docker (db:stop, db:reset)
-npm run db:migrate           # apply Prisma migrations
-npm run seed:demo            # demo catalog, plus demo logins if DEMO_PASSWORD is set (safe to re-run)
-npm run seed:admin           # create the first admin account
-npm run dev                  # http://localhost:4000
 ```
 
-Run `npm run check` (lint, typecheck, unit tests) and `npm run test:int` (integration tests) before opening a pull request.
+`db:start` prints the local keys. Put `PUBLISHABLE_KEY` into `SUPABASE_PUBLISHABLE_KEY` and `SECRET_KEY` into `SUPABASE_SECRET_KEY` in `.env` (run `npx supabase status` to see them again), and choose `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `DEMO_PASSWORD`. Then:
+
+```bash
+npm run db:migrate           # apply Prisma migrations
+npm run seed:admin           # create the store owner's admin account
+npm run seed:demo            # demo catalog, plus demo logins if DEMO_PASSWORD is set (safe to re-run)
+npm run dev                  # http://localhost:4000, API reference at /docs
+```
+
+Run `npm run check` (lint, typecheck, unit tests) and `npm run test:int` (integration tests, with the local stack running) before opening a pull request.
+
+Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign-up and password-reset mails) at http://127.0.0.1:54324.
+
+## Environment variables
+
+`src/config/env.ts` validates them at start-up and refuses to run if one is missing or invalid. Locally they come from `.env`; on Render they are set per service (see [release](docs/how-to/release.md)).
+
+| Variable | Used by | Local value | Deployed value |
+| --- | --- | --- | --- |
+| `NODE_ENV` | API | `development` | `production` (set in `render.yaml`) |
+| `PORT` | API | `4000` | Set by Render |
+| `LOG_LEVEL` | API | `debug` | `info` |
+| `CORS_ORIGINS` | API | `http://localhost:3000` | The client's origin(s), comma-separated |
+| `DATABASE_URL` | API, migrations | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` | Supabase **Connect → Session pooler** URL (port 5432) |
+| `SUPABASE_URL` | API, seeds | `http://127.0.0.1:54321` | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | API | `PUBLISHABLE_KEY` from `npx supabase status` | Supabase **Project Settings → API Keys** |
+| `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
+| `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |
+
+Each environment uses its own Supabase project, so staging and production have different values. The Supabase projects need asymmetric JWT signing keys (**Authentication → JWT Keys**), so the API verifies tokens without calling Supabase.
+
+## Keeping the free services awake
+
+Render's free web services sleep after 15 minutes without traffic, and the first request after that takes up to about a minute. Point a free uptime monitor (for example UptimeRobot or cron-job.org) at `https://<production API>/health` every 10 minutes. Ping production only: the free plan's monthly instance hours cover one always-on service, not two, so staging is left to sleep.
+
+Free Supabase projects pause after a week with no activity; a demo that gets regular visits stays active, and a paused project can be restored from the Supabase dashboard.
 
 ## License
 

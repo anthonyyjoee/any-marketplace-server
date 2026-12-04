@@ -10,7 +10,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'prisma/**/*.test.ts'],
     env: {
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
@@ -18,7 +18,7 @@ export default defineConfig({
       // The local Supabase stack; only integration tests connect to it.
       DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
     },
-    exclude: ['src/**/*.int.test.ts'],
+    exclude: ['**/*.int.test.ts', 'node_modules/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],

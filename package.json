@@ -24,6 +24,7 @@
     "db:reset": "prisma migrate reset --force",
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:generate": "prisma generate",
+    "seed:demo": "prisma db seed",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepare": "husky",
     "postinstall": "prisma generate"

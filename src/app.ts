@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from '@/lib/errors/error-handler';
 import { logger } from '@/lib/logger';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/request-id';
 import { healthRouter } from '@/modules/health/health.routes';
+import { apiReferenceRouter } from '@/openapi/reference';
 
 const JSON_BODY_LIMIT = '100kb';
 
@@ -40,6 +41,7 @@ export function createApp(): Express {
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.use('/health', healthRouter);
+  app.use(apiReferenceRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

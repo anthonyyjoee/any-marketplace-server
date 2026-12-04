@@ -28,6 +28,7 @@ export async function buildOpenApiDocument(): Promise<OpenApiDocument> {
       description:
         'REST API of a bilingual one-seller store in Indonesia. Rules every endpoint follows: `docs/api-contract.md`.',
     },
-    servers: [{ url: 'http://localhost:4000', description: 'Local' }],
+    // Relative, so "Try it" on /docs calls the server that serves the page.
+    servers: [{ url: '/', description: 'This server' }],
   });
 }

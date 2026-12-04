@@ -27,18 +27,20 @@ enum Locale {
 /// One row per Supabase Auth user (customers and admins). Email and password live in auth.users.
 model Profile {
   /// Same id as auth.users; the row is created by a trigger when someone signs up.
-  id        String   @id @db.Uuid
+  id        String     @id @db.Uuid
   name      String?
   /// E.164, e.g. +6281234567890.
   phone     String?
-  role      Role     @default(customer)
+  role      Role       @default(customer)
   /// Language for emails; copied from the sign-up metadata.
-  locale    Locale   @default(id)
+  locale    Locale     @default(id)
   cart      Cart?
   orders    Order[]
   refunds   Refund[]
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  addresses Address[]
+  auditLogs AuditLog[]
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("profiles")
 }
@@ -122,29 +124,30 @@ model Product {
 
 /// One sellable combination of option values. Every product has at least one.
 model ProductVariant {
-  id             String      @id @default(uuid()) @db.Uuid
-  productId      String      @map("product_id") @db.Uuid
-  product        Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku            String      @unique
+  id                String             @id @default(uuid()) @db.Uuid
+  productId         String             @map("product_id") @db.Uuid
+  product           Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku               String             @unique
   /// One value key per option key, e.g. { "size": "500g", "grind": "whole" }; {} without options.
-  optionValues   Json        @default("{}") @map("option_values")
+  optionValues      Json               @default("{}") @map("option_values")
   /// Whole rupiah.
-  price          BigInt
+  price             BigInt
   /// Whole rupiah; shown struck through when higher than price.
-  compareAtPrice BigInt?     @map("compare_at_price")
-  stock          Int         @default(0)
+  compareAtPrice    BigInt?            @map("compare_at_price")
+  stock             Int                @default(0)
   /// Physical variants only; shipping rates use it.
-  weightG        Int?        @map("weight_g")
-  lengthCm       Int?        @map("length_cm")
-  widthCm        Int?        @map("width_cm")
-  heightCm       Int?        @map("height_cm")
+  weightG           Int?               @map("weight_g")
+  lengthCm          Int?               @map("length_cm")
+  widthCm           Int?               @map("width_cm")
+  heightCm          Int?               @map("height_cm")
   /// Switched-off combinations stay in the table but can't be bought.
-  isActive       Boolean     @default(true) @map("is_active")
-  sort           Int         @default(0)
-  cartItems      CartItem[]
-  orderItems     OrderItem[]
-  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  isActive          Boolean            @default(true) @map("is_active")
+  sort              Int                @default(0)
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  stockReservations StockReservation[]
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([productId, sort])
   @@map("product_variants")
@@ -243,40 +246,41 @@ enum OrderStatus {
 }
 
 model Order {
-  id              String      @id @default(uuid()) @db.Uuid
+  id              String             @id @default(uuid()) @db.Uuid
   /// Also the invoice number, e.g. INV-20261204-0001.
-  number          String      @unique
+  number          String             @unique
   /// Null for guest orders; guests look them up by number and email.
-  userId          String?     @map("user_id") @db.Uuid
-  user            Profile?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId          String?            @map("user_id") @db.Uuid
+  user            Profile?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   email           String
   name            String
   /// E.164.
   phone           String
-  status          OrderStatus @default(pending_payment)
+  status          OrderStatus        @default(pending_payment)
   /// Whole rupiah: total = subtotal + shippingCost (no tax, the business isn't PKP).
   subtotal        BigInt
-  shippingCost    BigInt      @default(0) @map("shipping_cost")
+  shippingCost    BigInt             @default(0) @map("shipping_cost")
   total           BigInt
-  currency        String      @default("IDR")
+  currency        String             @default("IDR")
   /// Language of the customer's emails and invoice.
   locale          Locale
   /// Snapshot of the address at checkout (recipient, phone, province, city, district, postal code,
   /// line, rajaOngkirCityId); null when the order has no physical items.
-  shippingAddress Json?       @map("shipping_address")
+  shippingAddress Json?              @map("shipping_address")
   courier         String?
-  courierService  String?     @map("courier_service")
-  trackingNo      String?     @map("tracking_no")
+  courierService  String?            @map("courier_service")
+  trackingNo      String?            @map("tracking_no")
   /// Internal notes from the admin; never shown to the customer.
   notes           String?
-  paidAt          DateTime?   @map("paid_at") @db.Timestamptz
-  shippedAt       DateTime?   @map("shipped_at") @db.Timestamptz
-  completedAt     DateTime?   @map("completed_at") @db.Timestamptz
-  cancelledAt     DateTime?   @map("cancelled_at") @db.Timestamptz
+  paidAt          DateTime?          @map("paid_at") @db.Timestamptz
+  shippedAt       DateTime?          @map("shipped_at") @db.Timestamptz
+  completedAt     DateTime?          @map("completed_at") @db.Timestamptz
+  cancelledAt     DateTime?          @map("cancelled_at") @db.Timestamptz
   items           OrderItem[]
   payments        Payment[]
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  reservations    StockReservation[]
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
@@ -404,4 +408,104 @@ model Download {
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("downloads")
+}
+
+// Operations ------------------------------------------------------------------------------------
+
+/// A customer's saved shipping address.
+model Address {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  user             Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient        String
+  /// E.164.
+  phone            String
+  province         String
+  /// City or regency.
+  city             String
+  /// Kecamatan; collected for the shipping label (rates are city to city).
+  district         String
+  postalCode       String   @map("postal_code")
+  /// Street, number, RT/RW and other details.
+  line             String
+  /// RajaOngkir's id for the city, used to calculate rates.
+  rajaongkirCityId Int      @map("rajaongkir_city_id")
+  /// At most one per user (a partial unique index enforces it).
+  isDefault        Boolean  @default(false) @map("is_default")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+/// Stock held for a pending order; a job releases it when the order isn't paid in time.
+model StockReservation {
+  id         String         @id @default(uuid()) @db.Uuid
+  variantId  String         @map("variant_id") @db.Uuid
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  orderId    String         @map("order_id") @db.Uuid
+  order      Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  quantity   Int
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz
+  /// Set when the stock went back (expired or cancelled); kept so releasing twice is a no-op.
+  releasedAt DateTime?      @map("released_at") @db.Timestamptz
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([releasedAt, expiresAt])
+  @@index([orderId])
+  @@map("stock_reservations")
+}
+
+/// Each provider event is handled once: a repeated delivery finds its row and stops.
+model WebhookEvent {
+  id          String          @id @default(uuid()) @db.Uuid
+  provider    PaymentProvider
+  eventId     String          @map("event_id")
+  type        String?
+  receivedAt  DateTime        @default(now()) @map("received_at") @db.Timestamptz
+  processedAt DateTime?       @map("processed_at") @db.Timestamptz
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}
+
+/// Store settings edited in the admin: store profile, origin address, couriers, email sender.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("settings")
+}
+
+/// Landing-page blocks (hero, FAQ, testimonials, …) per language.
+model PageContent {
+  key       String
+  locale    Locale
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@id([key, locale])
+  @@map("page_content")
+}
+
+/// Who changed a price, stock level or order status, when, and from what to what.
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Null for changes made by the system (jobs, payment callbacks).
+  actorId   String?  @map("actor_id") @db.Uuid
+  actor     Profile? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// e.g. product_variant, order
+  entity    String
+  entityId  String   @map("entity_id") @db.Uuid
+  /// e.g. price.update, stock.update, status.update
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([entity, entityId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

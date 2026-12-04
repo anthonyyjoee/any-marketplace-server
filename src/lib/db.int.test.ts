@@ -1,24 +1,12 @@
-import { randomUUID } from 'node:crypto';
-
 import { afterAll, describe, expect, it } from 'vitest';
+
+import { createAuthUser, deleteAuthUser } from '@test/factories/users';
 
 import { prisma } from './db';
 
 afterAll(async () => {
   await prisma.$disconnect();
 });
-
-async function createAuthUser(metadata: Record<string, string>): Promise<string> {
-  const id = randomUUID();
-  await prisma.$executeRaw`
-    INSERT INTO auth.users (id, email, raw_user_meta_data)
-    VALUES (${id}::uuid, ${`${id}@example.com`}, ${JSON.stringify(metadata)}::jsonb)`;
-  return id;
-}
-
-async function deleteAuthUser(id: string): Promise<void> {
-  await prisma.$executeRaw`DELETE FROM auth.users WHERE id = ${id}::uuid`;
-}
 
 describe('prisma', () => {
   it('connects to the local database as the table owner', async () => {

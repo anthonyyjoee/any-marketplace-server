@@ -11,12 +11,18 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
-    env: { NODE_ENV: 'test', LOG_LEVEL: 'silent', CORS_ORIGINS: 'http://localhost:3000' },
+    env: {
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      CORS_ORIGINS: 'http://localhost:3000',
+      // The local Supabase stack; only integration tests connect to it.
+      DATABASE_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+    },
     exclude: ['src/**/*.int.test.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/openapi/generate.ts'],
+      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/openapi/generate.ts', 'src/generated/**'],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 80, functions: 80, statements: 80, branches: 75 },
     },

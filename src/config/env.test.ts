@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { parseEnv } from './env';
 
-const validSource = { CORS_ORIGINS: 'http://localhost:3000' };
+const DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const validSource = { CORS_ORIGINS: 'http://localhost:3000', DATABASE_URL };
 
 describe('parseEnv', () => {
   it('applies defaults when optional variables are missing', () => {
@@ -12,7 +13,7 @@ describe('parseEnv', () => {
   });
 
   it('splits CORS_ORIGINS into a list of origins', () => {
-    const env = parseEnv({ CORS_ORIGINS: 'https://a.example, https://b.example' });
+    const env = parseEnv({ ...validSource, CORS_ORIGINS: 'https://a.example, https://b.example' });
 
     expect(env.CORS_ORIGINS).toEqual(['https://a.example', 'https://b.example']);
   });
@@ -21,5 +22,11 @@ describe('parseEnv', () => {
     const source = { PORT: 'not-a-number', CORS_ORIGINS: 'not a url' };
 
     expect(() => parseEnv(source)).toThrow(/PORT[\s\S]*CORS_ORIGINS/);
+  });
+
+  it('accepts only a Postgres DATABASE_URL', () => {
+    expect(() => parseEnv({ ...validSource, DATABASE_URL: 'mysql://root@localhost/db' })).toThrow(
+      /DATABASE_URL/,
+    );
   });
 });

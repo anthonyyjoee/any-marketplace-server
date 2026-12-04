@@ -13,7 +13,7 @@ const crossModuleRelative = {
 };
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', 'src/generated/'] },
   js.configs.recommended,
   tsConfigs.recommendedTypeChecked,
   importX.flatConfigs.recommended,

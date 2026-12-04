@@ -39,3 +39,153 @@ model Profile {
 
   @@map("profiles")
 }
+
+// Catalog ---------------------------------------------------------------------------------------
+
+enum ProductType {
+  physical
+  digital
+
+  @@map("product_type")
+}
+
+enum ProductStatus {
+  draft
+  active
+  archived
+
+  @@map("product_status")
+}
+
+/// How a digital product is delivered: a downloadable file, or one license key per unit.
+enum DigitalDelivery {
+  file
+  license_key
+
+  @@map("digital_delivery")
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  parentId  String?    @map("parent_id") @db.Uuid
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  slugId    String     @unique @map("slug_id")
+  slugEn    String     @unique @map("slug_en")
+  nameId    String     @map("name_id")
+  nameEn    String     @map("name_en")
+  sort      Int        @default(0)
+  products  Product[]
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([parentId, sort])
+  @@map("categories")
+}
+
+model Product {
+  id               String           @id @default(uuid()) @db.Uuid
+  type             ProductType
+  status           ProductStatus    @default(draft)
+  /// Set only for digital products (a check constraint enforces it).
+  digitalDelivery  DigitalDelivery? @map("digital_delivery")
+  categoryId       String?          @map("category_id") @db.Uuid
+  category         Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  slugId           String           @unique @map("slug_id")
+  slugEn           String           @unique @map("slug_en")
+  nameId           String           @map("name_id")
+  nameEn           String           @map("name_en")
+  descriptionId    String           @default("") @map("description_id")
+  descriptionEn    String           @default("") @map("description_en")
+  /// Up to 3 options with bilingual names and values:
+  /// [{ "key": "size", "name": { "id": "Ukuran", "en": "Size" }, "values": [{ "key": "500g", "label": { "id": "500 g", "en": "500 g" } }] }]
+  options          Json             @default("[]")
+  seoTitleId       String?          @map("seo_title_id")
+  seoTitleEn       String?          @map("seo_title_en")
+  seoDescriptionId String?          @map("seo_description_id")
+  seoDescriptionEn String?          @map("seo_description_en")
+  variants         ProductVariant[]
+  images           ProductImage[]
+  digitalAssets    DigitalAsset[]
+  licenseKeys      LicenseKey[]
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@map("products")
+}
+
+/// One sellable combination of option values. Every product has at least one.
+model ProductVariant {
+  id             String   @id @default(uuid()) @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku            String   @unique
+  /// One value key per option key, e.g. { "size": "500g", "grind": "whole" }; {} without options.
+  optionValues   Json     @default("{}") @map("option_values")
+  /// Whole rupiah.
+  price          BigInt
+  /// Whole rupiah; shown struck through when higher than price.
+  compareAtPrice BigInt?  @map("compare_at_price")
+  stock          Int      @default(0)
+  /// Physical variants only; shipping rates use it.
+  weightG        Int?     @map("weight_g")
+  lengthCm       Int?     @map("length_cm")
+  widthCm        Int?     @map("width_cm")
+  heightCm       Int?     @map("height_cm")
+  /// Switched-off combinations stay in the table but can't be bought.
+  isActive       Boolean  @default(true) @map("is_active")
+  sort           Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([productId, sort])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Base URL without size; files are <url>-<width>.webp for 320, 640, 960 and 1280 px.
+  url       String
+  altId     String   @default("") @map("alt_id")
+  altEn     String   @default("") @map("alt_en")
+  sort      Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([productId, sort])
+  @@map("product_images")
+}
+
+/// A file in the private bucket, downloaded through short-lived signed URLs.
+model DigitalAsset {
+  id         String   @id @default(uuid()) @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  storageKey String   @unique @map("storage_key")
+  filename   String
+  sizeBytes  BigInt   @map("size_bytes")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([productId])
+  @@map("digital_assets")
+}
+
+/// One key per unit sold; unassigned while orderItemId is null.
+model LicenseKey {
+  id           String    @id @default(uuid()) @db.Uuid
+  productId    String    @map("product_id") @db.Uuid
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// Encrypted by the API before it is stored; never logged.
+  keyEncrypted String    @map("key_encrypted")
+  /// SHA-256 of the plain key, so the same key can't be imported twice.
+  keyHash      String    @unique @map("key_hash")
+  orderItemId  String?   @unique @map("order_item_id") @db.Uuid
+  assignedAt   DateTime? @map("assigned_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([productId, orderItemId])
+  @@map("license_keys")
+}

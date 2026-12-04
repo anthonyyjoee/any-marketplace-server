@@ -22,17 +22,19 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "prisma migrate reset --force",
-    "db:migrate": "prisma migrate dev && prisma generate",
-    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev && prisma generate --generator client",
+    "db:generate": "prisma generate --generator client",
     "seed:demo": "prisma db seed",
+    "erd": "prisma generate --generator erd",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepare": "husky",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate --generator client"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@hpcc-js/wasm-graphviz": "^1.32.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
@@ -50,6 +52,7 @@
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
     "prisma": "^7.10.1",
+    "prisma-erd-generator": "^3.2.1",
     "supabase": "^3.5.0",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
@@ -60,7 +63,8 @@
   "allowScripts": {
     "esbuild": false,
     "prisma": true,
-    "@prisma/engines": true
+    "@prisma/engines": true,
+    "fsevents": false
   },
   "lint-staged": {
     "*.{ts,js}": [

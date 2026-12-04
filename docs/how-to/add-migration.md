@@ -19,7 +19,7 @@ Prisma owns all schema changes. The Supabase CLI only runs Postgres and Auth loc
    Then apply it with `npm run db:migrate`.
 5. Never edit a migration that has already been applied to staging or production. Make a new one.
 6. For a column that becomes required on a table with data: add it nullable → backfill → make it required, in separate migrations.
-7. Run `npm run check && npm run test:int`.
+7. Run `npm run check && npm run test:int`, and `npm run erd` to redraw `docs/erd.svg`.
 8. Deploys run `prisma migrate deploy` automatically before the new version starts serving (see [release](release.md)).
 
 Destructive changes (dropping a column or table) go in their own PR, after the code that used them is already gone.

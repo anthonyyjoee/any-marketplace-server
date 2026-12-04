@@ -34,6 +34,7 @@ The storefront and admin dashboard live in the separate `any-marketplace-client`
 | --- | --- |
 | [API contract](docs/api-contract.md) | Response and error format, data types, pagination, versioning |
 | [Conventions](docs/conventions.md) | Architecture, layers, naming, errors, database, auth, tests |
+| [Database diagram](docs/erd.svg) | Tables and relations, drawn from `prisma/schema.prisma` (`npm run erd`) |
 | [Git workflow](docs/git-workflow.md) | Branches, commits, pull requests, releases |
 | [How-to guides](docs/how-to/) | Adding endpoints, migrations, jobs and providers; releasing |
 | [Architecture decisions](docs/adr/) | Why the main technical choices were made |

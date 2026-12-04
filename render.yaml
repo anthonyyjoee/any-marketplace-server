@@ -1,0 +1,59 @@
+# Render Blueprint: the API's staging and production web services (docs/how-to/release.md).
+# Secrets are marked `sync: false`: Render asks for them when the Blueprint is created and they
+# are never stored here.
+
+previews:
+  generation: off
+
+services:
+  - type: web
+    name: any-marketplace-api-staging
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # Deploys main once CI has passed on the commit.
+    autoDeployTrigger: checksPass
+    # Render sets NODE_ENV=production, which would skip the dev dependencies the build needs.
+    buildCommand: npm ci --include=dev && npm run build
+    # The free plan has no pre-deploy step, so migrations run before the server starts.
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+
+  - type: web
+    name: any-marketplace-api-production
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # Only releases reach production: the release workflow calls this service's deploy hook.
+    autoDeployTrigger: off
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

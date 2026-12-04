@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:int": "vitest run --config vitest.int.config.ts",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepare": "husky"
   },
@@ -27,6 +28,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
+    "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
@@ -39,6 +41,7 @@
     "lint-staged": "^17.6.3",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",

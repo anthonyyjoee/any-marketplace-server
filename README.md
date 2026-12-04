@@ -36,6 +36,7 @@ The storefront and admin dashboard live in the separate `any-marketplace-client`
 | [Conventions](docs/conventions.md) | Architecture, layers, naming, errors, database, auth, tests |
 | [Git workflow](docs/git-workflow.md) | Branches, commits, pull requests, releases |
 | [How-to guides](docs/how-to/) | Adding endpoints, migrations, jobs and providers; releasing |
+| [Architecture decisions](docs/adr/) | Why the main technical choices were made |
 
 ## Getting started
 

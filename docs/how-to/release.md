@@ -1,0 +1,32 @@
+# How to release the server
+
+| Environment | Database and auth | Payments | Deploys |
+| --- | --- | --- | --- |
+| Local | Supabase CLI (`npx supabase start`) | Xendit test keys; callbacks through a tunnel such as ngrok | `npm run dev` |
+| Staging | Supabase project `staging` | Xendit test mode | Automatically from `main` |
+| Production | Supabase project `production` | Xendit test mode until the business is approved | From a release tag |
+
+## Staging
+
+1. Merge the PR into `main` (CI green: lint, typecheck, unit and integration tests, `openapi.json` up to date).
+2. Render auto-deploys `main` to the staging service:
+   - build command: `npm ci && npm run build`
+   - start command: `npx prisma migrate deploy && node dist/server.js` (Render's free plan has no pre-deploy step, so migrations run before the server starts).
+3. Smoke test staging: `GET /health`, sign in, add to cart, check out with a Xendit test payment, and confirm the order becomes `paid`.
+
+## Production
+
+1. release-please keeps a release PR open (`chore(main): release x.y.z`) with the version bump and `CHANGELOG.md` built from the commits.
+2. Merging it creates the tag `vx.y.z` and a GitHub Release.
+3. The release workflow calls the production service's Render deploy hook. Auto-deploy is off on that service, so only releases reach production.
+4. Smoke test production the same way as staging.
+5. If `openapi.json` changed, regenerate the client's types (client repo: `docs/how-to/call-the-api.md`).
+
+## Rollback
+
+- Use **Rollback** on the previous deploy in the Render dashboard.
+- Migrations are forward-only. A bad migration is fixed with a new migration, never by editing or reverting the applied one.
+
+## Configuration
+
+Environment variables are set per service in the Render dashboard, never in the repo. `.env.example` lists every variable with a placeholder, and `src/config/env.ts` refuses to start if one is missing or invalid.

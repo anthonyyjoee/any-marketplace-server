@@ -1,0 +1,88 @@
+# API contract
+
+Rules every endpoint follows. The client relies on them, so changing one is a breaking change.
+
+## Basics
+
+- Base URL: `https://api.<domain>/api/v1` (local: `http://localhost:4000/api/v1`). The API runs on a subdomain of the site so the guest-cart cookie is same-site.
+- JSON in and out, UTF-8. JSON keys are camelCase.
+- `openapi.json` in this repo is generated from the zod schemas and is the contract the client builds its types from.
+
+## Success responses
+
+```json
+{ "data": { "id": "…", "name": "Kopi Gayo" } }
+```
+
+Lists add `meta`:
+
+```json
+{
+  "data": [ … ],
+  "meta": { "page": 1, "pageSize": 20, "total": 134, "totalPages": 7 }
+}
+```
+
+`204 No Content` for deletes and actions with nothing to return.
+
+## Error responses
+
+```json
+{
+  "error": {
+    "code": "OUT_OF_STOCK",
+    "message": "Variant has insufficient stock",
+    "details": { "variantId": "…" }
+  }
+}
+```
+
+| HTTP | When | Example codes |
+| --- | --- | --- |
+| 400 | Input fails validation | `VALIDATION_ERROR` (details = list of `{ path, message }`) |
+| 401 | Missing or invalid token | `UNAUTHENTICATED` |
+| 403 | Signed in but not allowed | `FORBIDDEN` |
+| 404 | Resource doesn't exist (or isn't visible to this user) | `NOT_FOUND` |
+| 409 | Conflicts with current state | `OUT_OF_STOCK`, `INVALID_STATUS_TRANSITION`, `CART_EMPTY` |
+| 429 | Rate limited (`Retry-After` header says when to retry) | `RATE_LIMITED` |
+| 502 | An outside service failed | `PAYMENT_PROVIDER_ERROR`, `SHIPPING_PROVIDER_ERROR` |
+| 500 | Bug | `INTERNAL_ERROR` |
+
+The client shows users a translated message based on `code`, never `message`.
+
+## Data types
+
+| Type | Format | Example |
+| --- | --- | --- |
+| Money | Integer number, whole rupiah, no tax | `150000` |
+| Dates | ISO 8601 string in UTC | `"2026-12-04T03:15:00.000Z"` |
+| IDs | UUID string | `"7c9e…"` |
+| Order number | String | `"INV-20261204-0001"` |
+| Localized text (admin) | Object with both locales | `{ "id": "Kopi", "en": "Coffee" }` |
+| Localized text (store) | Plain string in the requested locale | `"Kopi"` |
+| Phone | E.164 | `"+6281234567890"` |
+| Weight | Integer grams | `500` |
+
+Storefront endpoints take `?locale=id|en` (default `id`) and return resolved strings. Admin endpoints return and accept `Localized` objects.
+
+## Pagination, sorting, filtering
+
+- `?page=1&pageSize=20` (max 100).
+- `?sort=createdAt:desc` (allowed fields listed per endpoint).
+- Filters are plain query params: `?status=paid&from=2026-12-01`.
+
+## Auth
+
+- Signed-in requests send `Authorization: Bearer <Supabase access token>`.
+- Guests send no token. The guest cart is identified by the `cart_token` httpOnly cookie (`SameSite=Lax`, `Secure`).
+- `/admin/*` requires an admin profile.
+
+## Idempotency
+
+- `POST /checkout` accepts an `Idempotency-Key` header (UUID). Retrying with the same key returns the same order and payment link.
+- Webhooks are de-duplicated by the provider's event id in `webhook_events`.
+
+## Versioning
+
+- Additive changes (new endpoint, new optional field) stay in `/api/v1`.
+- Removing or renaming a field, changing a type or changing behaviour needs `/api/v2` for that endpoint, and v1 keeps working until the client has moved.

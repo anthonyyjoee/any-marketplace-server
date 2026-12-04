@@ -7,7 +7,10 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
+  migrations: {
+    path: 'prisma/migrations',
+    seed: 'tsx --env-file-if-exists=.env prisma/seed.ts',
+  },
   // Empty when unset, so `prisma generate` (which needs no database) also works in CI.
   datasource: { url: process.env.DATABASE_URL ?? '' },
 });

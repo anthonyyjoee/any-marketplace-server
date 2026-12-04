@@ -47,6 +47,7 @@ npm ci
 cp .env.example .env
 npm run db:start             # local Postgres + Auth in Docker (db:stop, db:reset)
 npm run db:migrate           # apply Prisma migrations
+npm run seed:demo            # demo categories and products (safe to re-run)
 npm run seed:admin           # create the first admin account
 npm run dev                  # http://localhost:4000
 ```

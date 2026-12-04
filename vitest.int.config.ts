@@ -10,7 +10,7 @@ export default defineConfig({
   ...baseConfig,
   test: {
     ...baseConfig.test,
-    include: ['src/**/*.int.test.ts'],
+    include: ['src/**/*.int.test.ts', 'prisma/**/*.int.test.ts'],
     exclude: [],
     // Files share one database, so they must not run in parallel.
     fileParallelism: false,

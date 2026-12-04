@@ -1,0 +1,5 @@
+dist/
+coverage/
+package-lock.json
+# Markdown is written by hand; reformatting would re-pad every table.
+*.md

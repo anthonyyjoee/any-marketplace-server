@@ -1,3 +1,3 @@
-const DEFAULT_PORT = 4000;
+import { env } from '@/config/env';
 
-console.log(`any-marketplace-server will listen on port ${DEFAULT_PORT}`);
+console.log(`any-marketplace-server will listen on port ${env.PORT}`);

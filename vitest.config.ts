@@ -8,6 +8,7 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
+    env: { NODE_ENV: 'test', LOG_LEVEL: 'silent', CORS_ORIGINS: 'http://localhost:3000' },
     exclude: ['src/**/*.int.test.ts'],
     coverage: {
       provider: 'v8',

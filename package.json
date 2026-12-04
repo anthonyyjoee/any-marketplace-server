@@ -50,5 +50,8 @@
       "prettier --write"
     ],
     "*.{json,yml,yaml}": "prettier --write"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

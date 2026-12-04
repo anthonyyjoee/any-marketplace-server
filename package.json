@@ -1,0 +1,23 @@
+{
+  "name": "any-marketplace-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "REST API for a bilingual one-seller online store in Indonesia",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

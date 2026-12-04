@@ -133,8 +133,9 @@ export default defineConfig(
     rules: { 'import-x/no-default-export': 'off', 'n/no-process-env': 'off' },
   },
   {
-    // Test helpers read the keys the integration config takes from the local Supabase stack.
-    files: ['test/**'],
+    // Test helpers and integration tests read the keys the integration config takes from the
+    // local Supabase stack.
+    files: ['test/**', '**/*.int.test.ts'],
     rules: { 'n/no-process-env': 'off' },
   },
   {

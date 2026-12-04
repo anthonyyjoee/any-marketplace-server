@@ -24,6 +24,8 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
@@ -35,6 +37,7 @@
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
+    "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
@@ -52,6 +55,11 @@
     "*.{json,yml,yaml}": "prettier --write"
   },
   "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "zod": "^4.6.7"
   }
 }

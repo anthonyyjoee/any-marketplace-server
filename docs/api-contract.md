@@ -45,6 +45,7 @@ Lists add `meta`:
 | 404 | Resource doesn't exist (or isn't visible to this user) | `NOT_FOUND` |
 | 409 | Conflicts with current state | `OUT_OF_STOCK`, `INVALID_STATUS_TRANSITION`, `CART_EMPTY` |
 | 413 | Request body is too large | `PAYLOAD_TOO_LARGE` |
+| 415 | Uploaded file isn't an accepted type | `UNSUPPORTED_MEDIA_TYPE` |
 | 429 | Rate limited (`Retry-After` header says when to retry) | `RATE_LIMITED` |
 | 502 | An outside service failed | `PAYMENT_PROVIDER_ERROR`, `SHIPPING_PROVIDER_ERROR` |
 | 500 | Bug | `INTERNAL_ERROR` |
@@ -63,6 +64,9 @@ The client shows users a translated message based on `code`, never `message`. Ev
 | Localized text (store) | Plain string in the requested locale | `"Kopi"` |
 | Phone | E.164 | `"+6281234567890"` |
 | Weight | Integer grams | `500` |
+| Image | Base URL without a size or extension | `"https://images.<domain>/uploads/7c9e…"` |
+
+Every image is stored as WebP at 320, 640, 960 and 1280 px wide (never wider than the original) at `<url>-<width>.webp`, for example `https://images.<domain>/uploads/7c9e…-640.webp`. The client's `next/image` loader picks the width; the API never returns one URL per size.
 
 Storefront endpoints take `?locale=id|en` (default `id`) and return resolved strings. Admin endpoints return and accept `Localized` objects.
 

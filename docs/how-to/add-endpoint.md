@@ -7,7 +7,7 @@ Example: `GET /api/v1/admin/orders/:id/notes`.
    - params/query/body schemas (zod), and a response schema.
    - Register them with the OpenAPI registry (`registry.registerPath(...)`) with summary, tags and error responses (`errorResponses(...)`), and `security` for signed-in routes. Use the full path, `/api/v1/admin/orders/{id}/notes`: the client's base URL is the API origin.
 3. **Repository:** add the Prisma query in `orders.repository.ts`. Only this module's tables.
-4. **Service:** add `getOrderNotes(orderId)` in `orders.service.ts`. Throw `AppError('NOT_FOUND', 404, …)` when missing. If it changes price, stock or order status, write an audit log in the same transaction.
+4. **Service:** add `getOrderNotes(orderId)` in `orders.service.ts`. Throw `AppError('NOT_FOUND', 404, …)` when missing. If it changes price, stock or order status, do it in `prisma.$transaction` and call `recordAudit(tx, …)` from `@/modules/audit/audit.service` in that transaction, with the signed-in admin as `actorId` (`src/modules/products/products.inventory.service.ts` is an example).
 5. **Mapper:** convert the DB rows to the response shape (`BigInt` → number, dates → ISO).
 6. **Controller:** read `req.params`, call the service, `res.json({ data })`.
 7. **Route** in `orders.routes.ts`: `router.get('/:id/notes', requireAdmin, validate({ params }), controller.getNotes)`. A new module's router is mounted in `src/api-router.ts`.

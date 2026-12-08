@@ -6,8 +6,18 @@ import { prisma } from '@/lib/db';
 /** Every slug a factory makes starts with this, so tests can clean up without touching seed data. */
 export const TEST_SLUG_PREFIX = 'test-';
 
-/** Deletes what the catalog factories created (variants and images go with their product). */
+/**
+ * Deletes what the catalog factories created (variants and images go with their product) and the
+ * audit records of those variants.
+ */
 export async function deleteTestCatalog(): Promise<void> {
+  const variants = await prisma.productVariant.findMany({
+    where: { product: { slugId: { startsWith: TEST_SLUG_PREFIX } } },
+    select: { id: true },
+  });
+  await prisma.auditLog.deleteMany({
+    where: { entity: 'product_variant', entityId: { in: variants.map(({ id }) => id) } },
+  });
   await prisma.product.deleteMany({ where: { slugId: { startsWith: TEST_SLUG_PREFIX } } });
   await prisma.category.deleteMany({ where: { slugId: { startsWith: TEST_SLUG_PREFIX } } });
 }

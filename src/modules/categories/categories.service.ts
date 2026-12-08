@@ -1,3 +1,4 @@
+import type { Category } from '@/generated/prisma/client';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { AppError } from '@/lib/errors/app-error';
 import type { Localized } from '@/lib/localized';
@@ -8,6 +9,7 @@ import {
   findCategories,
   findCategoryById,
   findCategoryWithSlug,
+  findPublicCategories,
   findSiblingIds,
   insertCategory,
   maxSiblingSort,
@@ -28,6 +30,11 @@ function invalid(path: string, message: string): AppError {
 
 export function listCategories(): Promise<CategoryWithCounts[]> {
   return findCategories();
+}
+
+/** Every category for the storefront, ordered by position. */
+export function listPublicCategories(): Promise<Category[]> {
+  return findPublicCategories();
 }
 
 /** Throws NOT_FOUND when there is no such category. */

@@ -3,10 +3,11 @@ import { Router } from 'express';
 import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
-import { create, get, list, remove, reorder, update } from './categories.controller';
+import { create, get, list, listPublic, remove, reorder, update } from './categories.controller';
 import {
   categoryIdParams,
   createCategoryBody,
+  publicCategoriesQuery,
   reorderCategoriesBody,
   updateCategoryBody,
 } from './categories.schemas';
@@ -26,3 +27,8 @@ adminCategoriesRouter.patch(
   update,
 );
 adminCategoriesRouter.delete('/:id', validate({ params: categoryIdParams }), remove);
+
+/** `/api/v1/categories`: the storefront's category list. */
+export const categoriesRouter = Router();
+
+categoriesRouter.get('/', validate({ query: publicCategoriesQuery }), listPublic);

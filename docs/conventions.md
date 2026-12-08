@@ -33,7 +33,7 @@ src/
   app.ts         # builds the Express app (used by tests)
   server.ts      # starts listening + starts pg-boss
 prisma/          # schema.prisma, migrations/, seed scripts
-supabase/        # Supabase CLI config (local Postgres + Auth only)
+supabase/        # Supabase CLI config (local Postgres, Auth, and Storage standing in for R2)
 ```
 
 ## Layer rules

@@ -20,6 +20,11 @@ export default defineConfig({
       SUPABASE_URL: 'http://127.0.0.1:54321',
       // Unit tests never call Supabase; integration tests use the local stack's real keys.
       SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_unit-tests',
+      // Unit tests use the fake storage from test/fakes; integration tests use the local stack's.
+      STORAGE_ENDPOINT: 'http://127.0.0.1:54321/storage/v1/s3',
+      STORAGE_ACCESS_KEY_ID: 'unit-tests',
+      STORAGE_SECRET_ACCESS_KEY: 'unit-tests',
+      STORAGE_PUBLIC_URL: 'https://images.example.test',
     },
     exclude: ['**/*.int.test.ts', 'node_modules/**'],
     coverage: {

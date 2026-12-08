@@ -21,7 +21,7 @@
     "test:coverage": "vitest run --coverage",
     "test:int": "vitest run --config vitest.int.config.ts",
     "openapi": "tsx src/openapi/generate.ts",
-    "db:start": "supabase start",
+    "db:start": "supabase start && supabase seed buckets --local",
     "db:stop": "supabase stop",
     "db:reset": "prisma migrate reset --force",
     "db:migrate": "prisma migrate dev && prisma generate --generator client",
@@ -79,6 +79,8 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@scalar/express-api-reference": "^0.10.46",

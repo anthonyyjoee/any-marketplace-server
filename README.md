@@ -46,10 +46,10 @@ Requirements: Node.js 24 (`nvm use`), npm, and Docker (for the local Supabase st
 ```bash
 npm ci
 cp .env.example .env
-npm run db:start             # local Postgres + Auth in Docker (db:stop, db:reset)
+npm run db:start             # local Postgres, Auth and Storage in Docker (db:stop, db:reset)
 ```
 
-`db:start` prints the local keys. Put `PUBLISHABLE_KEY` into `SUPABASE_PUBLISHABLE_KEY` and `SECRET_KEY` into `SUPABASE_SECRET_KEY` in `.env` (run `npx supabase status` to see them again), and choose `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `DEMO_PASSWORD`. Then:
+`db:start` prints the local keys. Put `PUBLISHABLE_KEY` into `SUPABASE_PUBLISHABLE_KEY` and `SECRET_KEY` into `SUPABASE_SECRET_KEY` in `.env`, and the storage keys `S3_PROTOCOL_ACCESS_KEY_ID` and `S3_PROTOCOL_ACCESS_KEY_SECRET` into `STORAGE_ACCESS_KEY_ID` and `STORAGE_SECRET_ACCESS_KEY` (run `npx supabase status --output json` to see them again). Then choose `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `DEMO_PASSWORD`. Then:
 
 ```bash
 npm run db:migrate           # apply Prisma migrations
@@ -75,11 +75,16 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `DATABASE_URL` | API, migrations | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` | Supabase **Connect → Session pooler** URL (port 5432) |
 | `SUPABASE_URL` | API, seeds | `http://127.0.0.1:54321` | Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | API | `PUBLISHABLE_KEY` from `npx supabase status` | Supabase **Project Settings → API Keys** |
+| `STORAGE_ENDPOINT` | API | `http://127.0.0.1:54321/storage/v1/s3` | `https://<account id>.r2.cloudflarestorage.com` |
+| `STORAGE_REGION` | API | `local` | `auto` (the default) |
+| `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` | API | `S3_PROTOCOL_ACCESS_KEY_ID` and `S3_PROTOCOL_ACCESS_KEY_SECRET` from `npx supabase status --output json` | An R2 API token with Object Read & Write on both buckets |
+| `STORAGE_PUBLIC_BUCKET`, `STORAGE_PRIVATE_BUCKET` | API | `images`, `digital-files` | The environment's R2 buckets |
+| `STORAGE_PUBLIC_URL` | API | `http://127.0.0.1:54321/storage/v1/object/public/images` | The public bucket's custom domain, `https://images.<domain>` |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |
 
-Each environment uses its own Supabase project, so staging and production have different values. The Supabase projects need asymmetric JWT signing keys (**Authentication → JWT Keys**), so the API verifies tokens without calling Supabase.
+Each environment uses its own Supabase project and R2 buckets, so staging and production have different values. The public bucket needs a custom domain (**R2 → bucket → Settings → Custom Domains**) so images are cached by Cloudflare's CDN. The Supabase projects need asymmetric JWT signing keys (**Authentication → JWT Keys**), so the API verifies tokens without calling Supabase.
 
 ## Keeping the free services awake
 

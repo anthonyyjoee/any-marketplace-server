@@ -9,6 +9,10 @@ type SupabaseStatus = {
   DB_URL: string;
   PUBLISHABLE_KEY: string;
   SECRET_KEY: string;
+  STORAGE_S3_URL: string;
+  S3_PROTOCOL_ACCESS_KEY_ID: string;
+  S3_PROTOCOL_ACCESS_KEY_SECRET: string;
+  S3_PROTOCOL_REGION: string;
 };
 
 /** The running local stack's URLs and keys, so no key is written into the repo. */
@@ -29,6 +33,12 @@ function localSupabase(): Record<string, string> {
     SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY,
     // Only test helpers use it, to create and delete users.
     SUPABASE_SECRET_KEY: status.SECRET_KEY,
+    // Supabase Storage stands in for R2 (buckets from supabase/config.jsonc).
+    STORAGE_ENDPOINT: status.STORAGE_S3_URL,
+    STORAGE_REGION: status.S3_PROTOCOL_REGION,
+    STORAGE_ACCESS_KEY_ID: status.S3_PROTOCOL_ACCESS_KEY_ID,
+    STORAGE_SECRET_ACCESS_KEY: status.S3_PROTOCOL_ACCESS_KEY_SECRET,
+    STORAGE_PUBLIC_URL: `${status.API_URL}/storage/v1/object/public/images`,
   };
 }
 

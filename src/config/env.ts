@@ -21,6 +21,21 @@ const envSchema = z.object({
   SUPABASE_URL: z.url(),
   /** Publishable (public) key; enough to verify access tokens. */
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  /**
+   * S3-compatible file storage: Cloudflare R2 when deployed
+   * (https://<account id>.r2.cloudflarestorage.com), the local Supabase Storage in development.
+   */
+  STORAGE_ENDPOINT: z.url(),
+  /** R2 ignores the region (`auto`); the local Supabase Storage expects `local`. */
+  STORAGE_REGION: z.string().min(1).default('auto'),
+  STORAGE_ACCESS_KEY_ID: z.string().min(1),
+  STORAGE_SECRET_ACCESS_KEY: z.string().min(1),
+  /** Product images, served to anyone through STORAGE_PUBLIC_URL. */
+  STORAGE_PUBLIC_BUCKET: z.string().min(1).default('images'),
+  /** Digital products, only downloaded through short-lived signed URLs. */
+  STORAGE_PRIVATE_BUCKET: z.string().min(1).default('digital-files'),
+  /** Where the public bucket is served, without a trailing slash: https://images.<domain>. */
+  STORAGE_PUBLIC_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof envSchema>;

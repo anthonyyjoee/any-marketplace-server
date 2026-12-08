@@ -67,7 +67,7 @@
     // },
 
     "migrations": {
-      // Prisma owns the schema (prisma/migrations); the CLI only runs Postgres and Auth.
+      // Prisma owns the schema (prisma/migrations); the CLI only runs Postgres, Auth and Storage.
       "enabled": false,
       // Specifies an ordered list of schema files, directories, or glob patterns that describe your database.
       // Supports paths relative to supabase directory: "./schemas/*.sql", "./database".
@@ -100,7 +100,7 @@
   },
 
   "realtime": {
-    // Not used: the API only needs Postgres and Auth.
+    // Not used: the API only needs Postgres, Auth and Storage.
     "enabled": false,
     // Bind realtime via either IPv4 or IPv6. (default: IPv4)
     // "ip_version": "IPv6",
@@ -132,20 +132,23 @@
   },
 
   "storage": {
-    // Not used: the API only needs Postgres and Auth.
-    "enabled": false,
+    // Locally stands in for Cloudflare R2 through its S3-compatible API, so the same storage code
+    // runs in development, integration tests and production.
+    "enabled": true,
     // The maximum file size allowed (e.g. "5MB", "500KB").
-    "file_size_limit": "50MiB",
+    "file_size_limit": "100MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // The two buckets the API uses (STORAGE_PUBLIC_BUCKET and STORAGE_PRIVATE_BUCKET).
+    "buckets": {
+      // Product images, served publicly.
+      "images": {
+        "public": true,
+      },
+      // Digital products, downloaded only through signed URLs.
+      "digital-files": {
+        "public": false,
+      },
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {
@@ -452,7 +455,7 @@
   },
 
   "edge_runtime": {
-    // Not used: the API only needs Postgres and Auth.
+    // Not used: the API only needs Postgres, Auth and Storage.
     "enabled": false,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
@@ -469,7 +472,7 @@
   },
 
   "analytics": {
-    // Not used: the API only needs Postgres and Auth.
+    // Not used: the API only needs Postgres, Auth and Storage.
     "enabled": false,
     "port": 54327,
     // Configure one of the supported backends: `postgres`, `bigquery`.

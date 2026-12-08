@@ -4,6 +4,8 @@ import { signedInUser } from '@/lib/auth/middleware';
 import { noContent, ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
+import type { addFileBody, fileParams, importKeysBody } from './products.digital.schemas';
+import { addDigitalFile, importLicenseKeys, removeDigitalFile } from './products.digital.service';
 import type {
   addImageBody,
   imageParams,
@@ -18,7 +20,7 @@ import {
 } from './products.images.service';
 import type { setPriceBody, setStockBody } from './products.inventory.schemas';
 import { setVariantPrice, setVariantStock } from './products.inventory.service';
-import { toAdminProduct, toAdminProductListItem } from './products.mapper';
+import { toAdminProduct, toAdminProductListItem, toKeyPool } from './products.mapper';
 import type {
   createProductBody,
   listProductsQuery,
@@ -53,6 +55,15 @@ type ReorderImagesRequest = ValidatedRequest<{
   body: typeof reorderImagesBody;
 }>;
 type ImageRequest = ValidatedRequest<{ params: typeof imageParams }>;
+type AddFileRequest = ValidatedRequest<{
+  params: typeof productIdParams;
+  body: typeof addFileBody;
+}>;
+type FileRequest = ValidatedRequest<{ params: typeof fileParams }>;
+type ImportKeysRequest = ValidatedRequest<{
+  params: typeof productIdParams;
+  body: typeof importKeysBody;
+}>;
 type PriceRequest = ValidatedRequest<{ params: typeof variantParams; body: typeof setPriceBody }>;
 type StockRequest = ValidatedRequest<{ params: typeof variantParams; body: typeof setStockBody }>;
 type UpdateImageRequest = ValidatedRequest<{
@@ -122,4 +133,21 @@ export async function putStock(req: Request, res: Response): Promise<void> {
   const { params, body } = req as unknown as StockRequest;
   const ref = { productId: params.id, variantId: params.variantId };
   ok(res, toAdminProduct(await setVariantStock(ref, body, signedInUser(req).id)));
+}
+
+export async function addFile(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as AddFileRequest;
+  ok(res, toAdminProduct(await addDigitalFile(params.id, body)), 201);
+}
+
+export async function removeFile(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as FileRequest;
+  await removeDigitalFile(params.id, params.fileId);
+  noContent(res);
+}
+
+export async function importKeys(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as ImportKeysRequest;
+  const { added, skipped, available } = await importLicenseKeys(params.id, body);
+  ok(res, { added, skipped, ...toKeyPool(available) }, 201);
 }

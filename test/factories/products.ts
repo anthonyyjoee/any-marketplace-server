@@ -39,7 +39,7 @@ export function buildImage(overrides: Partial<ProductImage> = {}): ProductImage 
   };
 }
 
-/** An in-memory product with one variant and no images, for unit tests (no database). */
+/** An in-memory product with one variant and no images or files, for unit tests (no database). */
 export function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
   return {
     id: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
@@ -62,6 +62,8 @@ export function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDet
     updatedAt: CREATED_AT,
     images: [],
     variants: [buildVariant()],
+    digitalAssets: [],
+    _count: { licenseKeys: 0 },
     ...overrides,
   };
 }

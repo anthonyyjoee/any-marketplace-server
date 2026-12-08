@@ -1,12 +1,15 @@
-import type { ProductImage, ProductVariant } from '@/generated/prisma/client';
+import type { DigitalAsset, ProductImage, ProductVariant } from '@/generated/prisma/client';
 import { toApiAmount } from '@/lib/money';
 
+import { LOW_KEY_THRESHOLD } from './products.constants';
 import type { ProductDetail, ProductListRow } from './products.repository';
 import type {
+  AdminDigitalFileResponse,
   AdminProductImageResponse,
   AdminProductListItem,
   AdminProductResponse,
   AdminVariantResponse,
+  LicenseKeyPoolResponse,
 } from './products.schemas';
 import type { ProductOption } from './products.variants';
 
@@ -36,7 +39,22 @@ export function toAdminImage(image: ProductImage): AdminProductImageResponse {
   };
 }
 
-/** The admin shape of a product: every language, image and variant. */
+export function toAdminDigitalFile(file: DigitalAsset): AdminDigitalFileResponse {
+  return {
+    id: file.id,
+    filename: file.filename,
+    // Uploads are at most 100 MiB, far below Number.MAX_SAFE_INTEGER.
+    sizeBytes: Number(file.sizeBytes),
+    createdAt: file.createdAt.toISOString(),
+  };
+}
+
+/** How many unused license keys are left, and whether that is few enough to warn about. */
+export function toKeyPool(available: number): LicenseKeyPoolResponse {
+  return { available, low: available < LOW_KEY_THRESHOLD };
+}
+
+/** The admin shape of a product: every language, image, variant and file. */
 export function toAdminProduct(product: ProductDetail): AdminProductResponse {
   return {
     id: product.id,
@@ -54,6 +72,9 @@ export function toAdminProduct(product: ProductDetail): AdminProductResponse {
     images: product.images.map(toAdminImage),
     options: product.options as ProductOption[],
     variants: product.variants.map(toAdminVariant),
+    digitalFiles: product.digitalAssets.map(toAdminDigitalFile),
+    licenseKeys:
+      product.digitalDelivery === 'license_key' ? toKeyPool(product._count.licenseKeys) : null,
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };

@@ -10,7 +10,13 @@ import { setStorage } from '@/providers/storage/storage';
 import { createFakeStorage } from '@test/fakes/storage';
 import type { FakeStorage } from '@test/fakes/storage';
 
-import { storeUpload, uploadedImageUrl, uploadImage } from './uploads.service';
+import {
+  deleteUploadedFile,
+  storeUpload,
+  uploadedFileSize,
+  uploadedImageUrl,
+  uploadImage,
+} from './uploads.service';
 
 let storage: FakeStorage;
 
@@ -101,5 +107,34 @@ describe('storeUpload', () => {
 
     await expect(storeUpload('image', file)).rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
     expect(storage.files.size).toBe(0);
+  });
+});
+
+describe('uploadedFileSize and deleteUploadedFile', () => {
+  const key = 'files/5f0c1f9e-8f2a-4c3b-9d4e-6a7b8c9d0e1f';
+
+  it('reads the size of an uploaded file and deletes it', async () => {
+    await storage.put({
+      visibility: 'private',
+      key,
+      body: Buffer.from('%PDF-1.7'),
+      contentType: 'application/pdf',
+    });
+
+    expect(await uploadedFileSize(key)).toBe(8);
+    await deleteUploadedFile(key);
+    expect(await uploadedFileSize(key)).toBeUndefined();
+  });
+
+  it('knows nothing of keys outside the uploads folder', async () => {
+    await storage.put({
+      visibility: 'private',
+      key: 'other/secret',
+      body: Buffer.from('x'),
+      contentType: 'text/plain',
+    });
+
+    expect(await uploadedFileSize('other/secret')).toBeUndefined();
+    expect(await uploadedFileSize(`${key}/../../other/secret`)).toBeUndefined();
   });
 });

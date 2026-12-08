@@ -12,6 +12,7 @@ const validSource = {
   STORAGE_ACCESS_KEY_ID: 'key',
   STORAGE_SECRET_ACCESS_KEY: 'secret',
   STORAGE_PUBLIC_URL: 'https://images.example.com/',
+  ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('parseEnv', () => {
@@ -30,6 +31,12 @@ describe('parseEnv', () => {
       STORAGE_PRIVATE_BUCKET: 'digital-files',
       STORAGE_PUBLIC_URL: 'https://images.example.com',
     });
+  });
+
+  it('refuses an encryption key that is not 32 bytes', () => {
+    const short = Buffer.alloc(16, 7).toString('base64');
+
+    expect(() => parseEnv({ ...validSource, ENCRYPTION_KEY: short })).toThrow('ENCRYPTION_KEY');
   });
 
   it('splits CORS_ORIGINS into a list of origins', () => {

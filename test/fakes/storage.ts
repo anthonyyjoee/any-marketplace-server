@@ -37,6 +37,10 @@ export function createFakeStorage(): FakeStorage {
         body: await toBuffer(object.body),
       });
     },
+    stat(visibility, key) {
+      const file = files.get(id(visibility, key));
+      return Promise.resolve(file && { sizeBytes: file.body.length });
+    },
     remove(visibility, keys) {
       for (const key of keys) files.delete(id(visibility, key));
       return Promise.resolve();

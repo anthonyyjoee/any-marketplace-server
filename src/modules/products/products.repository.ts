@@ -6,10 +6,13 @@ import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
 import type { OptionValues, ProductOption } from './products.variants';
 
-/** What a product is read with for the admin: its images and variants, in order. */
+/** What a product is read with for the admin: images, variants, files and unused keys. */
 export const productDetail = {
   images: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
   variants: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
+  digitalAssets: { orderBy: { createdAt: 'asc' } },
+  // Unused license keys: one is taken for each unit sold.
+  _count: { select: { licenseKeys: { where: { orderItemId: null } } } },
 } as const satisfies Prisma.ProductInclude;
 
 const productListRow = {

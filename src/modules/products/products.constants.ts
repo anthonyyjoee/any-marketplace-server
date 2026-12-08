@@ -35,3 +35,11 @@ export const OPTION_NAME_MAX_LENGTH = 40;
 export const MAX_IMAGES = 10;
 /** Screen readers read alt text aloud; longer descriptions belong in the product text. */
 export const ALT_TEXT_MAX_LENGTH = 150;
+
+/** Files per digital product, e.g. an e-book as PDF and EPUB. */
+export const MAX_DIGITAL_FILES = 5;
+export const FILENAME_MAX_LENGTH = 255;
+export const LICENSE_KEY_MAX_LENGTH = 200;
+export const MAX_KEYS_PER_IMPORT = 1000;
+/** The admin is warned when fewer unused license keys than this are left (DIG-3). */
+export const LOW_KEY_THRESHOLD = 10;

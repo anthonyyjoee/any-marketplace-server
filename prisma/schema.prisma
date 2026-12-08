@@ -198,7 +198,7 @@ model LicenseKey {
   product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   /// Encrypted by the API before it is stored; never logged.
   keyEncrypted String     @map("key_encrypted")
-  /// SHA-256 of the plain key, so the same key can't be imported twice.
+  /// HMAC-SHA256 of the plain key (src/lib/encryption.ts), so the same key can't be imported twice.
   keyHash      String     @unique @map("key_hash")
   orderItemId  String?    @unique @map("order_item_id") @db.Uuid
   orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: Restrict)

@@ -1,8 +1,10 @@
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   PutObjectCommand,
   S3Client,
+  S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -18,6 +20,10 @@ export type R2StorageConfig = {
   /** Base URL of the public bucket, without a trailing slash. */
   publicUrl: string;
 };
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404;
+}
 
 /** R2's limit on keys per DeleteObjects request (same as S3). */
 const DELETE_BATCH_SIZE = 1000;
@@ -52,6 +58,18 @@ export function createR2Storage(config: R2StorageConfig): StorageProvider {
           CacheControl: cacheControl,
         }),
       );
+    },
+
+    async stat(visibility, key) {
+      try {
+        const head = await client.send(
+          new HeadObjectCommand({ Bucket: bucket(visibility), Key: key }),
+        );
+        return { sizeBytes: head.ContentLength ?? 0 };
+      } catch (error) {
+        if (isNotFound(error)) return undefined;
+        throw error;
+      }
     },
 
     async remove(visibility, keys) {

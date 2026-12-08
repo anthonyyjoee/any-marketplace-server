@@ -1,11 +1,16 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import type { ReceivedFile } from '@/lib/upload';
 import { setStorage } from '@/providers/storage/storage';
 import { createFakeStorage } from '@test/fakes/storage';
 import type { FakeStorage } from '@test/fakes/storage';
 
-import { uploadImage } from './uploads.service';
+import { storeUpload, uploadImage } from './uploads.service';
 
 let storage: FakeStorage;
 
@@ -43,6 +48,57 @@ describe('uploadImage', () => {
       code: 'UNSUPPORTED_MEDIA_TYPE',
     });
 
+    expect(storage.files.size).toBe(0);
+  });
+});
+
+async function receivedFile(
+  body: Buffer,
+  overrides: Partial<ReceivedFile> = {},
+): Promise<ReceivedFile> {
+  const path = join(await mkdtemp(join(tmpdir(), 'upload-test-')), 'file');
+  await writeFile(path, body);
+  return {
+    path,
+    originalName: 'guide.pdf',
+    size: body.length,
+    mimeType: 'application/pdf',
+    ...overrides,
+  };
+}
+
+describe('storeUpload', () => {
+  it('stores a digital file privately as it is', async () => {
+    const file = await receivedFile(Buffer.from('%PDF-1.7'));
+
+    const stored = await storeUpload('digital-file', file);
+
+    expect(stored).toMatchObject({ kind: 'digital-file', filename: 'guide.pdf', sizeBytes: 8 });
+    const key = stored.kind === 'digital-file' ? stored.storageKey : '';
+    expect(storage.file('private', key)).toMatchObject({
+      body: Buffer.from('%PDF-1.7'),
+      contentLength: 8,
+      contentType: 'application/pdf',
+    });
+  });
+
+  it('stores an image as WebP widths', async () => {
+    const png = await sharp({
+      create: { width: 400, height: 300, channels: 3, background: '#fff' },
+    })
+      .png()
+      .toBuffer();
+
+    const stored = await storeUpload('image', await receivedFile(png, { mimeType: 'image/png' }));
+
+    expect(stored.kind).toBe('image');
+    expect(storage.files.size).toBe(4);
+  });
+
+  it('throws PAYLOAD_TOO_LARGE before reading an image over 10 MiB', async () => {
+    const file = await receivedFile(Buffer.from('x'), { size: 10 * 1024 * 1024 + 1 });
+
+    await expect(storeUpload('image', file)).rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
     expect(storage.files.size).toBe(0);
   });
 });

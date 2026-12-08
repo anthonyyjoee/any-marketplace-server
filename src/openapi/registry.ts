@@ -50,6 +50,7 @@ const ERROR_DESCRIPTIONS = {
   404: 'Resource does not exist (`NOT_FOUND`)',
   409: 'Conflicts with the current state',
   413: 'Request body is too large (`PAYLOAD_TOO_LARGE`)',
+  415: 'Uploaded file is not an accepted type (`UNSUPPORTED_MEDIA_TYPE`)',
   429: 'Rate limited (`RATE_LIMITED`)',
   502: 'An outside service failed',
 } as const;

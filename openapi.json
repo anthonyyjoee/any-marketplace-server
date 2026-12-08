@@ -663,6 +663,99 @@
           "low"
         ]
       },
+      "StoreImage": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Base URL (API contract)"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Falls back to the product's name"
+          }
+        },
+        "required": [
+          "url",
+          "alt"
+        ]
+      },
+      "ProductListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "digital"
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL segment in the requested language"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreImage"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The main image"
+              }
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "description": "Lowest price among the variants on sale"
+          },
+          "priceMax": {
+            "type": "integer",
+            "description": "Highest; the same as price when every variant costs it"
+          },
+          "compareAtPrice": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The lowest-priced variant’s price before discount"
+          },
+          "soldOut": {
+            "type": "boolean",
+            "description": "No variant can be bought right now"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "slug",
+          "name",
+          "categoryId",
+          "image",
+          "price",
+          "priceMax",
+          "compareAtPrice",
+          "soldOut"
+        ]
+      },
       "AdminCategory": {
         "type": "object",
         "properties": {
@@ -3329,6 +3422,136 @@
           },
           "409": {
             "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List products in the store",
+        "description": "Active products with at least one variant on sale. Sorted newest first or by lowest price.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Includes its subcategories"
+            },
+            "required": false,
+            "description": "Includes its subcategories",
+            "name": "categoryId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Name, in either language"
+            },
+            "required": false,
+            "description": "Name, in either language",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(,[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}){0,49}$",
+              "description": "Only these products, e.g. the featured ones"
+            },
+            "required": false,
+            "description": "Only these products, e.g. the featured ones",
+            "name": "ids",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt:desc",
+                "price:asc",
+                "price:desc"
+              ],
+              "default": "createdAt:desc"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ProductListItem"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
             "content": {
               "application/json": {
                 "schema": {

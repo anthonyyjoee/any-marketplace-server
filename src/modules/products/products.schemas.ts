@@ -21,13 +21,13 @@ import {
   MAX_WEIGHT_G,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
+  PRODUCT_TYPES,
   SEARCH_MAX_LENGTH,
   SEO_DESCRIPTION_MAX_LENGTH,
   SEO_TITLE_MAX_LENGTH,
   SKU_MAX_LENGTH,
 } from './products.constants';
 
-const PRODUCT_TYPES = ['physical', 'digital'] as const;
 const PRODUCT_STATUSES = ['draft', 'active', 'archived'] as const;
 const DIGITAL_DELIVERIES = ['file', 'license_key'] as const;
 

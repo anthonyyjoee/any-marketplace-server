@@ -12,6 +12,7 @@ import {
   get,
   importKeys,
   list,
+  listStore,
   patchVariant,
   putOptions,
   putPrice,
@@ -30,6 +31,7 @@ import {
   updateImageBody,
 } from './products.images.schemas';
 import { setPriceBody, setStockBody } from './products.inventory.schemas';
+import { publicProductsQuery } from './products.public.schemas';
 import {
   createProductBody,
   listProductsQuery,
@@ -37,6 +39,11 @@ import {
   updateProductBody,
 } from './products.schemas';
 import { setOptionsBody, updateVariantBody, variantParams } from './products.variants.schemas';
+
+/** `/api/v1/products`: the store's catalog (CAT-1, CAT-2). */
+export const productsRouter = Router();
+
+productsRouter.get('/', validate({ query: publicProductsQuery }), listStore);
 
 /** `/api/v1/admin/products`: product management (ADM-2). */
 export const adminProductsRouter = Router();

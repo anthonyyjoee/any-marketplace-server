@@ -54,7 +54,7 @@ npm run db:start             # local Postgres, Auth and Storage in Docker (db:st
 ```bash
 npm run db:migrate           # apply Prisma migrations
 npm run seed:admin           # create the store owner's admin account
-npm run seed:demo            # demo catalog with images, plus demo logins if DEMO_PASSWORD is set (safe to re-run)
+npm run seed:demo            # demo catalog with images and landing page, plus demo logins if DEMO_PASSWORD is set (safe to re-run)
 npm run dev                  # http://localhost:4000, API reference at /docs
 ```
 

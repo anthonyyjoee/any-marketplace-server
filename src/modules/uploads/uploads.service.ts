@@ -36,6 +36,14 @@ export function uploadedImageUrl(id: string): string {
   return getStorage().publicUrl(imageBaseKey(id));
 }
 
+const ID_AT_END = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Whether a URL is the base URL of an uploaded image, exactly as `uploadedImageUrl` makes it. */
+export function isUploadedImageUrl(url: string): boolean {
+  const id = ID_AT_END.exec(url)?.[0];
+  return id !== undefined && uploadedImageUrl(id) === url;
+}
+
 /** Stores an image in the public bucket as WebP at every width. */
 export async function uploadImage(input: Buffer): Promise<UploadedImage> {
   const variants = await toWebpVariants(input);

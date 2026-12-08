@@ -2,6 +2,8 @@ import { uniqueViolationIndex } from '@/lib/db-errors';
 import { AppError } from '@/lib/errors/app-error';
 import type { ValidationIssue } from '@/lib/validate';
 
+import type { ProductDetail } from './products.repository';
+
 /** A 400 VALIDATION_ERROR about one field, in the same shape `validate()` uses. */
 export function invalid(path: string, message: string): AppError {
   const issue: ValidationIssue = { path, message };
@@ -45,6 +47,26 @@ export async function withUniqueGuard<T>(
   }
 }
 
+/** The product's variant with this id; NOT_FOUND when it belongs to another product. */
+export function findVariant(
+  product: ProductDetail,
+  variantId: string,
+): ProductDetail['variants'][number] {
+  const variant = product.variants.find(({ id }) => id === variantId);
+  if (!variant) throw new AppError('NOT_FOUND', 404, 'Variant not found');
+  return variant;
+}
+
+/** A compare-at price means a discount, so it must be above the price. */
+export function compareAtPriceProblem(
+  price: number,
+  compareAtPrice: number | null,
+  path: string,
+): ValidationIssue | undefined {
+  if (compareAtPrice === null || compareAtPrice > price) return undefined;
+  return { path, message: 'Compare-at price must be higher than the price' };
+}
+
 type PricedVariant = { price: number; compareAtPrice: number | null; weightG: number | null };
 
 /**
@@ -60,11 +82,11 @@ export function variantProblems(
   if (type === 'physical' && variant.weightG === null) {
     problems.push({ path: `${path}.weightG`, message: 'Physical products need a weight' });
   }
-  if (variant.compareAtPrice !== null && variant.compareAtPrice <= variant.price) {
-    problems.push({
-      path: `${path}.compareAtPrice`,
-      message: 'Compare-at price must be higher than the price',
-    });
-  }
+  const compareAt = compareAtPriceProblem(
+    variant.price,
+    variant.compareAtPrice,
+    `${path}.compareAtPrice`,
+  );
+  if (compareAt) problems.push(compareAt);
   return problems;
 }

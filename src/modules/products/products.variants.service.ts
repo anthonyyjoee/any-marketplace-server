@@ -8,7 +8,7 @@ import {
   updateVariantById,
 } from './products.repository';
 import type { NewVariant, ProductDetail } from './products.repository';
-import { skuTaken, withUniqueGuard } from './products.rules';
+import { findVariant, skuTaken, withUniqueGuard } from './products.rules';
 import { getProduct } from './products.service';
 import {
   closestVariant,
@@ -116,9 +116,7 @@ export async function updateVariant(
   input: UpdateVariantInput,
 ): Promise<ProductDetail> {
   const product = await getProduct(productId);
-  if (!product.variants.some(({ id }) => id === variantId)) {
-    throw new AppError('NOT_FOUND', 404, 'Variant not found');
-  }
+  findVariant(product, variantId);
   if (input.sku && (await isSkuUsed(input.sku, variantId))) throw skuTaken('body.sku');
 
   const { weightG, lengthCm, widthCm, heightCm, ...rest } = input;

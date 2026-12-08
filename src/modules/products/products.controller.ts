@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 
+import { signedInUser } from '@/lib/auth/middleware';
 import { noContent, ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
@@ -15,6 +16,8 @@ import {
   reorderProductImages,
   updateProductImage,
 } from './products.images.service';
+import type { setPriceBody, setStockBody } from './products.inventory.schemas';
+import { setVariantPrice, setVariantStock } from './products.inventory.service';
 import { toAdminProduct, toAdminProductListItem } from './products.mapper';
 import type {
   createProductBody,
@@ -50,6 +53,8 @@ type ReorderImagesRequest = ValidatedRequest<{
   body: typeof reorderImagesBody;
 }>;
 type ImageRequest = ValidatedRequest<{ params: typeof imageParams }>;
+type PriceRequest = ValidatedRequest<{ params: typeof variantParams; body: typeof setPriceBody }>;
+type StockRequest = ValidatedRequest<{ params: typeof variantParams; body: typeof setStockBody }>;
 type UpdateImageRequest = ValidatedRequest<{
   params: typeof imageParams;
   body: typeof updateImageBody;
@@ -105,4 +110,16 @@ export async function removeImage(req: Request, res: Response): Promise<void> {
   const { params } = req as unknown as ImageRequest;
   await removeProductImage(params.id, params.imageId);
   noContent(res);
+}
+
+export async function putPrice(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as PriceRequest;
+  const ref = { productId: params.id, variantId: params.variantId };
+  ok(res, toAdminProduct(await setVariantPrice(ref, body, signedInUser(req).id)));
+}
+
+export async function putStock(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as StockRequest;
+  const ref = { productId: params.id, variantId: params.variantId };
+  ok(res, toAdminProduct(await setVariantStock(ref, body, signedInUser(req).id)));
 }

@@ -1,5 +1,6 @@
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
+import type { Transaction } from '@/lib/db';
 
 import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
@@ -171,4 +172,31 @@ export function updateVariantById(
     data: { variants: { update: { where: { id: variantId }, data } } },
     include: productDetail,
   });
+}
+
+export type VariantPrices = { price: bigint; compareAtPrice: bigint | null };
+export type LockedVariant = VariantPrices & { stock: number };
+
+/** Reads a variant's prices and stock and locks its row until the transaction ends. */
+export async function lockVariant(tx: Transaction, id: string): Promise<LockedVariant | undefined> {
+  const [row] = await tx.$queryRaw<
+    { price: bigint; compare_at_price: bigint | null; stock: number }[]
+  >`SELECT price, compare_at_price, stock FROM product_variants WHERE id = ${id}::uuid FOR UPDATE`;
+  return row && { price: row.price, compareAtPrice: row.compare_at_price, stock: row.stock };
+}
+
+export async function updateVariantPrices(
+  tx: Transaction,
+  id: string,
+  prices: VariantPrices,
+): Promise<void> {
+  await tx.productVariant.update({ where: { id }, data: prices });
+}
+
+export async function updateVariantStock(
+  tx: Transaction,
+  id: string,
+  stock: number,
+): Promise<void> {
+  await tx.productVariant.update({ where: { id }, data: { stock } });
 }

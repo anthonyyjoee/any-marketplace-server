@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'SLUG_TAKEN',
   'CATEGORY_IN_USE',
   'SKU_TAKEN',
+  'STOCK_CHANGED',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
 ] as const;

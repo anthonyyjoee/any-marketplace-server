@@ -10,6 +10,8 @@ import {
   list,
   patchVariant,
   putOptions,
+  putPrice,
+  putStock,
   removeImage,
   reorderImages,
   update,
@@ -21,6 +23,7 @@ import {
   reorderImagesBody,
   updateImageBody,
 } from './products.images.schemas';
+import { setPriceBody, setStockBody } from './products.inventory.schemas';
 import {
   createProductBody,
   listProductsQuery,
@@ -67,3 +70,13 @@ adminProductsRouter.patch(
   updateImage,
 );
 adminProductsRouter.delete('/:id/images/:imageId', validate({ params: imageParams }), removeImage);
+adminProductsRouter.put(
+  '/:id/variants/:variantId/price',
+  validate({ params: variantParams, body: setPriceBody }),
+  putPrice,
+);
+adminProductsRouter.put(
+  '/:id/variants/:variantId/stock',
+  validate({ params: variantParams, body: setStockBody }),
+  putStock,
+);

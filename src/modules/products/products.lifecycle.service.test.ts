@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Prisma } from '@/generated/prisma/client';
+import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
+import { uniqueViolation } from '@test/fakes/db-errors';
+
+import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
+
+const repository = vi.hoisted(() => ({
+  findProductById: vi.fn(),
+  findProductWithSlug: vi.fn(),
+  findUsedSkus: vi.fn(),
+  insertProduct: vi.fn(),
+  updateProductById: vi.fn(),
+}));
+
+vi.mock('./products.repository', () => repository);
+
+const options = [{ key: 'size', name: { id: 'Ukuran', en: 'Size' }, values: [] }];
+const original = buildProduct({
+  options,
+  images: [buildImage()],
+  variants: [
+    buildVariant({ sku: 'gayo-250', optionValues: { size: '250g' }, stock: 10 }),
+    buildVariant({ id: 'second', sku: 'GAYO-500', optionValues: { size: '500g' }, sort: 1 }),
+  ],
+});
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  repository.findProductById.mockResolvedValue(original);
+  repository.findProductWithSlug.mockResolvedValue(null);
+  repository.findUsedSkus.mockResolvedValue(new Set());
+});
+
+function inserted(): Prisma.ProductUncheckedCreateInput {
+  const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
+  return data;
+}
+
+describe('archiveProduct', () => {
+  it('sets the status to archived', async () => {
+    await archiveProduct(original.id);
+
+    expect(repository.updateProductById).toHaveBeenCalledWith(original.id, { status: 'archived' });
+  });
+
+  it('throws NOT_FOUND for a missing product', async () => {
+    repository.findProductById.mockResolvedValue(null);
+
+    await expect(archiveProduct('id')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(repository.updateProductById).not.toHaveBeenCalled();
+  });
+});
+
+describe('duplicateProduct', () => {
+  it('creates a draft copy with options, variants without stock, and images', async () => {
+    await duplicateProduct(original.id);
+
+    const data = inserted();
+    expect(data).toMatchObject({
+      status: 'draft',
+      nameId: 'Kopi Gayo (salinan)',
+      nameEn: 'Gayo Coffee (copy)',
+      slugId: 'kopi-gayo-salinan',
+      slugEn: 'gayo-coffee-copy',
+      options,
+      images: { create: [{ url: original.images[0]?.url, altId: 'Biji kopi Gayo', sort: 0 }] },
+    });
+    expect(data.variants?.create).toEqual([
+      expect.objectContaining({ sku: 'GAYO-250-COPY', optionValues: { size: '250g' }, stock: 0 }),
+      expect.objectContaining({ sku: 'GAYO-500-COPY', price: 85_000n, sort: 1, stock: 0 }),
+    ]);
+  });
+
+  it('numbers the slugs and SKUs past ones in use', async () => {
+    repository.findProductWithSlug
+      .mockResolvedValueOnce({ slugId: 'kopi-gayo-salinan', slugEn: 'x' })
+      .mockResolvedValue(null);
+    repository.findUsedSkus.mockResolvedValueOnce(new Set(['GAYO-250-COPY']));
+
+    await duplicateProduct(original.id);
+
+    expect(inserted()).toMatchObject({
+      slugId: 'kopi-gayo-salinan-2',
+      slugEn: 'gayo-coffee-copy-2',
+    });
+    const skus = (inserted().variants?.create as { sku: string }[]).map(({ sku }) => sku);
+    expect(skus.sort()).toEqual(['GAYO-250-COPY-2', 'GAYO-500-COPY']);
+  });
+
+  it('keeps long names and slugs within their limits', async () => {
+    repository.findProductById.mockResolvedValue(
+      buildProduct({ nameEn: 'A'.repeat(120), slugEn: `${'a'.repeat(99)}b` }),
+    );
+
+    await duplicateProduct(original.id);
+
+    expect(inserted().nameEn).toBe(`${'A'.repeat(113)} (copy)`);
+    expect(inserted().slugEn).toBe(`${'a'.repeat(95)}-copy`);
+  });
+
+  it('gives up with SLUG_TAKEN when every slug tried is taken', async () => {
+    repository.findProductWithSlug.mockResolvedValue({ slugId: 'x', slugEn: 'y' });
+
+    await expect(duplicateProduct(original.id)).rejects.toMatchObject({ code: 'SLUG_TAKEN' });
+    expect(repository.insertProduct).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['products_slug_en_key', 'SLUG_TAKEN'],
+    ['product_variants_sku_key', 'SKU_TAKEN'],
+  ])('turns a race on %s into %s', async (index, code) => {
+    repository.insertProduct.mockRejectedValue(uniqueViolation(index));
+
+    await expect(duplicateProduct(original.id)).rejects.toMatchObject({ code, status: 409 });
+  });
+});

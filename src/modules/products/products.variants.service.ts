@@ -23,7 +23,7 @@ import type { SetOptionsInput, UpdateVariantInput } from './products.variants.sc
 type Variant = ProductDetail['variants'][number];
 
 /** The variants with their SKUs numbered (`-2`, `-3`…) past any in use, ignoring case. */
-async function withFreeSkus(variants: NewVariant[]): Promise<NewVariant[]> {
+export async function withFreeSkus(variants: NewVariant[]): Promise<NewVariant[]> {
   const done: NewVariant[] = [];
   const claimed = new Set<string>();
   let pending = variants.map((variant) => ({ variant, attempt: 1, sku: variant.sku }));

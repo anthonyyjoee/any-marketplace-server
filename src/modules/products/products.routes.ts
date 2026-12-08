@@ -6,7 +6,9 @@ import { validate } from '@/lib/validate';
 import {
   addFile,
   addImage,
+  archive,
   create,
+  duplicate,
   get,
   importKeys,
   list,
@@ -95,3 +97,5 @@ adminProductsRouter.post(
   validate({ params: productIdParams, body: importKeysBody }),
   importKeys,
 );
+adminProductsRouter.post('/:id/archive', validate({ params: productIdParams }), archive);
+adminProductsRouter.post('/:id/duplicate', validate({ params: productIdParams }), duplicate);

@@ -20,6 +20,7 @@ import {
 } from './products.images.service';
 import type { setPriceBody, setStockBody } from './products.inventory.schemas';
 import { setVariantPrice, setVariantStock } from './products.inventory.service';
+import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
 import { toAdminProduct, toAdminProductListItem, toKeyPool } from './products.mapper';
 import type {
   createProductBody,
@@ -150,4 +151,14 @@ export async function importKeys(req: Request, res: Response): Promise<void> {
   const { params, body } = req as unknown as ImportKeysRequest;
   const { added, skipped, available } = await importLicenseKeys(params.id, body);
   ok(res, { added, skipped, ...toKeyPool(available) }, 201);
+}
+
+export async function archive(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as IdRequest;
+  ok(res, toAdminProduct(await archiveProduct(params.id)));
+}
+
+export async function duplicate(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as IdRequest;
+  ok(res, toAdminProduct(await duplicateProduct(params.id)), 201);
 }

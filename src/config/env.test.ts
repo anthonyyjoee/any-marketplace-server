@@ -8,6 +8,10 @@ const validSource = {
   DATABASE_URL,
   SUPABASE_URL: 'http://127.0.0.1:54321',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  STORAGE_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+  STORAGE_ACCESS_KEY_ID: 'key',
+  STORAGE_SECRET_ACCESS_KEY: 'secret',
+  STORAGE_PUBLIC_URL: 'https://images.example.com/',
 };
 
 describe('parseEnv', () => {
@@ -15,6 +19,17 @@ describe('parseEnv', () => {
     const env = parseEnv(validSource);
 
     expect(env).toMatchObject({ NODE_ENV: 'development', PORT: 4000, LOG_LEVEL: 'info' });
+  });
+
+  it('defaults the storage region and buckets and trims the public URL', () => {
+    const env = parseEnv(validSource);
+
+    expect(env).toMatchObject({
+      STORAGE_REGION: 'auto',
+      STORAGE_PUBLIC_BUCKET: 'images',
+      STORAGE_PRIVATE_BUCKET: 'digital-files',
+      STORAGE_PUBLIC_URL: 'https://images.example.com',
+    });
   });
 
   it('splits CORS_ORIGINS into a list of origins', () => {

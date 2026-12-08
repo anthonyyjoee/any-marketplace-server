@@ -55,10 +55,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # The local Supabase stack (Postgres + Auth in Docker) once the project defines one.
+      # The local Supabase stack (Postgres, Auth and Storage in Docker) once the project defines one.
       - name: Start Supabase
         if: hashFiles('supabase/config.jsonc') != ''
-        run: npx supabase start
+        run: npm run db:start
       - name: Apply migrations
         if: hashFiles('supabase/config.jsonc') != ''
         run: npx prisma migrate deploy

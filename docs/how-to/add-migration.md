@@ -1,6 +1,6 @@
 # How to change the database schema
 
-Prisma owns all schema changes. The Supabase CLI only runs Postgres and Auth locally.
+Prisma owns all schema changes. The Supabase CLI only runs Postgres, Auth and Storage locally.
 
 1. Start the local stack: `npm run db:start`.
 2. Edit `prisma/schema.prisma`:

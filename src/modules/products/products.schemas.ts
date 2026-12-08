@@ -14,6 +14,7 @@ import {
 
 import {
   ADMIN_PRODUCT_SORTS,
+  DIGITAL_DELIVERIES,
   EDITABLE_STATUSES,
   MAX_DIMENSION_CM,
   MAX_PRICE,
@@ -29,7 +30,6 @@ import {
 } from './products.constants';
 
 const PRODUCT_STATUSES = ['draft', 'active', 'archived'] as const;
-const DIGITAL_DELIVERIES = ['file', 'license_key'] as const;
 
 // ── Inputs ──────────────────────────────────────────────────────────────────────────────────────
 

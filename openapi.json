@@ -756,6 +756,211 @@
           "soldOut"
         ]
       },
+      "StoreOption": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ]
+            },
+            "description": "Only the values some variant on sale has"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "values"
+        ]
+      },
+      "StoreVariant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "optionValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Option key → value key; `{}` without options"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "compareAtPrice": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "soldOut": {
+            "type": "boolean",
+            "description": "Can’t be added to the cart"
+          }
+        },
+        "required": [
+          "id",
+          "optionValues",
+          "price",
+          "compareAtPrice",
+          "soldOut"
+        ]
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "digital"
+            ]
+          },
+          "digitalDelivery": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "file",
+              "license_key",
+              null
+            ],
+            "description": "null for physical products"
+          },
+          "categoryId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL segment in the requested language; redirect to it when the request used another"
+          },
+          "slugs": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Localized"
+              },
+              {
+                "description": "Both languages’ slugs, for hreflang links"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "seo": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "description": "Set by the admin; null means use the name or the description"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreImage"
+            },
+            "description": "In gallery order"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreOption"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StoreVariant"
+            },
+            "description": "The variants on sale"
+          },
+          "price": {
+            "type": "integer",
+            "description": "Lowest price among the variants on sale"
+          },
+          "priceMax": {
+            "type": "integer",
+            "description": "Highest; the same as price when every variant costs it"
+          },
+          "compareAtPrice": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The lowest-priced variant’s price before discount"
+          },
+          "soldOut": {
+            "type": "boolean",
+            "description": "No variant can be bought right now"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "digitalDelivery",
+          "categoryId",
+          "slug",
+          "slugs",
+          "name",
+          "description",
+          "seo",
+          "images",
+          "options",
+          "variants",
+          "price",
+          "priceMax",
+          "compareAtPrice",
+          "soldOut"
+        ]
+      },
       "AdminCategory": {
         "type": "object",
         "properties": {
@@ -3552,6 +3757,82 @@
           },
           "400": {
             "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{slug}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get a product by its slug",
+        "description": "An active product with at least one variant on sale. Either language’s slug finds it; when both match different products, the requested language’s slug wins.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "description": "In either language"
+            },
+            "required": true,
+            "description": "In either language",
+            "name": "slug",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
             "content": {
               "application/json": {
                 "schema": {

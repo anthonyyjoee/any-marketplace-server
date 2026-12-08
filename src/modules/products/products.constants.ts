@@ -1,3 +1,5 @@
+export const PRODUCT_TYPES = ['physical', 'digital'] as const;
+
 export const PRODUCT_NAME_MAX_LENGTH = 120;
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 10_000;
 /** Search engines show about this much of a title and description. */
@@ -21,6 +23,11 @@ export const ADMIN_PRODUCT_SORTS = [
   'name:asc',
 ] as const;
 export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
+
+export const PUBLIC_PRODUCT_SORTS = ['createdAt:desc', 'price:asc', 'price:desc'] as const;
+export type PublicProductSort = (typeof PUBLIC_PRODUCT_SORTS)[number];
+/** Products a store page asks for by id at once, e.g. the featured ones on the landing page. */
+export const MAX_PRODUCT_IDS = 50;
 
 /** Statuses the admin sets directly; `archived` has its own endpoint. */
 export const EDITABLE_STATUSES = ['draft', 'active'] as const;

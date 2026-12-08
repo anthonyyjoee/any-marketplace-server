@@ -11,6 +11,7 @@ import {
   findCategoryWithSlug,
   findPublicCategories,
   findSiblingIds,
+  findSubtreeIds,
   insertCategory,
   maxSiblingSort,
   setSortOrder,
@@ -160,4 +161,9 @@ export async function reorderCategories(
   }
   await setSortOrder(input.ids);
   return findCategories();
+}
+
+/** A category with its subcategories, for filtering products; empty if there is no such category. */
+export function categoryTreeIds(id: string): Promise<string[]> {
+  return findSubtreeIds(id);
 }

@@ -4,6 +4,7 @@ import { Prisma } from '@/generated/prisma/client';
 import { buildCategory } from '@test/factories/categories';
 
 import {
+  categoryTreeIds,
   createCategory,
   deleteCategory,
   reorderCategories,
@@ -17,6 +18,7 @@ const repository = vi.hoisted(() => ({
   findCategoryWithSlug: vi.fn(),
   findPublicCategories: vi.fn(),
   findSiblingIds: vi.fn(),
+  findSubtreeIds: vi.fn(),
   insertCategory: vi.fn(),
   maxSiblingSort: vi.fn(),
   setSortOrder: vi.fn(),
@@ -205,5 +207,14 @@ describe('reorderCategories', () => {
       code: 'VALIDATION_ERROR',
     });
     expect(repository.setSortOrder).not.toHaveBeenCalled();
+  });
+});
+
+describe('categoryTreeIds', () => {
+  it('is the category with its subcategories', async () => {
+    repository.findSubtreeIds.mockResolvedValue(['parent', 'child']);
+
+    expect(await categoryTreeIds('parent')).toEqual(['parent', 'child']);
+    expect(repository.findSubtreeIds).toHaveBeenCalledWith('parent');
   });
 });

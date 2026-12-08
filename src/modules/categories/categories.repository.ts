@@ -68,3 +68,12 @@ export async function setSortOrder(ids: string[]): Promise<void> {
     ids.map((id, sort) => prisma.category.update({ where: { id }, data: { sort } })),
   );
 }
+
+/** The category's id and its subcategories' ids (they go one level deep); empty if it's missing. */
+export async function findSubtreeIds(id: string): Promise<string[]> {
+  const rows = await prisma.category.findMany({
+    where: { OR: [{ id }, { parentId: id }] },
+    select: { id: true },
+  });
+  return rows.map((row) => row.id);
+}

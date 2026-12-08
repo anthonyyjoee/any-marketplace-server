@@ -30,7 +30,17 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/openapi/generate.ts', 'src/generated/**'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/server.ts',
+        'src/openapi/generate.ts',
+        'src/generated/**',
+        // Database queries and HTTP wiring are covered by the integration tests (`*.int.test.ts`),
+        // which run against the local stack; unit coverage measures services, mappers and lib.
+        'src/modules/*/*.repository.ts',
+        'src/modules/*/*.controller.ts',
+        'src/modules/*/*.routes.ts',
+      ],
       reporter: ['text', 'lcov'],
       thresholds: { lines: 80, functions: 80, statements: 80, branches: 75 },
     },

@@ -9,6 +9,8 @@ export const ERROR_CODES = [
   'NOT_FOUND',
   'PAYLOAD_TOO_LARGE',
   'UNSUPPORTED_MEDIA_TYPE',
+  'SLUG_TAKEN',
+  'CATEGORY_IN_USE',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
 ] as const;

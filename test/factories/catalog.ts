@@ -61,3 +61,19 @@ export async function createDigitalProduct(
     include: { variants: true },
   });
 }
+
+/** A top-level category with unique test slugs, unless overridden. */
+export async function createCategory(
+  overrides: Partial<Prisma.CategoryUncheckedCreateInput> = {},
+): Promise<Prisma.CategoryGetPayload<object>> {
+  const suffix = uniqueSuffix();
+  return prisma.category.create({
+    data: {
+      slugId: `${TEST_SLUG_PREFIX}kategori-${suffix}`,
+      slugEn: `${TEST_SLUG_PREFIX}category-${suffix}`,
+      nameId: 'Kopi',
+      nameEn: 'Coffee',
+      ...overrides,
+    },
+  });
+}

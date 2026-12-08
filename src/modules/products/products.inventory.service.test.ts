@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revalidateStore } from '@/lib/revalidate';
 import { buildProduct, buildVariant } from '@test/factories/products';
 
 import { setVariantPrice, setVariantStock } from './products.inventory.service';
@@ -17,6 +18,10 @@ vi.mock('./products.repository', () => repository);
 vi.mock('@/modules/audit/audit.service', () => audit);
 vi.mock('@/lib/db', () => ({
   prisma: { $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx) },
+}));
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
 }));
 
 const ADMIN_ID = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
@@ -135,5 +140,16 @@ describe('setVariantStock', () => {
     await expect(
       setVariantStock(ref, { stock: 5, expectedStock: 10 }, ADMIN_ID),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('telling the store', () => {
+  it('names the product after a price or stock change, and not when nothing changed', async () => {
+    await setVariantPrice(ref, { price: 90_000, compareAtPrice: null }, ADMIN_ID);
+    await setVariantStock(ref, { stock: 25, expectedStock: 10 }, ADMIN_ID);
+    await setVariantStock(ref, { stock: 10, expectedStock: 10 }, ADMIN_ID);
+
+    expect(revalidateStore).toHaveBeenCalledTimes(2);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${product.id}`]);
   });
 });

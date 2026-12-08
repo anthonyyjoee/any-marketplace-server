@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { decryptSecret, fingerprintSecret } from '@/lib/encryption';
 import { logger } from '@/lib/logger';
+import { revalidateStore } from '@/lib/revalidate';
 import { buildProduct } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
@@ -19,6 +20,10 @@ const uploads = vi.hoisted(() => ({ deleteUploadedFile: vi.fn(), uploadedFileSiz
 vi.mock('./products.repository', () => repository);
 vi.mock('./products.digital.repository', () => digital);
 vi.mock('@/modules/uploads/uploads.service', () => uploads);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const STORAGE_KEY = 'files/5f0c1f9e-8f2a-4c3b-9d4e-6a7b8c9d0e1f';
 const asset = {
@@ -138,5 +143,19 @@ describe('importLicenseKeys', () => {
       details: [{ path: 'body.keys' }],
     });
     expect(digital.insertLicenseKeys).not.toHaveBeenCalled();
+  });
+});
+
+describe('telling the store', () => {
+  it('names a key product when keys were added, not when every key was a repeat', async () => {
+    repository.findProductById.mockResolvedValue(keyProduct);
+    digital.countAvailableKeys.mockResolvedValue(1);
+    digital.insertLicenseKeys.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+    await importLicenseKeys(keyProduct.id, { keys: ['K-1'] });
+    await importLicenseKeys(keyProduct.id, { keys: ['K-1'] });
+
+    expect(revalidateStore).toHaveBeenCalledTimes(1);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${keyProduct.id}`]);
   });
 });

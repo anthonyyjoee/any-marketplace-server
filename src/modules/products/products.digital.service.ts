@@ -1,6 +1,7 @@
 import { encryptSecret, fingerprintSecret } from '@/lib/encryption';
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 import { deleteUploadedFile, uploadedFileSize } from '@/modules/uploads/uploads.service';
 
 import { MAX_DIGITAL_FILES } from './products.constants';
@@ -80,6 +81,8 @@ export async function importLicenseKeys(
       keyHash: fingerprintSecret(key),
     })),
   );
+  // New keys can put a sold-out product back on sale.
+  if (added > 0) void revalidateStore(productTags(productId));
   return {
     added,
     skipped: input.keys.length - added,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revalidateStore } from '@/lib/revalidate';
 import { buildProduct, buildVariant } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
@@ -16,6 +17,10 @@ const repository = vi.hoisted(() => ({
 }));
 
 vi.mock('./products.repository', () => repository);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const label = (text: string) => ({ id: text, en: text });
 const option = (key: string, values: string[]): ProductOption => ({
@@ -198,5 +203,18 @@ describe('updateVariant', () => {
     await expect(updateVariant(product.id, variant.id, { sku: 'NEW' })).rejects.toMatchObject({
       code: 'SKU_TAKEN',
     });
+  });
+});
+
+describe('telling the store', () => {
+  it('names the product after its options or a variant change', async () => {
+    const product = buildProduct();
+    repository.findProductById.mockResolvedValue(product);
+
+    await setProductOptions(product.id, { options: [option('size', ['250g', '500g'])] });
+    await updateVariant(product.id, buildVariant().id, { isActive: false });
+
+    expect(revalidateStore).toHaveBeenCalledTimes(2);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${product.id}`]);
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Prisma } from '@/generated/prisma/client';
+import { revalidateStore } from '@/lib/revalidate';
 import { buildProduct } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
@@ -18,6 +19,10 @@ const repository = vi.hoisted(() => ({
 }));
 
 vi.mock('./products.repository', () => repository);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const noSeo = { id: null, en: null };
 const physical: CreateProductInput = {
@@ -46,6 +51,7 @@ beforeEach(() => {
   repository.findProductWithSlug.mockResolvedValue(null);
   repository.isSkuUsed.mockResolvedValue(false);
   repository.categoryExists.mockResolvedValue(true);
+  repository.insertProduct.mockResolvedValue(buildProduct());
 });
 
 describe('createProduct', () => {
@@ -140,5 +146,20 @@ describe('updateProduct', () => {
     repository.findProductById.mockResolvedValue(null);
 
     await expect(updateProduct('missing', {})).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('telling the store', () => {
+  it('names the product after it is created or changed, and nothing when refused', async () => {
+    const product = buildProduct();
+    repository.findProductById.mockResolvedValue(product);
+
+    await createProduct(physical);
+    await updateProduct(product.id, { status: 'active' });
+    repository.isSkuUsed.mockResolvedValue(true);
+    await expect(createProduct(physical)).rejects.toMatchObject({ code: 'SKU_TAKEN' });
+
+    expect(revalidateStore).toHaveBeenCalledTimes(2);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${product.id}`]);
   });
 });

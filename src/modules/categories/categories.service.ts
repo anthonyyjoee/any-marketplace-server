@@ -2,6 +2,7 @@ import type { Category } from '@/generated/prisma/client';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { AppError } from '@/lib/errors/app-error';
 import type { Localized } from '@/lib/localized';
+import { CATEGORY_TAGS, revalidateStore } from '@/lib/revalidate';
 import type { ValidationIssue } from '@/lib/validate';
 
 import {
@@ -96,7 +97,7 @@ export async function createCategory(input: CreateCategoryInput): Promise<Catego
   await assertSlugsFree(input.slug);
   if (input.parentId) await assertValidParent(input.parentId);
   const sort = (await maxSiblingSort(input.parentId)) + 1;
-  return withSlugGuard(() =>
+  const created = await withSlugGuard(() =>
     insertCategory({
       parentId: input.parentId,
       nameId: input.name.id,
@@ -106,6 +107,8 @@ export async function createCategory(input: CreateCategoryInput): Promise<Catego
       sort,
     }),
   );
+  void revalidateStore(CATEGORY_TAGS);
+  return created;
 }
 
 /** Changes the given fields; moving to another parent puts the category at the end there. */
@@ -119,13 +122,15 @@ export async function updateCategory(
   if (isMoving && input.parentId) await assertValidParent(input.parentId, category);
 
   const position = isMoving && { sort: (await maxSiblingSort(input.parentId ?? null)) + 1 };
-  return withSlugGuard(() =>
+  const updated = await withSlugGuard(() =>
     updateCategoryById(id, {
       ...(input.name && { nameId: input.name.id, nameEn: input.name.en }),
       ...(input.slug && { slugId: input.slug.id, slugEn: input.slug.en }),
       ...(isMoving && { parentId: input.parentId, ...position }),
     }),
   );
+  void revalidateStore(CATEGORY_TAGS);
+  return updated;
 }
 
 /** Deletes an empty category; throws CATEGORY_IN_USE while it has products or subcategories. */
@@ -144,6 +149,7 @@ export async function deleteCategory(id: string): Promise<void> {
     );
   }
   await deleteCategoryById(id);
+  void revalidateStore(CATEGORY_TAGS);
 }
 
 /** Sets the order of one parent's categories; `ids` must list exactly those categories. */
@@ -160,6 +166,7 @@ export async function reorderCategories(
     throw invalid('body.ids', 'List every category with this parent exactly once');
   }
   await setSortOrder(input.ids);
+  void revalidateStore(CATEGORY_TAGS);
   return findCategories();
 }
 

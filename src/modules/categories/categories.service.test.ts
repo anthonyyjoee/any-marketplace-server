@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Prisma } from '@/generated/prisma/client';
+import { revalidateStore } from '@/lib/revalidate';
 import { buildCategory } from '@test/factories/categories';
 
 import {
@@ -26,6 +27,10 @@ const repository = vi.hoisted(() => ({
 }));
 
 vi.mock('./categories.repository', () => repository);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const PARENT_ID = '0b7e2c4a-1d3f-4a5b-9c8d-7e6f5a4b3c2d';
 const input = {
@@ -216,5 +221,22 @@ describe('categoryTreeIds', () => {
 
     expect(await categoryTreeIds('parent')).toEqual(['parent', 'child']);
     expect(repository.findSubtreeIds).toHaveBeenCalledWith('parent');
+  });
+});
+
+describe('telling the store', () => {
+  it('names the menus and product lists after each change', async () => {
+    const category = buildCategory();
+    repository.findCategoryById.mockResolvedValue(category);
+    repository.findSiblingIds.mockResolvedValue([category.id]);
+    repository.findCategories.mockResolvedValue([]);
+
+    await createCategory(input);
+    await updateCategory(category.id, { name: { id: 'Teh', en: 'Tea' } });
+    await deleteCategory(category.id);
+    await reorderCategories({ parentId: null, ids: [category.id] });
+
+    expect(revalidateStore).toHaveBeenCalledTimes(4);
+    expect(revalidateStore).toHaveBeenCalledWith(['categories', 'products']);
   });
 });

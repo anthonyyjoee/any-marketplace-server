@@ -81,6 +81,7 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `STORAGE_PUBLIC_BUCKET`, `STORAGE_PRIVATE_BUCKET` | API | `images`, `digital-files` | The environment's R2 buckets |
 | `STORAGE_PUBLIC_URL` | API | `http://127.0.0.1:54321/storage/v1/object/public/images` | The public bucket's custom domain, `https://images.<domain>` |
 | `ENCRYPTION_KEY` | API | Any `openssl rand -base64 32` | A new `openssl rand -base64 32` per environment; never change it once license keys are stored |
+| `STORE_REVALIDATE_URL`, `REVALIDATE_SECRET` | API | Empty, unless the store runs too | The site's `https://<domain>/api/revalidate`, and the same secret the store has (`openssl rand -base64 32`) |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |

@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors/app-error';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 import { SLUG_MAX_LENGTH } from '@/lib/slug';
 
 import { PRODUCT_NAME_MAX_LENGTH, SKU_MAX_LENGTH } from './products.constants';
@@ -15,7 +16,9 @@ const MAX_SLUG_TRIES = 50;
 /** Hides a product from the store; setting its status to draft or active brings it back. */
 export async function archiveProduct(id: string): Promise<ProductDetail> {
   await getProduct(id);
-  return updateProductById(id, { status: 'archived' });
+  const archived = await updateProductById(id, { status: 'archived' });
+  void revalidateStore(productTags(id));
+  return archived;
 }
 
 /** `text` + `suffix`, shortening `text` so the whole fits in `maxLength`. */

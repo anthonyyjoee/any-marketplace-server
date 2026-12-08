@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors/app-error';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 import { uploadedImageUrl } from '@/modules/uploads/uploads.service';
 
 import { MAX_IMAGES } from './products.constants';
@@ -38,7 +39,14 @@ export async function addProductImage(
     throw invalid('body.uploadId', 'The product already has this image');
   }
   const sort = Math.max(-1, ...product.images.map((image) => image.sort)) + 1;
-  return insertImage(productId, { url, altId: input.alt.id, altEn: input.alt.en, sort });
+  const updated = await insertImage(productId, {
+    url,
+    altId: input.alt.id,
+    altEn: input.alt.en,
+    sort,
+  });
+  void revalidateStore(productTags(productId));
+  return updated;
 }
 
 export async function updateProductImage(
@@ -47,7 +55,12 @@ export async function updateProductImage(
   input: UpdateImageInput,
 ): Promise<ProductDetail> {
   assertHasImage(await getProduct(productId), imageId);
-  return updateImageById(productId, imageId, { altId: input.alt.id, altEn: input.alt.en });
+  const updated = await updateImageById(productId, imageId, {
+    altId: input.alt.id,
+    altEn: input.alt.en,
+  });
+  void revalidateStore(productTags(productId));
+  return updated;
 }
 
 /** Sets the order of a product's images; `ids` must list exactly those images. */
@@ -63,11 +76,14 @@ export async function reorderProductImages(
     listed.size === current.size &&
     input.ids.every((id) => current.has(id));
   if (!isExact) throw invalid('body.ids', 'List every image of the product exactly once');
-  return setImageOrder(productId, input.ids);
+  const updated = await setImageOrder(productId, input.ids);
+  void revalidateStore(productTags(productId));
+  return updated;
 }
 
 /** Takes an image off the product. The files stay: another product may show the same image. */
 export async function removeProductImage(productId: string, imageId: string): Promise<void> {
   assertHasImage(await getProduct(productId), imageId);
   await deleteImageById(imageId);
+  void revalidateStore(productTags(productId));
 }

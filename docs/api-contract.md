@@ -87,6 +87,22 @@ Storefront endpoints take `?locale=id|en` (default `id`) and return resolved str
 - `POST /checkout` accepts an `Idempotency-Key` header (UUID). Retrying with the same key returns the same order and payment link.
 - Webhooks are de-duplicated by the provider's event id in `webhook_events`.
 
+## Revalidation
+
+The store caches API responses under Next.js cache tags. After a change, the API calls the store's
+`POST /api/revalidate` with `Authorization: Bearer <REVALIDATE_SECRET>` and the body
+`{ "tags": [ … ] }`. It doesn't wait for that call before answering, and doesn't retry it: a
+failure is logged, and the change is saved either way.
+
+| After a change to | Tags |
+| --- | --- |
+| A product: details, options, variants, images, price, stock, new license keys, archiving | `products`, `product:<id>` |
+| Categories: create, edit, delete, reorder | `categories`, `products` |
+| Page content | `content:<key>`, e.g. `content:landing` |
+
+Product pages are fetched by slug, so tag them `products` like the lists. Changes the store never
+shows send nothing: a product's digital files, and a duplicate, which starts as a draft.
+
 ## Versioning
 
 - Additive changes (new endpoint, new optional field) stay in `/api/v1`.

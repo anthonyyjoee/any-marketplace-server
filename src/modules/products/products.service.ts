@@ -2,6 +2,7 @@ import { AppError } from '@/lib/errors/app-error';
 import { fromApiAmount } from '@/lib/money';
 import { toPageMeta, toSkipTake } from '@/lib/pagination';
 import type { PageMeta } from '@/lib/pagination';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 
 import {
   categoryExists,
@@ -102,7 +103,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
   await assertSlugsFree(input.slug);
   if (await isSkuUsed(input.variant.sku)) throw skuTaken('body.variant.sku');
 
-  return withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
+  const product = await withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
     insertProduct({
       type: input.type,
       digitalDelivery: input.digitalDelivery,
@@ -121,6 +122,8 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
       variants: { create: { ...variantData(input.type, input.variant), sort: 0 } },
     }),
   );
+  void revalidateStore(productTags(product.id));
+  return product;
 }
 
 /** Changes the given fields. The type never changes; only digital products have a delivery. */
@@ -132,7 +135,7 @@ export async function updateProduct(id: string, input: UpdateProductInput): Prom
   await assertCategoryExists(input.categoryId);
   if (input.slug) await assertSlugsFree(input.slug, id);
 
-  return withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
+  const updated = await withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
     updateProductById(id, {
       ...(input.digitalDelivery && { digitalDelivery: input.digitalDelivery }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
@@ -151,4 +154,6 @@ export async function updateProduct(id: string, input: UpdateProductInput): Prom
       }),
     }),
   );
+  void revalidateStore(productTags(id));
+  return updated;
 }

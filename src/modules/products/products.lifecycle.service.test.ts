@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Prisma } from '@/generated/prisma/client';
+import { revalidateStore } from '@/lib/revalidate';
 import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
@@ -15,6 +16,10 @@ const repository = vi.hoisted(() => ({
 }));
 
 vi.mock('./products.repository', () => repository);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const options = [{ key: 'size', name: { id: 'Ukuran', en: 'Size' }, values: [] }];
 const original = buildProduct({
@@ -114,5 +119,15 @@ describe('duplicateProduct', () => {
     repository.insertProduct.mockRejectedValue(uniqueViolation(index));
 
     await expect(duplicateProduct(original.id)).rejects.toMatchObject({ code, status: 409 });
+  });
+});
+
+describe('telling the store', () => {
+  it('names an archived product, but not a copy, which starts as a draft', async () => {
+    await archiveProduct(original.id);
+    await duplicateProduct(original.id);
+
+    expect(revalidateStore).toHaveBeenCalledTimes(1);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${original.id}`]);
   });
 });

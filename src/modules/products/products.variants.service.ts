@@ -1,4 +1,5 @@
 import { AppError } from '@/lib/errors/app-error';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 
 import { SKU_MAX_LENGTH } from './products.constants';
 import {
@@ -101,9 +102,11 @@ export async function setProductOptions(
 
   // Another variant took a generated SKU after the check; sending the options again renumbers it.
   const errors = { product_variants_sku_key: () => skuTaken('body.options') };
-  return withUniqueGuard(errors, () =>
+  const saved = await withUniqueGuard(errors, () =>
     saveOptionsChange(id, { options: input.options, keep, create, remove }),
   );
+  void revalidateStore(productTags(id));
+  return saved;
 }
 
 /**
@@ -121,11 +124,13 @@ export async function updateVariant(
 
   const { weightG, lengthCm, widthCm, heightCm, ...rest } = input;
   const errors = { product_variants_sku_key: () => skuTaken('body.sku') };
-  return withUniqueGuard(errors, () =>
+  const updated = await withUniqueGuard(errors, () =>
     updateVariantById(productId, variantId, {
       ...rest,
       // Digital products ship nothing, so their weight and size stay empty.
       ...(product.type === 'physical' && { weightG, lengthCm, widthCm, heightCm }),
     }),
   );
+  void revalidateStore(productTags(productId));
+  return updated;
 }

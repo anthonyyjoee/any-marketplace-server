@@ -46,6 +46,10 @@ services:
         sync: false
       - key: ENCRYPTION_KEY
         sync: false
+      - key: STORE_REVALIDATE_URL
+        sync: false
+      - key: REVALIDATE_SECRET
+        sync: false
 
   - type: web
     name: any-marketplace-api-production
@@ -84,4 +88,8 @@ services:
       - key: STORAGE_PUBLIC_URL
         sync: false
       - key: ENCRYPTION_KEY
+        sync: false
+      - key: STORE_REVALIDATE_URL
+        sync: false
+      - key: REVALIDATE_SECRET
         sync: false

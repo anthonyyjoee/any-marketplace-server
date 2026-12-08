@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors/app-error';
 import { LOCALES } from '@/lib/localized';
 import type { Locale } from '@/lib/localized';
+import { contentTags, revalidateStore } from '@/lib/revalidate';
 import type { ValidationIssue } from '@/lib/validate';
 import { isUploadedImageUrl } from '@/modules/uploads/uploads.service';
 
@@ -51,5 +52,6 @@ export async function savePageContent(
     key,
     LOCALES.map((locale) => ({ locale, value: input[locale] })),
   );
+  void revalidateStore(contentTags(key));
   return byLocale(rows);
 }

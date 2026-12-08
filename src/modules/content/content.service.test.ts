@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revalidateStore } from '@/lib/revalidate';
+
 import type { LandingContent } from './content.schemas';
 import { getContentForEditing, getPageContent, savePageContent } from './content.service';
 
@@ -12,6 +14,10 @@ const uploads = vi.hoisted(() => ({ isUploadedImageUrl: vi.fn() }));
 
 vi.mock('./content.repository', () => repository);
 vi.mock('@/modules/uploads/uploads.service', () => uploads);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 function landing(title: string, image: LandingContent['hero']['image'] = null): LandingContent {
   return {
@@ -82,5 +88,19 @@ describe('savePageContent', () => {
       details: [{ path: 'body.en.hero.image.url' }],
     });
     expect(repository.saveContent).not.toHaveBeenCalled();
+  });
+});
+
+describe('telling the store', () => {
+  it('names the page after it is saved, and nothing when refused', async () => {
+    await savePageContent('landing', { id: landing('Kopi'), en: landing('Coffee') });
+    uploads.isUploadedImageUrl.mockReturnValue(false);
+    const image = { url: 'https://elsewhere.example/a.webp', alt: '' };
+    await expect(
+      savePageContent('landing', { id: landing('Kopi', image), en: landing('Coffee') }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    expect(revalidateStore).toHaveBeenCalledTimes(1);
+    expect(revalidateStore).toHaveBeenCalledWith(['content:landing']);
   });
 });

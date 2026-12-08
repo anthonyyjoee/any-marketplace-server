@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revalidateStore } from '@/lib/revalidate';
 import { buildImage, buildProduct } from '@test/factories/products';
 
 import {
@@ -21,6 +22,10 @@ vi.mock('./products.repository', () => repository);
 vi.mock('./products.images.repository', () => images);
 vi.mock('@/modules/uploads/uploads.service', () => ({
   uploadedImageUrl: (id: string) => `https://images.example.test/uploads/${id}`,
+}));
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
 }));
 
 const UPLOAD_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
@@ -122,5 +127,17 @@ describe('removeProductImage', () => {
   it('throws NOT_FOUND for an image of another product', async () => {
     await expect(removeProductImage('id', UPLOAD_ID)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(images.deleteImageById).not.toHaveBeenCalled();
+  });
+});
+
+describe('telling the store', () => {
+  it('names the product after each image change', async () => {
+    await addProductImage('id', { uploadId: UPLOAD_ID, alt: noAlt });
+    await updateProductImage('id', first.id, { alt: noAlt });
+    await reorderProductImages('id', { ids: [second.id, first.id] });
+    await removeProductImage('id', second.id);
+
+    expect(revalidateStore).toHaveBeenCalledTimes(4);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', 'product:id']);
   });
 });

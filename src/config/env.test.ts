@@ -39,6 +39,24 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...validSource, ENCRYPTION_KEY: short })).toThrow('ENCRYPTION_KEY');
   });
 
+  it('takes the store revalidation URL and secret together, or neither', () => {
+    const store = {
+      STORE_REVALIDATE_URL: 'https://store.example.com/api/revalidate',
+      REVALIDATE_SECRET: 's'.repeat(32),
+    };
+
+    expect(parseEnv({ ...validSource, ...store })).toMatchObject(store);
+    expect(
+      parseEnv({ ...validSource, STORE_REVALIDATE_URL: '', REVALIDATE_SECRET: '' }),
+    ).toMatchObject({ STORE_REVALIDATE_URL: undefined, REVALIDATE_SECRET: undefined });
+    expect(() =>
+      parseEnv({ ...validSource, STORE_REVALIDATE_URL: store.STORE_REVALIDATE_URL }),
+    ).toThrow('Set both STORE_REVALIDATE_URL and REVALIDATE_SECRET');
+    expect(() => parseEnv({ ...validSource, ...store, REVALIDATE_SECRET: 'short' })).toThrow(
+      'REVALIDATE_SECRET',
+    );
+  });
+
   it('splits CORS_ORIGINS into a list of origins', () => {
     const env = parseEnv({ ...validSource, CORS_ORIGINS: 'https://a.example, https://b.example' });
 

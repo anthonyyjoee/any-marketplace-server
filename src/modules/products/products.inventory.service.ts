@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { fromApiAmount, toApiAmount } from '@/lib/money';
+import { productTags, revalidateStore } from '@/lib/revalidate';
 import { recordAudit } from '@/modules/audit/audit.service';
 
 import type { SetPriceInput, SetStockInput } from './products.inventory.schemas';
@@ -35,10 +36,12 @@ export async function setVariantPrice(
     price: fromApiAmount(input.price),
     compareAtPrice: input.compareAtPrice === null ? null : fromApiAmount(input.compareAtPrice),
   };
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
     const before = await lockVariant(tx, variantId);
     if (!before) throw variantGone();
-    if (before.price === after.price && before.compareAtPrice === after.compareAtPrice) return;
+    if (before.price === after.price && before.compareAtPrice === after.compareAtPrice) {
+      return false;
+    }
     await updateVariantPrices(tx, variantId, after);
     await recordAudit(tx, {
       actorId,
@@ -51,7 +54,9 @@ export async function setVariantPrice(
       },
       after: { price: input.price, compareAtPrice: input.compareAtPrice },
     });
+    return true;
   });
+  if (changed) void revalidateStore(productTags(productId));
   return getProduct(productId);
 }
 
@@ -68,7 +73,7 @@ export async function setVariantStock(
   findVariant(product, variantId);
   if (product.type === 'digital') throw invalid('body.stock', 'Digital products have no stock');
 
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
     const before = await lockVariant(tx, variantId);
     if (!before) throw variantGone();
     if (before.stock !== input.expectedStock) {
@@ -76,7 +81,7 @@ export async function setVariantStock(
         stock: before.stock,
       });
     }
-    if (before.stock === input.stock) return;
+    if (before.stock === input.stock) return false;
     await updateVariantStock(tx, variantId, input.stock);
     await recordAudit(tx, {
       actorId,
@@ -86,6 +91,8 @@ export async function setVariantStock(
       before: { stock: before.stock },
       after: { stock: input.stock },
     });
+    return true;
   });
+  if (changed) void revalidateStore(productTags(productId));
   return getProduct(productId);
 }

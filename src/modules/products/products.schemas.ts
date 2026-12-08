@@ -172,6 +172,24 @@ export const adminProductImageResponse = registry.register(
   }),
 );
 
+export const adminDigitalFileResponse = registry.register(
+  'AdminDigitalFile',
+  z.object({
+    id: z.uuid(),
+    filename: z.string().describe('What buyers download it as'),
+    sizeBytes: z.number().int(),
+    createdAt: z.iso.datetime(),
+  }),
+);
+
+export const licenseKeyPoolResponse = registry.register(
+  'LicenseKeyPool',
+  z.object({
+    available: z.number().int().describe('Unused keys; one is taken for each unit sold'),
+    low: z.boolean().describe('Fewer than 10 left: time to import more'),
+  }),
+);
+
 export const productOptionResponse = registry.register(
   'ProductOption',
   z
@@ -198,6 +216,8 @@ export const adminProductResponse = registry.register(
     images: z.array(adminProductImageResponse).describe('In order; the first is the main image'),
     options: z.array(productOptionResponse),
     variants: z.array(adminVariantResponse),
+    digitalFiles: z.array(adminDigitalFileResponse).describe('Products delivered as a file'),
+    licenseKeys: licenseKeyPoolResponse.nullable().describe('License-key products; null otherwise'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   }),
@@ -206,6 +226,8 @@ export const adminProductResponse = registry.register(
 export type AdminProductResponse = z.infer<typeof adminProductResponse>;
 export type AdminVariantResponse = z.infer<typeof adminVariantResponse>;
 export type AdminProductImageResponse = z.infer<typeof adminProductImageResponse>;
+export type AdminDigitalFileResponse = z.infer<typeof adminDigitalFileResponse>;
+export type LicenseKeyPoolResponse = z.infer<typeof licenseKeyPoolResponse>;
 
 export const adminProductListItem = registry.register(
   'AdminProductListItem',

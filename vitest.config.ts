@@ -25,6 +25,8 @@ export default defineConfig({
       STORAGE_ACCESS_KEY_ID: 'unit-tests',
       STORAGE_SECRET_ACCESS_KEY: 'unit-tests',
       STORAGE_PUBLIC_URL: 'https://images.example.test',
+      // 32 bytes, base64: "unit-tests-encryption-key-32byte". Not a real key.
+      ENCRYPTION_KEY: 'dW5pdC10ZXN0cy1lbmNyeXB0aW9uLWtleS0zMmJ5dGU=',
     },
     exclude: ['**/*.int.test.ts', 'node_modules/**'],
     coverage: {

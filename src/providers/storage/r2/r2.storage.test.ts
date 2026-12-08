@@ -1,4 +1,9 @@
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+  S3ServiceException,
+} from '@aws-sdk/client-s3';
 import type { DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +50,33 @@ describe('createR2Storage', () => {
       ContentType: 'image/webp',
       CacheControl: 'public, max-age=31536000, immutable',
     });
+  });
+
+  it('reads the size of an object, and undefined when there is none', async () => {
+    const send = vi.spyOn(S3Client.prototype, 'send');
+    send.mockResolvedValueOnce({ ContentLength: 2048 } as never);
+    const notFound = new S3ServiceException({
+      name: 'NotFound',
+      $fault: 'client',
+      $metadata: { httpStatusCode: 404 },
+    });
+    send.mockRejectedValueOnce(notFound);
+    const storage = createR2Storage(config);
+
+    await expect(storage.stat('private', 'files/a')).resolves.toEqual({ sizeBytes: 2048 });
+    await expect(storage.stat('private', 'files/b')).resolves.toBeUndefined();
+    const [command] = send.mock.calls[0] ?? [];
+    expect(command).toBeInstanceOf(HeadObjectCommand);
+    expect((command as HeadObjectCommand).input).toEqual({
+      Bucket: 'digital-files',
+      Key: 'files/a',
+    });
+  });
+
+  it('passes on other errors when reading a size', async () => {
+    vi.spyOn(S3Client.prototype, 'send').mockRejectedValue(new Error('network down'));
+
+    await expect(createR2Storage(config).stat('public', 'x')).rejects.toThrow('network down');
   });
 
   it('deletes private files in batches of 1000 keys', async () => {

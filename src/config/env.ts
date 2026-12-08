@@ -36,6 +36,13 @@ const envSchema = z.object({
   STORAGE_PRIVATE_BUCKET: z.string().min(1).default('digital-files'),
   /** Where the public bucket is served, without a trailing slash: https://images.<domain>. */
   STORAGE_PUBLIC_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
+  /** Encrypts license keys in the database: 32 random bytes, base64 (`openssl rand -base64 32`). */
+  ENCRYPTION_KEY: z
+    .string()
+    .refine(
+      (value) => Buffer.from(value, 'base64').length === 32,
+      'Must be 32 bytes, base64-encoded',
+    ),
 });
 
 export type Env = z.infer<typeof envSchema>;

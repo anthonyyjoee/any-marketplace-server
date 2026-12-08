@@ -58,6 +58,20 @@ export async function uploadImage(input: Buffer): Promise<UploadedImage> {
   return { id, url: storage.publicUrl(baseKey) };
 }
 
+const DIGITAL_FILE_KEY = new RegExp(`^${DIGITAL_FILE_KEY_PREFIX}/[0-9a-f-]{36}$`);
+
+/** The size of a digital file uploaded earlier, or undefined when there is no such upload. */
+export async function uploadedFileSize(storageKey: string): Promise<number | undefined> {
+  if (!DIGITAL_FILE_KEY.test(storageKey)) return undefined;
+  const object = await getStorage().stat('private', storageKey);
+  return object?.sizeBytes;
+}
+
+/** Deletes an uploaded digital file from private storage. */
+export async function deleteUploadedFile(storageKey: string): Promise<void> {
+  await getStorage().remove('private', [storageKey]);
+}
+
 /** Stores a digital product in the private bucket, streamed from disk. */
 async function storeDigitalFile(file: ReceivedFile): Promise<UploadResponse> {
   const storageKey = `${DIGITAL_FILE_KEY_PREFIX}/${randomUUID()}`;

@@ -319,6 +319,49 @@
           "sort"
         ]
       },
+      "AdminDigitalFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string",
+            "description": "What buyers download it as"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
+      "LicenseKeyPool": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "integer",
+            "description": "Unused keys; one is taken for each unit sold"
+          },
+          "low": {
+            "type": "boolean",
+            "description": "Fewer than 10 left: time to import more"
+          }
+        },
+        "required": [
+          "available",
+          "low"
+        ]
+      },
       "ProductOption": {
         "type": "object",
         "properties": {
@@ -473,6 +516,27 @@
               "$ref": "#/components/schemas/AdminVariant"
             }
           },
+          "digitalFiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminDigitalFile"
+            },
+            "description": "Products delivered as a file"
+          },
+          "licenseKeys": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseKeyPool"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "License-key products; null otherwise"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -495,6 +559,8 @@
           "images",
           "options",
           "variants",
+          "digitalFiles",
+          "licenseKeys",
           "createdAt",
           "updatedAt"
         ]
@@ -569,6 +635,32 @@
           "totalStock",
           "variantCount",
           "updatedAt"
+        ]
+      },
+      "LicenseKeyImport": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Repeated or already in a pool"
+          },
+          "available": {
+            "type": "integer",
+            "description": "Unused keys in the pool now"
+          },
+          "low": {
+            "type": "boolean",
+            "description": "Fewer than 10 left"
+          }
+        },
+        "required": [
+          "added",
+          "skipped",
+          "available",
+          "low"
         ]
       },
       "AdminCategory": {
@@ -1723,6 +1815,308 @@
           },
           "409": {
             "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/files": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Add an uploaded file to a digital product",
+        "description": "Products delivered as a file; at most 5. Upload the file first.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "storageKey": {
+                    "type": "string",
+                    "description": "The `storageKey` that `POST /api/v1/admin/uploads` returned"
+                  },
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$",
+                    "description": "What buyers download it as, e.g. `Resep-Nusantara.pdf`"
+                  }
+                },
+                "required": [
+                  "storageKey",
+                  "filename"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The product with the file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminProduct"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/files/{fileId}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Remove a file from a digital product",
+        "description": "Deletes it from storage too; buyers no longer get it.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "fileId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/products/{id}/license-keys": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Import keys into a license-key product's pool",
+        "description": "Keys are stored encrypted. Each unit sold takes one unused key.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 1000,
+                    "description": "Keys already in a pool, or repeated, are skipped"
+                  }
+                },
+                "required": [
+                  "keys"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "What was imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/LicenseKeyImport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
             "content": {
               "application/json": {
                 "schema": {

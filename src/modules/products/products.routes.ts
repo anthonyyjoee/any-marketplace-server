@@ -4,19 +4,23 @@ import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
 import {
+  addFile,
   addImage,
   create,
   get,
+  importKeys,
   list,
   patchVariant,
   putOptions,
   putPrice,
   putStock,
+  removeFile,
   removeImage,
   reorderImages,
   update,
   updateImage,
 } from './products.controller';
+import { addFileBody, fileParams, importKeysBody } from './products.digital.schemas';
 import {
   addImageBody,
   imageParams,
@@ -79,4 +83,15 @@ adminProductsRouter.put(
   '/:id/variants/:variantId/stock',
   validate({ params: variantParams, body: setStockBody }),
   putStock,
+);
+adminProductsRouter.post(
+  '/:id/files',
+  validate({ params: productIdParams, body: addFileBody }),
+  addFile,
+);
+adminProductsRouter.delete('/:id/files/:fileId', validate({ params: fileParams }), removeFile);
+adminProductsRouter.post(
+  '/:id/license-keys',
+  validate({ params: productIdParams, body: importKeysBody }),
+  importKeys,
 );

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 
-import { toAdminProduct, toAdminProductListItem } from './products.mapper';
+import { toAdminProduct, toAdminProductListItem, toKeyPool } from './products.mapper';
 
 describe('toAdminProduct', () => {
   it('groups both languages and turns money into numbers', () => {
@@ -28,6 +28,54 @@ describe('toAdminProduct', () => {
         sort: 0,
       },
     ]);
+  });
+});
+
+describe('toAdminProduct for digital products', () => {
+  it('lists the files of a file product, with no key pool', () => {
+    const product = buildProduct({
+      type: 'digital',
+      digitalDelivery: 'file',
+      digitalAssets: [
+        {
+          id: '6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090',
+          productId: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
+          storageKey: 'files/5f0c1f9e-8f2a-4c3b-9d4e-6a7b8c9d0e1f',
+          filename: 'Resep.pdf',
+          sizeBytes: 2048n,
+          createdAt: new Date('2026-12-04T03:15:00.000Z'),
+        },
+      ],
+    });
+
+    const response = toAdminProduct(product);
+
+    expect(response.digitalFiles).toEqual([
+      {
+        id: '6e5d4c3b-2a19-4807-b6f5-e4d3c2b1a090',
+        filename: 'Resep.pdf',
+        sizeBytes: 2048,
+        createdAt: '2026-12-04T03:15:00.000Z',
+      },
+    ]);
+    expect(response.licenseKeys).toBeNull();
+  });
+
+  it('counts the unused keys of a license-key product', () => {
+    const product = buildProduct({
+      type: 'digital',
+      digitalDelivery: 'license_key',
+      _count: { licenseKeys: 3 },
+    });
+
+    expect(toAdminProduct(product).licenseKeys).toEqual({ available: 3, low: true });
+  });
+});
+
+describe('toKeyPool', () => {
+  it('warns below ten unused keys', () => {
+    expect(toKeyPool(9).low).toBe(true);
+    expect(toKeyPool(10).low).toBe(false);
   });
 });
 

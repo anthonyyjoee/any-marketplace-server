@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { idParams } from '@/lib/id-params';
-import { localizedResponse, localizedText } from '@/lib/localized';
+import { localeQuery, localizedResponse, localizedText } from '@/lib/localized';
 import { localizedSlug } from '@/lib/slug';
 import { bearerAuth, dataResponse, errorResponses, registry } from '@/openapi/registry';
 
@@ -23,6 +23,21 @@ export const adminCategoryResponse = registry.register(
 );
 
 export type AdminCategoryResponse = z.infer<typeof adminCategoryResponse>;
+
+export const publicCategoryResponse = registry.register(
+  'Category',
+  z.object({
+    id: z.uuid(),
+    parentId: z.uuid().nullable(),
+    name: z.string(),
+    slug: z.string().describe('URL segment in the requested language'),
+    sort: z.number().int(),
+  }),
+);
+
+export type PublicCategoryResponse = z.infer<typeof publicCategoryResponse>;
+
+export const publicCategoriesQuery = localeQuery;
 
 const name = localizedText(CATEGORY_NAME_MAX_LENGTH);
 
@@ -142,5 +157,19 @@ registry.registerPath({
   responses: {
     204: { description: 'Deleted' },
     ...errorResponses(400, 401, 403, 404, 409),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/categories',
+  tags: ['Catalog'],
+  summary: 'List categories for the store',
+  description:
+    'Every category in one language, ordered by position; subcategories have a `parentId`.',
+  request: { query: publicCategoriesQuery },
+  responses: {
+    200: dataResponse('The categories', z.array(publicCategoryResponse)),
+    ...errorResponses(400),
   },
 });

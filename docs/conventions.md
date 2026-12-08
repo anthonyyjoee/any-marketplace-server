@@ -144,6 +144,7 @@ Rules marked **(lint)** are enforced by ESLint or the TypeScript compiler; the r
 - Unit tests (`*.test.ts`) for services and mappers, with providers replaced by fakes.
 - Integration tests (`*.int.test.ts`) call the app through Supertest against the local Supabase database, reset between files.
 - Must-have scenarios: stock can't go below zero under concurrent checkouts; a repeated Xendit callback is processed once; an expired invoice releases stock; a non-admin gets 403 on admin routes.
+- Unit coverage (thresholds in `vitest.config.ts`) measures services, mappers and `lib`; repositories, controllers and routes are covered by the integration tests instead.
 - `npm run check` (lint + typecheck + unit) must pass before a PR; CI also runs `npm run test:int`.
 
 ## Formatting and lint

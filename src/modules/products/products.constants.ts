@@ -1,4 +1,5 @@
 export const PRODUCT_TYPES = ['physical', 'digital'] as const;
+export const DIGITAL_DELIVERIES = ['file', 'license_key'] as const;
 
 export const PRODUCT_NAME_MAX_LENGTH = 120;
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 10_000;

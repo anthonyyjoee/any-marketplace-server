@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { listStoreProducts } from './products.public.service';
+import { getStoreProduct, listStoreProducts } from './products.public.service';
 
-const repository = vi.hoisted(() => ({ findStorePage: vi.fn() }));
+const repository = vi.hoisted(() => ({ findStorePage: vi.fn(), findStoreProduct: vi.fn() }));
 const categories = vi.hoisted(() => ({ categoryTreeIds: vi.fn() }));
 
 vi.mock('./products.public.repository', () => repository);
@@ -38,5 +38,24 @@ describe('listStoreProducts', () => {
       'price:asc',
       { skip: 10, take: 10 },
     );
+  });
+});
+
+describe('getStoreProduct', () => {
+  it('looks the slug up for the requested language', async () => {
+    const product = { variants: [{ price: 1n }] };
+    repository.findStoreProduct.mockResolvedValue(product);
+
+    expect(await getStoreProduct('gayo-coffee', 'en')).toBe(product);
+    expect(repository.findStoreProduct).toHaveBeenCalledWith('gayo-coffee', 'en');
+  });
+
+  it('is not found when missing, or with no variant on sale', async () => {
+    repository.findStoreProduct.mockResolvedValueOnce(null);
+    repository.findStoreProduct.mockResolvedValueOnce({ variants: [] });
+
+    const notFound = { code: 'NOT_FOUND', status: 404 };
+    await expect(getStoreProduct('nothing', 'id')).rejects.toMatchObject(notFound);
+    await expect(getStoreProduct('switched-off', 'id')).rejects.toMatchObject(notFound);
   });
 });

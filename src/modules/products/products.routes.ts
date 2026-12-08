@@ -10,6 +10,7 @@ import {
   create,
   duplicate,
   get,
+  getStore,
   importKeys,
   list,
   listStore,
@@ -31,7 +32,11 @@ import {
   updateImageBody,
 } from './products.images.schemas';
 import { setPriceBody, setStockBody } from './products.inventory.schemas';
-import { publicProductsQuery } from './products.public.schemas';
+import {
+  publicProductParams,
+  publicProductQuery,
+  publicProductsQuery,
+} from './products.public.schemas';
 import {
   createProductBody,
   listProductsQuery,
@@ -44,6 +49,11 @@ import { setOptionsBody, updateVariantBody, variantParams } from './products.var
 export const productsRouter = Router();
 
 productsRouter.get('/', validate({ query: publicProductsQuery }), listStore);
+productsRouter.get(
+  '/:slug',
+  validate({ params: publicProductParams, query: publicProductQuery }),
+  getStore,
+);
 
 /** `/api/v1/admin/products`: product management (ADM-2). */
 export const adminProductsRouter = Router();

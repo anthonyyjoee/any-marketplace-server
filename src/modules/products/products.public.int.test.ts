@@ -12,7 +12,7 @@ import {
   deleteTestCatalog,
 } from '@test/factories/catalog';
 
-import type { PublicProductListItem } from './products.public.schemas';
+import type { PublicProductListItem, PublicProductResponse } from './products.public.schemas';
 
 const app = createApp();
 /** In every name here, so searching for it finds only this file's products. */
@@ -29,6 +29,8 @@ async function list(query: string): Promise<Page> {
 const names = (page: Page) => page.data.map(({ name }) => name);
 let parentId: string;
 let childId: string;
+/** Slugs of products the store never shows. */
+let hidden: string[];
 
 beforeAll(async () => {
   const parent = await createCategory();
@@ -57,9 +59,12 @@ beforeAll(async () => {
     digitalDelivery: 'license_key',
   });
   // Never in the store: a draft, an archived product and one with nothing on sale.
-  await createPhysicalProduct({ nameId: `Draf ${TAG}`, status: 'draft' });
-  await createPhysicalProduct({ nameId: `Arsip ${TAG}`, status: 'archived' });
-  await createPhysicalProduct({ nameId: `Mati ${TAG}` }, { isActive: false });
+  const never = [
+    await createPhysicalProduct({ nameId: `Draf ${TAG}`, status: 'draft' }),
+    await createPhysicalProduct({ nameId: `Arsip ${TAG}`, status: 'archived' }),
+    await createPhysicalProduct({ nameId: `Mati ${TAG}` }, { isActive: false }),
+  ];
+  hidden = never.map(({ slugId }) => slugId);
 });
 
 afterAll(async () => {
@@ -135,5 +140,106 @@ describe('GET /api/v1/products', () => {
 
     expect(sort.status).toBe(400);
     expect(ids.status).toBe(400);
+  });
+});
+
+const SIZE = {
+  key: 'size',
+  name: { id: 'Ukuran', en: 'Size' },
+  values: ['250g', '1kg', '2kg'].map((key) => ({ key, label: { id: key, en: key } })),
+};
+
+async function show(slug: string, locale: string) {
+  return request(app).get(`/api/v1/products/${slug}?locale=${locale}`);
+}
+
+describe('GET /api/v1/products/:slug', () => {
+  // Named without TAG, so the list tests above never see them.
+  let coffee: { id: string; slugId: string; slugEn: string };
+
+  beforeAll(async () => {
+    coffee = await createPhysicalProduct(
+      { nameId: 'Kopi Toraja', nameEn: 'Toraja Coffee', options: [SIZE] },
+      { sku: `${TAG}-250`, optionValues: { size: '250g' }, price: 60_000n, stock: 0 },
+    );
+    await prisma.productVariant.createMany({
+      data: [
+        {
+          productId: coffee.id,
+          sku: `${TAG}-1kg`,
+          optionValues: { size: '1kg' },
+          price: 200_000n,
+          stock: 5,
+          sort: 1,
+        },
+        // Switched off, so 2 kg isn't offered.
+        {
+          productId: coffee.id,
+          sku: `${TAG}-2kg`,
+          optionValues: { size: '2kg' },
+          price: 380_000n,
+          stock: 5,
+          sort: 2,
+          isActive: false,
+        },
+      ],
+    });
+    await prisma.productImage.createMany({
+      data: [
+        { productId: coffee.id, url: 'https://images.example.test/uploads/back', sort: 1 },
+        {
+          productId: coffee.id,
+          url: 'https://images.example.test/uploads/front',
+          altEn: 'Front',
+          sort: 0,
+        },
+      ],
+    });
+  });
+
+  it('shows an active product in one language, found by either language’s slug', async () => {
+    const english = await show(coffee.slugEn, 'en');
+    const indonesian = await show(coffee.slugEn, 'id');
+
+    expect(english.status).toBe(200);
+    expect((english.body as { data: PublicProductResponse }).data).toMatchObject({
+      id: coffee.id,
+      slug: coffee.slugEn,
+      slugs: { id: coffee.slugId, en: coffee.slugEn },
+      name: 'Toraja Coffee',
+      images: [
+        { url: 'https://images.example.test/uploads/front', alt: 'Front' },
+        { url: 'https://images.example.test/uploads/back', alt: 'Toraja Coffee' },
+      ],
+      options: [{ key: 'size', name: 'Size', values: [{ key: '250g' }, { key: '1kg' }] }],
+      variants: [
+        { optionValues: { size: '250g' }, price: 60_000, soldOut: true },
+        { optionValues: { size: '1kg' }, price: 200_000, soldOut: false },
+      ],
+      price: 60_000,
+      priceMax: 200_000,
+      soldOut: false,
+    });
+    // The client redirects to the slug in the page's language.
+    expect(indonesian.body).toMatchObject({ data: { slug: coffee.slugId, name: 'Kopi Toraja' } });
+  });
+
+  it('prefers the slug in the requested language when two products share it', async () => {
+    const shared = `test-${TAG}-shared`;
+    const english = await createPhysicalProduct({ nameEn: 'English owner', slugEn: shared });
+    const indonesian = await createPhysicalProduct({ nameId: 'Pemilik Indonesia', slugId: shared });
+
+    expect((await show(shared, 'en')).body).toMatchObject({ data: { id: english.id } });
+    expect((await show(shared, 'id')).body).toMatchObject({ data: { id: indonesian.id } });
+  });
+
+  it('is not found for products the store doesn’t show, and refuses a malformed slug', async () => {
+    for (const slug of [...hidden, `test-${TAG}-nothing`]) {
+      const res = await show(slug, 'id');
+
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    }
+    expect((await show('not_a_slug', 'id')).status).toBe(400);
   });
 });

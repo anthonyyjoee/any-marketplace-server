@@ -22,9 +22,13 @@ import type { setPriceBody, setStockBody } from './products.inventory.schemas';
 import { setVariantPrice, setVariantStock } from './products.inventory.service';
 import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
 import { toAdminProduct, toAdminProductListItem, toKeyPool } from './products.mapper';
-import { toPublicProductListItem } from './products.public.mapper';
-import type { publicProductsQuery } from './products.public.schemas';
-import { listStoreProducts } from './products.public.service';
+import { toPublicProduct, toPublicProductListItem } from './products.public.mapper';
+import type {
+  publicProductParams,
+  publicProductQuery,
+  publicProductsQuery,
+} from './products.public.schemas';
+import { getStoreProduct, listStoreProducts } from './products.public.service';
 import type {
   createProductBody,
   listProductsQuery,
@@ -37,6 +41,10 @@ import { setProductOptions, updateVariant } from './products.variants.service';
 
 type ListRequest = ValidatedRequest<{ query: typeof listProductsQuery }>;
 type StoreListRequest = ValidatedRequest<{ query: typeof publicProductsQuery }>;
+type StoreProductRequest = ValidatedRequest<{
+  params: typeof publicProductParams;
+  query: typeof publicProductQuery;
+}>;
 type IdRequest = ValidatedRequest<{ params: typeof productIdParams }>;
 type CreateRequest = ValidatedRequest<{ body: typeof createProductBody }>;
 type UpdateRequest = ValidatedRequest<{
@@ -175,4 +183,9 @@ export async function listStore(req: Request, res: Response): Promise<void> {
     rows.map((row) => toPublicProductListItem(row, query.locale)),
     meta,
   );
+}
+
+export async function getStore(req: Request, res: Response): Promise<void> {
+  const { params, query } = req as unknown as StoreProductRequest;
+  ok(res, toPublicProduct(await getStoreProduct(params.slug, query.locale), query.locale));
 }

@@ -1,14 +1,15 @@
 import { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
+import type { Locale } from '@/lib/localized';
 
 import type { PublicProductSort } from './products.constants';
 
-/** What a store list row needs: variants on sale (cheapest first), the main image, unused keys. */
+/** What a store list row needs: the variants on sale, the main image, unused keys. */
 const storeListRow = {
   variants: {
     where: { isActive: true },
     select: { price: true, compareAtPrice: true, stock: true },
-    orderBy: [{ price: 'asc' }, { sort: 'asc' }],
+    orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
   },
   images: {
     select: { url: true, altId: true, altEn: true },
@@ -19,6 +20,22 @@ const storeListRow = {
 } as const satisfies Prisma.ProductInclude;
 
 export type StoreListRow = Prisma.ProductGetPayload<{ include: typeof storeListRow }>;
+
+/** What a product page needs: variants on sale in the admin's order, the gallery, unused keys. */
+const storeProduct = {
+  variants: {
+    where: { isActive: true },
+    select: { id: true, optionValues: true, price: true, compareAtPrice: true, stock: true },
+    orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
+  },
+  images: {
+    select: { url: true, altId: true, altEn: true },
+    orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
+  },
+  _count: storeListRow._count,
+} as const satisfies Prisma.ProductInclude;
+
+export type StoreProductRow = Prisma.ProductGetPayload<{ include: typeof storeProduct }>;
 
 export type StoreFilters = {
   /** A category and its subcategories; an empty list matches nothing. */
@@ -94,4 +111,22 @@ export async function findStorePage(
     return product && product.status === 'active' && product.variants.length > 0 ? [product] : [];
   });
   return { rows, total: Number(count?.total ?? 0) };
+}
+
+/**
+ * The active product with this slug in either language. Slugs are unique per language only, so
+ * two products can match; the one whose slug is in the requested language wins.
+ */
+export async function findStoreProduct(
+  slug: string,
+  locale: Locale,
+): Promise<StoreProductRow | null> {
+  const products = await prisma.product.findMany({
+    where: { status: 'active', OR: [{ slugId: slug }, { slugEn: slug }] },
+    include: storeProduct,
+  });
+  const inLocale = products.find(
+    (product) => (locale === 'id' ? product.slugId : product.slugEn) === slug,
+  );
+  return inLocale ?? products[0] ?? null;
 }

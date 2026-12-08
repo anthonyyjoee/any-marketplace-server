@@ -30,3 +30,8 @@ export const MAX_OPTION_VALUES = 20;
 /** Every option combination is a variant; more than this is unmanageable in the admin. */
 export const MAX_VARIANTS = 100;
 export const OPTION_NAME_MAX_LENGTH = 40;
+
+/** Images per product; the first one is the main image in lists and search results. */
+export const MAX_IMAGES = 10;
+/** Screen readers read alt text aloud; longer descriptions belong in the product text. */
+export const ALT_TEXT_MAX_LENGTH = 150;

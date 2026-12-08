@@ -5,7 +5,9 @@ import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
 import type { OptionValues, ProductOption } from './products.variants';
 
-const productDetail = {
+/** What a product is read with for the admin: its images and variants, in order. */
+export const productDetail = {
+  images: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
   variants: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
 } as const satisfies Prisma.ProductInclude;
 

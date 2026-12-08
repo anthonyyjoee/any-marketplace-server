@@ -1,8 +1,20 @@
 import type { Request, Response } from 'express';
 
-import { ok, paginated } from '@/lib/respond';
+import { noContent, ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
+import type {
+  addImageBody,
+  imageParams,
+  reorderImagesBody,
+  updateImageBody,
+} from './products.images.schemas';
+import {
+  addProductImage,
+  removeProductImage,
+  reorderProductImages,
+  updateProductImage,
+} from './products.images.service';
 import { toAdminProduct, toAdminProductListItem } from './products.mapper';
 import type {
   createProductBody,
@@ -28,6 +40,19 @@ type OptionsRequest = ValidatedRequest<{
 type VariantRequest = ValidatedRequest<{
   params: typeof variantParams;
   body: typeof updateVariantBody;
+}>;
+type AddImageRequest = ValidatedRequest<{
+  params: typeof productIdParams;
+  body: typeof addImageBody;
+}>;
+type ReorderImagesRequest = ValidatedRequest<{
+  params: typeof productIdParams;
+  body: typeof reorderImagesBody;
+}>;
+type ImageRequest = ValidatedRequest<{ params: typeof imageParams }>;
+type UpdateImageRequest = ValidatedRequest<{
+  params: typeof imageParams;
+  body: typeof updateImageBody;
 }>;
 
 export async function list(req: Request, res: Response): Promise<void> {
@@ -59,4 +84,25 @@ export async function putOptions(req: Request, res: Response): Promise<void> {
 export async function patchVariant(req: Request, res: Response): Promise<void> {
   const { params, body } = req as unknown as VariantRequest;
   ok(res, toAdminProduct(await updateVariant(params.id, params.variantId, body)));
+}
+
+export async function addImage(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as AddImageRequest;
+  ok(res, toAdminProduct(await addProductImage(params.id, body)), 201);
+}
+
+export async function reorderImages(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as ReorderImagesRequest;
+  ok(res, toAdminProduct(await reorderProductImages(params.id, body)));
+}
+
+export async function updateImage(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as UpdateImageRequest;
+  ok(res, toAdminProduct(await updateProductImage(params.id, params.imageId, body)));
+}
+
+export async function removeImage(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as ImageRequest;
+  await removeProductImage(params.id, params.imageId);
+  noContent(res);
 }

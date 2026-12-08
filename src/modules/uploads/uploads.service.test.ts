@@ -10,7 +10,7 @@ import { setStorage } from '@/providers/storage/storage';
 import { createFakeStorage } from '@test/fakes/storage';
 import type { FakeStorage } from '@test/fakes/storage';
 
-import { storeUpload, uploadImage } from './uploads.service';
+import { storeUpload, uploadedImageUrl, uploadImage } from './uploads.service';
 
 let storage: FakeStorage;
 
@@ -34,6 +34,7 @@ describe('uploadImage', () => {
     const image = await uploadImage(input);
 
     expect(image.url).toBe(`https://images.example.test/uploads/${image.id}`);
+    expect(uploadedImageUrl(image.id)).toBe(image.url);
     expect([...storage.files.keys()].sort()).toEqual(
       [320, 640, 960, 1280].map((width) => `public/uploads/${image.id}-${width}.webp`).sort(),
     );

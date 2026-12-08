@@ -162,6 +162,16 @@ export const adminVariantResponse = registry.register(
   }),
 );
 
+export const adminProductImageResponse = registry.register(
+  'AdminProductImage',
+  z.object({
+    id: z.uuid(),
+    url: z.url().describe('Base URL (API contract)'),
+    alt: localizedResponse,
+    sort: z.number().int(),
+  }),
+);
+
 export const productOptionResponse = registry.register(
   'ProductOption',
   z
@@ -185,6 +195,7 @@ export const adminProductResponse = registry.register(
     slug: localizedResponse,
     description: localizedResponse,
     seo: z.object({ title: nullableLocalized, description: nullableLocalized }),
+    images: z.array(adminProductImageResponse).describe('In order; the first is the main image'),
     options: z.array(productOptionResponse),
     variants: z.array(adminVariantResponse),
     createdAt: z.iso.datetime(),
@@ -194,6 +205,7 @@ export const adminProductResponse = registry.register(
 
 export type AdminProductResponse = z.infer<typeof adminProductResponse>;
 export type AdminVariantResponse = z.infer<typeof adminVariantResponse>;
+export type AdminProductImageResponse = z.infer<typeof adminProductImageResponse>;
 
 export const adminProductListItem = registry.register(
   'AdminProductListItem',

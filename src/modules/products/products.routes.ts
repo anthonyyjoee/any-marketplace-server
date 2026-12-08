@@ -3,7 +3,24 @@ import { Router } from 'express';
 import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
-import { create, get, list, patchVariant, putOptions, update } from './products.controller';
+import {
+  addImage,
+  create,
+  get,
+  list,
+  patchVariant,
+  putOptions,
+  removeImage,
+  reorderImages,
+  update,
+  updateImage,
+} from './products.controller';
+import {
+  addImageBody,
+  imageParams,
+  reorderImagesBody,
+  updateImageBody,
+} from './products.images.schemas';
 import {
   createProductBody,
   listProductsQuery,
@@ -34,3 +51,19 @@ adminProductsRouter.patch(
   validate({ params: variantParams, body: updateVariantBody }),
   patchVariant,
 );
+adminProductsRouter.post(
+  '/:id/images',
+  validate({ params: productIdParams, body: addImageBody }),
+  addImage,
+);
+adminProductsRouter.put(
+  '/:id/images/order',
+  validate({ params: productIdParams, body: reorderImagesBody }),
+  reorderImages,
+);
+adminProductsRouter.patch(
+  '/:id/images/:imageId',
+  validate({ params: imageParams, body: updateImageBody }),
+  updateImage,
+);
+adminProductsRouter.delete('/:id/images/:imageId', validate({ params: imageParams }), removeImage);

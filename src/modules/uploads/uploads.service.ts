@@ -27,11 +27,20 @@ export function imageKey(baseKey: string, width: number): string {
   return `${baseKey}-${width}.webp`;
 }
 
+function imageBaseKey(id: string): string {
+  return `${IMAGE_KEY_PREFIX}/${id}`;
+}
+
+/** The base URL of an uploaded image, from the id the upload returned. */
+export function uploadedImageUrl(id: string): string {
+  return getStorage().publicUrl(imageBaseKey(id));
+}
+
 /** Stores an image in the public bucket as WebP at every width. */
 export async function uploadImage(input: Buffer): Promise<UploadedImage> {
   const variants = await toWebpVariants(input);
   const id = randomUUID();
-  const baseKey = `${IMAGE_KEY_PREFIX}/${id}`;
+  const baseKey = imageBaseKey(id);
   const storage = getStorage();
 
   await Promise.all(

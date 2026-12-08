@@ -14,3 +14,14 @@ export const IMAGE_KEY_PREFIX = 'uploads';
 
 /** Stored images never change (a new upload gets a new id), so browsers and the CDN keep them. */
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+/** What an upload is for: a product or page image (public), or a digital product (private). */
+export const UPLOAD_KINDS = ['image', 'digital-file'] as const;
+
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+/** Also the request limit, so the largest kind decides it. */
+export const MAX_DIGITAL_FILE_BYTES = 100 * 1024 * 1024;
+
+/** Folder of digital products in the private bucket. */
+export const DIGITAL_FILE_KEY_PREFIX = 'files';

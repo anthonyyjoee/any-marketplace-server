@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { createClient } from '@supabase/supabase-js';
 
+import { prisma } from '@/lib/db';
+
 /** Every factory account uses this domain. */
 export const TEST_AUTH_DOMAIN = '@auth.test';
 
@@ -44,6 +46,13 @@ export async function createSignedInUser(
   if (session.error) throw session.error;
 
   return { id: created.data.user.id, email, accessToken: session.data.session.access_token };
+}
+
+/** A signed-in user whose profile has the admin role. */
+export async function createSignedInAdmin(): Promise<SignedInUser> {
+  const user = await createSignedInUser({ name: 'Test Admin' });
+  await prisma.profile.update({ where: { id: user.id }, data: { role: 'admin' } });
+  return user;
 }
 
 /** Deletes a user made by createSignedInUser (their profile goes with them). */

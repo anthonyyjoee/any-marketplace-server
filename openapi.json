@@ -35,6 +35,7 @@
                   "FORBIDDEN",
                   "NOT_FOUND",
                   "PAYLOAD_TOO_LARGE",
+                  "UNSUPPORTED_MEDIA_TYPE",
                   "RATE_LIMITED",
                   "INTERNAL_ERROR"
                 ]
@@ -80,6 +81,64 @@
           "pageSize",
           "total",
           "totalPages"
+        ]
+      },
+      "UploadedImage": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Base URL without a size: each width is at `<url>-<width>.webp` (API contract)"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "url"
+        ]
+      },
+      "UploadedDigitalFile": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "digital-file"
+            ]
+          },
+          "storageKey": {
+            "type": "string",
+            "description": "Pass it when attaching the file to a product"
+          },
+          "filename": {
+            "type": "string",
+            "description": "The name buyers download it as"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contentType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "storageKey",
+          "filename",
+          "sizeBytes",
+          "contentType"
         ]
       },
       "Profile": {
@@ -143,6 +202,131 @@
     "parameters": {}
   },
   "paths": {
+    "/api/v1/admin/uploads": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Upload an image or a digital product file",
+        "description": "Images (JPEG, PNG, WebP, AVIF or HEIC, up to 10 MiB and 40 megapixels) are stored publicly as WebP at 320, 640, 960 and 1280 px. Digital files (any type, up to 100 MiB) are stored privately and only downloaded through signed URLs.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "digital-file"
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/UploadedImage"
+                        },
+                        {
+                          "$ref": "#/components/schemas/UploadedDigitalFile"
+                        }
+                      ],
+                      "discriminator": {
+                        "propertyName": "kind",
+                        "mapping": {
+                          "image": "#/components/schemas/UploadedImage",
+                          "digital-file": "#/components/schemas/UploadedDigitalFile"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body is too large (`PAYLOAD_TOO_LARGE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Uploaded file is not an accepted type (`UNSUPPORTED_MEDIA_TYPE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [

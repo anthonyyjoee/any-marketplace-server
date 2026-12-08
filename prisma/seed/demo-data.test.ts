@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { landingContent } from '@/modules/content/content.schemas';
+
+import { demoFeaturedSlugs, demoLanding } from './demo-content';
 import { demoCategories, demoProducts } from './demo-data';
 
 describe('demo data', () => {
@@ -49,5 +52,16 @@ describe('demo data', () => {
     const skus = demoProducts.flatMap((product) => product.variants.map((variant) => variant.sku));
 
     expect(new Set(skus).size).toBe(skus.length);
+  });
+
+  it('has landing page content the content API accepts, featuring active products', () => {
+    for (const locale of ['id', 'en'] as const) {
+      const content = { ...demoLanding[locale], featuredProductIds: [] };
+      expect(landingContent.safeParse(content).error).toBeUndefined();
+    }
+    const active = demoProducts.filter((product) => product.status === 'active');
+    expect(active.map((product) => product.slug.id)).toEqual(
+      expect.arrayContaining(demoFeaturedSlugs),
+    );
   });
 });

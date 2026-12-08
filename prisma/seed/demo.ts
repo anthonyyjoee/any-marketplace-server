@@ -1,9 +1,13 @@
 import type { PrismaClient } from '@/generated/prisma/client';
 
+import { seedDemoContent } from './demo-content';
 import { demoCategories, demoProducts } from './demo-data';
 import type { SeedProduct } from './demo-data';
 
-/** Upserts the demo catalog by slug and SKU, so running it again changes nothing. */
+/**
+ * Upserts the demo catalog by slug and SKU, so running it again changes nothing, then adds the
+ * landing page content if there is none.
+ */
 export async function seedDemo(prisma: PrismaClient): Promise<void> {
   const categoryIds = new Map<string, string>();
   for (const category of demoCategories) {
@@ -25,6 +29,7 @@ export async function seedDemo(prisma: PrismaClient): Promise<void> {
   for (const product of demoProducts) {
     await seedProduct(prisma, product, categoryIds.get(product.category) ?? null);
   }
+  await seedDemoContent(prisma);
 }
 
 async function seedProduct(

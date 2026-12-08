@@ -12,6 +12,7 @@ import type { FakeStorage } from '@test/fakes/storage';
 
 import {
   deleteUploadedFile,
+  isUploadedImageUrl,
   storeUpload,
   uploadedFileSize,
   uploadedImageUrl,
@@ -73,6 +74,25 @@ async function receivedFile(
     ...overrides,
   };
 }
+
+describe('isUploadedImageUrl', () => {
+  const id = '0b6f3c1e-8a2d-4c5b-9e7f-1a2b3c4d5e6f';
+
+  it('accepts the base URL of an uploaded image', () => {
+    expect(isUploadedImageUrl(`https://images.example.test/uploads/${id}`)).toBe(true);
+  });
+
+  it('refuses one width of it, other hosts, other folders and other ids', () => {
+    for (const url of [
+      `https://images.example.test/uploads/${id}-640.webp`,
+      `https://elsewhere.example/uploads/${id}`,
+      `https://images.example.test/files/${id}`,
+      'https://images.example.test/uploads/not-an-id',
+    ]) {
+      expect(isUploadedImageUrl(url)).toBe(false);
+    }
+  });
+});
 
 describe('storeUpload', () => {
   it('stores a digital file privately as it is', async () => {

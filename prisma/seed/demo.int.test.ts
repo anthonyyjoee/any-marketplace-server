@@ -19,5 +19,6 @@ describe('seedDemo', () => {
     expect(
       await prisma.product.count({ where: { slugId: { in: demoProducts.map((p) => p.slug.id) } } }),
     ).toBe(demoProducts.length);
+    expect(await prisma.pageContent.count({ where: { key: 'landing' } })).toBe(2);
   });
 });

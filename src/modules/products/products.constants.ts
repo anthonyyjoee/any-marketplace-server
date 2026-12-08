@@ -1,0 +1,26 @@
+export const PRODUCT_NAME_MAX_LENGTH = 120;
+export const PRODUCT_DESCRIPTION_MAX_LENGTH = 10_000;
+/** Search engines show about this much of a title and description. */
+export const SEO_TITLE_MAX_LENGTH = 70;
+export const SEO_DESCRIPTION_MAX_LENGTH = 160;
+
+/** Upper bound on any price, a guard against typos (Rp 1 billion). */
+export const MAX_PRICE = 1_000_000_000;
+export const MAX_STOCK = 1_000_000;
+/** 100 kg, the most a courier rate is asked for. */
+export const MAX_WEIGHT_G = 100_000;
+export const MAX_DIMENSION_CM = 300;
+
+export const SKU_MAX_LENGTH = 64;
+export const SEARCH_MAX_LENGTH = 100;
+
+export const ADMIN_PRODUCT_SORTS = [
+  'updatedAt:desc',
+  'createdAt:desc',
+  'createdAt:asc',
+  'name:asc',
+] as const;
+export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
+
+/** Statuses the admin sets directly; `archived` has its own endpoint. */
+export const EDITABLE_STATUSES = ['draft', 'active'] as const;

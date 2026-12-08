@@ -17,4 +17,18 @@ describe('buildOpenApiDocument', () => {
       expect.arrayContaining(['Error', 'PageMeta']),
     );
   });
+
+  it('lets nullable references be null', async () => {
+    const document = await buildOpenApiDocument();
+    const licenseKeys = document.components?.schemas?.AdminProduct;
+
+    expect(licenseKeys).toMatchObject({
+      properties: {
+        licenseKeys: {
+          anyOf: [{ $ref: '#/components/schemas/LicenseKeyPool' }, { type: 'null' }],
+        },
+      },
+    });
+    expect(JSON.stringify(document)).not.toMatch(/"allOf":\[[^\]]*"null"/);
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildProduct, buildVariant } from '@test/factories/products';
+import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 
 import { toAdminProduct, toAdminProductListItem } from './products.mapper';
 
@@ -8,6 +8,7 @@ describe('toAdminProduct', () => {
   it('groups both languages and turns money into numbers', () => {
     const product = buildProduct({
       seoTitleId: 'Kopi Gayo Asli',
+      images: [buildImage()],
       variants: [buildVariant({ compareAtPrice: 95_000n })],
     });
 
@@ -19,6 +20,14 @@ describe('toAdminProduct', () => {
       seo: { title: { id: 'Kopi Gayo Asli', en: null }, description: { id: null, en: null } },
     });
     expect(response.variants[0]).toMatchObject({ price: 85_000, compareAtPrice: 95_000 });
+    expect(response.images).toEqual([
+      {
+        id: '3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a9f',
+        url: 'https://images.example.test/uploads/7c9e6679-7425-40de-944b-e07fc1f90ae7',
+        alt: { id: 'Biji kopi Gayo', en: 'Gayo coffee beans' },
+        sort: 0,
+      },
+    ]);
   });
 });
 

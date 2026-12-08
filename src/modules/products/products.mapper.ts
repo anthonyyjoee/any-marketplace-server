@@ -1,8 +1,9 @@
-import type { ProductVariant } from '@/generated/prisma/client';
+import type { ProductImage, ProductVariant } from '@/generated/prisma/client';
 import { toApiAmount } from '@/lib/money';
 
 import type { ProductDetail, ProductListRow } from './products.repository';
 import type {
+  AdminProductImageResponse,
   AdminProductListItem,
   AdminProductResponse,
   AdminVariantResponse,
@@ -26,7 +27,16 @@ export function toAdminVariant(variant: ProductVariant): AdminVariantResponse {
   };
 }
 
-/** The admin shape of a product: every language and every variant. */
+export function toAdminImage(image: ProductImage): AdminProductImageResponse {
+  return {
+    id: image.id,
+    url: image.url,
+    alt: { id: image.altId, en: image.altEn },
+    sort: image.sort,
+  };
+}
+
+/** The admin shape of a product: every language, image and variant. */
 export function toAdminProduct(product: ProductDetail): AdminProductResponse {
   return {
     id: product.id,
@@ -41,6 +51,7 @@ export function toAdminProduct(product: ProductDetail): AdminProductResponse {
       title: { id: product.seoTitleId, en: product.seoTitleEn },
       description: { id: product.seoDescriptionId, en: product.seoDescriptionEn },
     },
+    images: product.images.map(toAdminImage),
     options: product.options as ProductOption[],
     variants: product.variants.map(toAdminVariant),
     createdAt: product.createdAt.toISOString(),

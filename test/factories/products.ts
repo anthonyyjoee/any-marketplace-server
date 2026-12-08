@@ -1,4 +1,4 @@
-import type { ProductVariant } from '@/generated/prisma/client';
+import type { ProductImage, ProductVariant } from '@/generated/prisma/client';
 import type { ProductDetail } from '@/modules/products/products.repository';
 
 const CREATED_AT = new Date('2026-12-04T03:15:00.000Z');
@@ -25,7 +25,21 @@ export function buildVariant(overrides: Partial<ProductVariant> = {}): ProductVa
   };
 }
 
-/** An in-memory product with one variant, for unit tests (no database). */
+/** An in-memory product image for unit tests (no database). */
+export function buildImage(overrides: Partial<ProductImage> = {}): ProductImage {
+  return {
+    id: '3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a9f',
+    productId: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
+    url: 'https://images.example.test/uploads/7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    altId: 'Biji kopi Gayo',
+    altEn: 'Gayo coffee beans',
+    sort: 0,
+    createdAt: CREATED_AT,
+    ...overrides,
+  };
+}
+
+/** An in-memory product with one variant and no images, for unit tests (no database). */
 export function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
   return {
     id: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
@@ -46,6 +60,7 @@ export function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDet
     seoDescriptionEn: null,
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,
+    images: [],
     variants: [buildVariant()],
     ...overrides,
   };

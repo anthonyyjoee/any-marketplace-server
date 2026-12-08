@@ -524,16 +524,13 @@
             "description": "Products delivered as a file"
           },
           "licenseKeys": {
-            "allOf": [
+            "description": "License-key products; null otherwise",
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/LicenseKeyPool"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "description": "License-key products; null otherwise"
+                "type": "null"
               }
             ]
           },
@@ -710,16 +707,13 @@
             "format": "uuid"
           },
           "image": {
-            "allOf": [
+            "description": "The main image",
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/StoreImage"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "description": "The main image"
+                "type": "null"
               }
             ]
           },
@@ -1134,28 +1128,22 @@
         "type": "object",
         "properties": {
           "id": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/LandingContent"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           },
           "en": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/LandingContent"
               },
               {
-                "type": [
-                  "object",
-                  "null"
-                ]
+                "type": "null"
               }
             ]
           }

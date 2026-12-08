@@ -1,0 +1,133 @@
+import { AppError } from '@/lib/errors/app-error';
+
+import { SKU_MAX_LENGTH } from './products.constants';
+import {
+  findUsedSkus,
+  isSkuUsed,
+  saveOptionsChange,
+  updateVariantById,
+} from './products.repository';
+import type { NewVariant, ProductDetail } from './products.repository';
+import { skuTaken, withUniqueGuard } from './products.rules';
+import { getProduct } from './products.service';
+import {
+  closestVariant,
+  combinations,
+  numberedSku,
+  planVariants,
+  variantSku,
+} from './products.variants';
+import type { OptionValues } from './products.variants';
+import type { SetOptionsInput, UpdateVariantInput } from './products.variants.schemas';
+
+type Variant = ProductDetail['variants'][number];
+
+/** The variants with their SKUs numbered (`-2`, `-3`…) past any in use, ignoring case. */
+async function withFreeSkus(variants: NewVariant[]): Promise<NewVariant[]> {
+  const done: NewVariant[] = [];
+  const claimed = new Set<string>();
+  let pending = variants.map((variant) => ({ variant, attempt: 1, sku: variant.sku }));
+  while (pending.length > 0) {
+    const used = await findUsedSkus(pending.map(({ sku }) => sku));
+    const retry: typeof pending = [];
+    for (const item of pending) {
+      if (used.has(item.sku) || claimed.has(item.sku)) {
+        const attempt = item.attempt + 1;
+        retry.push({
+          ...item,
+          attempt,
+          sku: numberedSku(item.variant.sku, attempt, SKU_MAX_LENGTH),
+        });
+      } else {
+        claimed.add(item.sku);
+        done.push({ ...item.variant, sku: item.sku });
+      }
+    }
+    pending = retry;
+  }
+  return done;
+}
+
+/** A new variant copies price, weight and size from `source`, with no stock yet. */
+function newVariant(
+  source: Variant,
+  combo: { sku: string; optionValues: OptionValues; sort: number },
+): NewVariant {
+  return {
+    ...combo,
+    price: source.price,
+    compareAtPrice: source.compareAtPrice,
+    stock: 0,
+    weightG: source.weightG,
+    lengthCm: source.lengthCm,
+    widthCm: source.widthCm,
+    heightCm: source.heightCm,
+  };
+}
+
+/**
+ * Replaces a product's options and reconciles its variants with every combination: variants that
+ * still fit keep their SKU, price and stock; new combinations copy the closest variant; variants
+ * whose combination is gone are deleted, or switched off when an order refers to them.
+ */
+export async function setProductOptions(
+  id: string,
+  input: SetOptionsInput,
+): Promise<ProductDetail> {
+  const product = await getProduct(id);
+  // Variants on sale are matched first, so a switched-off one isn't preferred over them.
+  const existing = product.variants
+    .map((variant) => ({ ...variant, optionValues: variant.optionValues as OptionValues }))
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive));
+  const [first] = existing;
+  if (!first) throw new AppError('INTERNAL_ERROR', 500, 'Product has no variants');
+
+  const plan = planVariants(existing, combinations(input.options));
+  const create = await withFreeSkus(
+    plan.create.map(({ optionValues, sort }) =>
+      newVariant(closestVariant(optionValues, plan.keep) ?? first, {
+        sku: variantSku(product.slugEn, optionValues, SKU_MAX_LENGTH),
+        optionValues,
+        sort,
+      }),
+    ),
+  );
+  const keep = plan.keep.map(({ variant, optionValues, sort }) => ({
+    id: variant.id,
+    optionValues,
+    sort,
+  }));
+  const remove = plan.remove.map((variant) => variant.id);
+
+  // Another variant took a generated SKU after the check; sending the options again renumbers it.
+  const errors = { product_variants_sku_key: () => skuTaken('body.options') };
+  return withUniqueGuard(errors, () =>
+    saveOptionsChange(id, { options: input.options, keep, create, remove }),
+  );
+}
+
+/**
+ * Edits a variant's SKU, weight, size or switch. Price and stock change through their own
+ * endpoints, which keep an audit log. Digital products have no weight or size.
+ */
+export async function updateVariant(
+  productId: string,
+  variantId: string,
+  input: UpdateVariantInput,
+): Promise<ProductDetail> {
+  const product = await getProduct(productId);
+  if (!product.variants.some(({ id }) => id === variantId)) {
+    throw new AppError('NOT_FOUND', 404, 'Variant not found');
+  }
+  if (input.sku && (await isSkuUsed(input.sku, variantId))) throw skuTaken('body.sku');
+
+  const { weightG, lengthCm, widthCm, heightCm, ...rest } = input;
+  const errors = { product_variants_sku_key: () => skuTaken('body.sku') };
+  return withUniqueGuard(errors, () =>
+    updateVariantById(productId, variantId, {
+      ...rest,
+      // Digital products ship nothing, so their weight and size stay empty.
+      ...(product.type === 'physical' && { weightG, lengthCm, widthCm, heightCm }),
+    }),
+  );
+}

@@ -1,4 +1,3 @@
-import { uniqueViolationIndex } from '@/lib/db-errors';
 import { AppError } from '@/lib/errors/app-error';
 import { fromApiAmount } from '@/lib/money';
 import { toPageMeta, toSkipTake } from '@/lib/pagination';
@@ -14,7 +13,8 @@ import {
   updateProductById,
 } from './products.repository';
 import type { ProductDetail, ProductListRow } from './products.repository';
-import { invalid, skuTaken, slugTaken, variantProblems } from './products.rules';
+import { invalid, skuTaken, slugTaken, variantProblems, withUniqueGuard } from './products.rules';
+import type { UniqueIndexErrors } from './products.rules';
 import type {
   CreateProductInput,
   ListProductsQuery,
@@ -22,26 +22,12 @@ import type {
   VariantInput,
 } from './products.schemas';
 
-/** The unique indexes a write can hit, and the error each one means for the admin. */
-const UNIQUE_INDEX_ERRORS: Record<string, () => AppError> = {
+/** The unique indexes a product write can hit. */
+const PRODUCT_UNIQUE_ERRORS: UniqueIndexErrors = {
   products_slug_id_key: () => slugTaken(['body.slug.id']),
   products_slug_en_key: () => slugTaken(['body.slug.en']),
   product_variants_sku_key: () => skuTaken('body.variant.sku'),
 };
-
-/**
- * Runs a write, turning a unique violation into SLUG_TAKEN or SKU_TAKEN: the checks before it
- * can't see a product saved with the same slug or SKU at the same moment.
- */
-async function withUniqueGuard<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write();
-  } catch (error) {
-    const toError = UNIQUE_INDEX_ERRORS[uniqueViolationIndex(error) ?? ''];
-    if (toError) throw toError();
-    throw error;
-  }
-}
 
 export async function listProducts(
   query: ListProductsQuery,
@@ -116,7 +102,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
   await assertSlugsFree(input.slug);
   if (await isSkuUsed(input.variant.sku)) throw skuTaken('body.variant.sku');
 
-  return withUniqueGuard(() =>
+  return withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
     insertProduct({
       type: input.type,
       digitalDelivery: input.digitalDelivery,
@@ -146,7 +132,7 @@ export async function updateProduct(id: string, input: UpdateProductInput): Prom
   await assertCategoryExists(input.categoryId);
   if (input.slug) await assertSlugsFree(input.slug, id);
 
-  return withUniqueGuard(() =>
+  return withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
     updateProductById(id, {
       ...(input.digitalDelivery && { digitalDelivery: input.digitalDelivery }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),

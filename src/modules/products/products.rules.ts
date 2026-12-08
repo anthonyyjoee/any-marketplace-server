@@ -1,3 +1,4 @@
+import { uniqueViolationIndex } from '@/lib/db-errors';
 import { AppError } from '@/lib/errors/app-error';
 import type { ValidationIssue } from '@/lib/validate';
 
@@ -20,6 +21,28 @@ export function skuTaken(path: string): AppError {
   return new AppError('SKU_TAKEN', 409, 'Another variant uses this SKU', [
     { path, message: 'Already used by another variant' },
   ]);
+}
+
+/** Unique index name → the error a violation of it means for the admin. */
+export type UniqueIndexErrors = Record<string, () => AppError>;
+
+/**
+ * Runs a write, turning a unique violation into SLUG_TAKEN or SKU_TAKEN: the checks before it
+ * can't see a product saved with the same slug or SKU at the same moment.
+ */
+export async function withUniqueGuard<T>(
+  errors: UniqueIndexErrors,
+  write: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    const index = uniqueViolationIndex(error);
+    // The name from the database is only compared, never used to look anything up.
+    const match = Object.entries(errors).find(([name]) => name === index);
+    if (match) throw match[1]();
+    throw error;
+  }
 }
 
 type PricedVariant = { price: number; compareAtPrice: number | null; weightG: number | null };

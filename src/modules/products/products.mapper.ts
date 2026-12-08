@@ -7,6 +7,7 @@ import type {
   AdminProductResponse,
   AdminVariantResponse,
 } from './products.schemas';
+import type { ProductOption } from './products.variants';
 
 export function toAdminVariant(variant: ProductVariant): AdminVariantResponse {
   return {
@@ -40,6 +41,7 @@ export function toAdminProduct(product: ProductDetail): AdminProductResponse {
       title: { id: product.seoTitleId, en: product.seoTitleEn },
       description: { id: product.seoDescriptionId, en: product.seoDescriptionEn },
     },
+    options: product.options as ProductOption[],
     variants: product.variants.map(toAdminVariant),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),

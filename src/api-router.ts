@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/categories.routes';
+import { adminProductsRouter } from '@/modules/products/products.routes';
 import { meRouter } from '@/modules/profiles/profiles.routes';
 import { adminUploadsRouter } from '@/modules/uploads/uploads.routes';
 
@@ -11,3 +12,4 @@ apiRouter.use('/me', meRouter);
 apiRouter.use('/categories', categoriesRouter);
 apiRouter.use('/admin/uploads', adminUploadsRouter);
 apiRouter.use('/admin/categories', adminCategoriesRouter);
+apiRouter.use('/admin/products', adminProductsRouter);

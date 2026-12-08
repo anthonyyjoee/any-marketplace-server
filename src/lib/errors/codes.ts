@@ -11,6 +11,7 @@ export const ERROR_CODES = [
   'UNSUPPORTED_MEDIA_TYPE',
   'SLUG_TAKEN',
   'CATEGORY_IN_USE',
+  'SKU_TAKEN',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
 ] as const;

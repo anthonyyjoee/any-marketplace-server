@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Prisma } from '@/generated/prisma/client';
+import type { Prisma } from '@/generated/prisma/client';
 import { buildProduct } from '@test/factories/products';
+import { uniqueViolation } from '@test/fakes/db-errors';
 
 import type { CreateProductInput } from './products.schemas';
 import { createProduct, updateProduct } from './products.service';
@@ -46,14 +47,6 @@ beforeEach(() => {
   repository.isSkuUsed.mockResolvedValue(false);
   repository.categoryExists.mockResolvedValue(true);
 });
-
-function uniqueViolation(index: string): Prisma.PrismaClientKnownRequestError {
-  return new Prisma.PrismaClientKnownRequestError('unique', {
-    code: 'P2002',
-    clientVersion: 'test',
-    meta: { driverAdapterError: { cause: { constraint: { index } } } },
-  });
-}
 
 describe('createProduct', () => {
   it('stores the product with its first variant, money as bigint', async () => {

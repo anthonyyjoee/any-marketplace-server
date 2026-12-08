@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 
 import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
+import type { OptionValues, ProductOption } from './products.variants';
 
 const productDetail = {
   variants: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
@@ -96,4 +97,76 @@ export function updateProductById(
   data: Prisma.ProductUncheckedUpdateInput,
 ): Promise<ProductDetail> {
   return prisma.product.update({ where: { id }, data, include: productDetail });
+}
+
+/** The SKUs among these that a variant already has, upper-cased (the check ignores case). */
+export async function findUsedSkus(skus: string[]): Promise<Set<string>> {
+  if (skus.length === 0) return new Set();
+  const rows = await prisma.productVariant.findMany({
+    where: { OR: skus.map((sku) => ({ sku: { equals: sku, mode: 'insensitive' as const } })) },
+    select: { sku: true },
+  });
+  return new Set(rows.map(({ sku }) => sku.toUpperCase()));
+}
+
+export type NewVariant = Omit<
+  Prisma.ProductVariantCreateManyInput,
+  'productId' | 'optionValues'
+> & {
+  optionValues: OptionValues;
+};
+
+export type OptionsChange = {
+  options: ProductOption[];
+  keep: { id: string; optionValues: OptionValues; sort: number }[];
+  create: NewVariant[];
+  /** Variants whose combination is gone. */
+  remove: string[];
+};
+
+/**
+ * Saves new options and their variants in one transaction. A removed variant is deleted unless an
+ * order or a stock reservation refers to it (deleting would erase that history); those are
+ * switched off and moved after the others instead.
+ */
+export function saveOptionsChange(
+  productId: string,
+  change: OptionsChange,
+): Promise<ProductDetail> {
+  return prisma.$transaction(
+    async (tx) => {
+      const unused = { orderItems: { none: {} }, stockReservations: { none: {} } };
+      await tx.productVariant.deleteMany({ where: { id: { in: change.remove }, ...unused } });
+      await tx.productVariant.updateMany({
+        where: { id: { in: change.remove } },
+        data: { isActive: false, sort: change.keep.length + change.create.length },
+      });
+      // One connection runs the transaction, so the updates go one after another anyway.
+      for (const { id, optionValues, sort } of change.keep) {
+        await tx.productVariant.update({ where: { id }, data: { optionValues, sort } });
+      }
+      await tx.productVariant.createMany({
+        data: change.create.map((variant) => ({ ...variant, productId })),
+      });
+      return tx.product.update({
+        where: { id: productId },
+        data: { options: change.options },
+        include: productDetail,
+      });
+    },
+    { timeout: 15_000 },
+  );
+}
+
+/** Changes one of the product's variants and returns the product. */
+export function updateVariantById(
+  productId: string,
+  variantId: string,
+  data: Prisma.ProductVariantUncheckedUpdateWithoutProductInput,
+): Promise<ProductDetail> {
+  return prisma.product.update({
+    where: { id: productId },
+    data: { variants: { update: { where: { id: variantId }, data } } },
+    include: productDetail,
+  });
 }

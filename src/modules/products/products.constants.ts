@@ -24,3 +24,9 @@ export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number];
 
 /** Statuses the admin sets directly; `archived` has its own endpoint. */
 export const EDITABLE_STATUSES = ['draft', 'active'] as const;
+
+export const MAX_OPTIONS = 3;
+export const MAX_OPTION_VALUES = 20;
+/** Every option combination is a variant; more than this is unmanageable in the admin. */
+export const MAX_VARIANTS = 100;
+export const OPTION_NAME_MAX_LENGTH = 40;

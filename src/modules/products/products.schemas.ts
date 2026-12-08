@@ -162,6 +162,17 @@ export const adminVariantResponse = registry.register(
   }),
 );
 
+export const productOptionResponse = registry.register(
+  'ProductOption',
+  z
+    .object({
+      key: z.string(),
+      name: localizedResponse,
+      values: z.array(z.object({ key: z.string(), label: localizedResponse })),
+    })
+    .describe('An option such as size; each variant has one value key per option key'),
+);
+
 export const adminProductResponse = registry.register(
   'AdminProduct',
   z.object({
@@ -174,6 +185,7 @@ export const adminProductResponse = registry.register(
     slug: localizedResponse,
     description: localizedResponse,
     seo: z.object({ title: nullableLocalized, description: nullableLocalized }),
+    options: z.array(productOptionResponse),
     variants: z.array(adminVariantResponse),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),

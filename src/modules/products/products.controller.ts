@@ -4,6 +4,8 @@ import { signedInUser } from '@/lib/auth/middleware';
 import { noContent, ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
+import type { saveVariantsBody } from './products.bulk.schemas';
+import { saveVariants } from './products.bulk.service';
 import type { addFileBody, fileParams, importKeysBody } from './products.digital.schemas';
 import { addDigitalFile, importLicenseKeys, removeDigitalFile } from './products.digital.service';
 import type {
@@ -54,6 +56,10 @@ type UpdateRequest = ValidatedRequest<{
 type OptionsRequest = ValidatedRequest<{
   params: typeof productIdParams;
   body: typeof setOptionsBody;
+}>;
+type SaveVariantsRequest = ValidatedRequest<{
+  params: typeof productIdParams;
+  body: typeof saveVariantsBody;
 }>;
 type VariantRequest = ValidatedRequest<{
   params: typeof variantParams;
@@ -108,6 +114,11 @@ export async function update(req: Request, res: Response): Promise<void> {
 export async function putOptions(req: Request, res: Response): Promise<void> {
   const { params, body } = req as unknown as OptionsRequest;
   ok(res, toAdminProduct(await setProductOptions(params.id, body)));
+}
+
+export async function putVariants(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as SaveVariantsRequest;
+  ok(res, toAdminProduct(await saveVariants(params.id, body, signedInUser(req).id)));
 }
 
 export async function patchVariant(req: Request, res: Response): Promise<void> {

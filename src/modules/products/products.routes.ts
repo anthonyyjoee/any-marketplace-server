@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
+import { saveVariantsBody } from './products.bulk.schemas';
 import {
   addFile,
   addImage,
@@ -18,6 +19,7 @@ import {
   putOptions,
   putPrice,
   putStock,
+  putVariants,
   removeFile,
   removeImage,
   reorderImages,
@@ -72,6 +74,11 @@ adminProductsRouter.put(
   validate({ params: productIdParams, body: setOptionsBody }),
   putOptions,
 );
+adminProductsRouter.put(
+  '/:id/variants',
+  validate({ params: productIdParams, body: saveVariantsBody }),
+  putVariants,
+);
 adminProductsRouter.patch(
   '/:id/variants/:variantId',
   validate({ params: variantParams, body: updateVariantBody }),
@@ -102,6 +109,7 @@ adminProductsRouter.put(
   '/:id/variants/:variantId/stock',
   validate({ params: variantParams, body: setStockBody }),
   putStock,
+  putVariants,
 );
 adminProductsRouter.post(
   '/:id/files',

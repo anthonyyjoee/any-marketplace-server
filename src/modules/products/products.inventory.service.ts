@@ -18,7 +18,8 @@ function variantGone(): AppError {
   return new AppError('NOT_FOUND', 404, 'Variant not found');
 }
 
-function toAmountOrNull(amount: bigint | null): number | null {
+/** An amount for the audit log: rupiah as a number, or null. */
+export function toAmountOrNull(amount: bigint | null): number | null {
   return amount === null ? null : toApiAmount(amount);
 }
 

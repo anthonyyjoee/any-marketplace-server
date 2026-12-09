@@ -153,6 +153,178 @@
           "contentType"
         ]
       },
+      "ShippingOrigin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "RajaOngkir destination id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "province": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "province",
+          "city"
+        ],
+        "additionalProperties": false,
+        "description": "Where parcels are sent from: one result of `GET /api/v1/shipping/destinations`"
+      },
+      "ShippingSettings": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "Null until the admin sets it; checkout charges flat rates until then",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShippingOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "couriers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Codes of the couriers offered at checkout, from `availableCouriers`"
+          },
+          "flatRates": {
+            "type": "object",
+            "properties": {
+              "sameCity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              },
+              "sameProvince": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              },
+              "elsewhere": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              }
+            },
+            "required": [
+              "sameCity",
+              "sameProvince",
+              "elsewhere"
+            ],
+            "additionalProperties": false,
+            "description": "Whole rupiah per order, charged when live rates are unavailable"
+          }
+        },
+        "required": [
+          "origin",
+          "couriers",
+          "flatRates"
+        ],
+        "additionalProperties": false
+      },
+      "AdminShippingSettings": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "description": "Null until the admin sets it; checkout charges flat rates until then",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShippingOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "couriers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Codes of the couriers offered at checkout, from `availableCouriers`"
+          },
+          "flatRates": {
+            "type": "object",
+            "properties": {
+              "sameCity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              },
+              "sameProvince": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              },
+              "elsewhere": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000000
+              }
+            },
+            "required": [
+              "sameCity",
+              "sameProvince",
+              "elsewhere"
+            ],
+            "additionalProperties": false,
+            "description": "Whole rupiah per order, charged when live rates are unavailable"
+          },
+          "availableCouriers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "name"
+              ]
+            },
+            "description": "Couriers the shipping provider can quote"
+          }
+        },
+        "required": [
+          "origin",
+          "couriers",
+          "flatRates",
+          "availableCouriers"
+        ]
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -1643,6 +1815,131 @@
           },
           "415": {
             "description": "Uploaded file is not an accepted type (`UNSUPPORTED_MEDIA_TYPE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/shipping": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get shipping settings",
+        "description": "The defaults until the admin first saves them.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The shipping settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminShippingSettings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save shipping settings",
+        "description": "Origin, couriers offered at checkout (SHP-2) and flat rates per zone.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved shipping settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminShippingSettings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
             "content": {
               "application/json": {
                 "schema": {

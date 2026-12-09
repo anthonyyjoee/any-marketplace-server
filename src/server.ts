@@ -2,6 +2,7 @@ import { createApp } from '@/app';
 import { env } from '@/config/env';
 import { jobs } from '@/jobs';
 import { createBoss } from '@/jobs/boss';
+import { setJobQueue } from '@/jobs/queue';
 import { startJobs, stopJobs } from '@/jobs/runner';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
@@ -11,6 +12,7 @@ const SHUTDOWN_TIMEOUT_MS = 10_000;
 const boss = createBoss();
 // Without the job runner, reservations never expire and payments aren't reconciled: don't serve.
 await startJobs(boss, jobs);
+setJobQueue(boss);
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'server listening');

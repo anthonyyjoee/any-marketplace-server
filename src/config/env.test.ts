@@ -76,11 +76,12 @@ describe('parseEnv', () => {
       XENDIT_CALLBACK_TOKEN: 'token',
       RAJAONGKIR_API_KEY: 'key',
       RESEND_API_KEY: 're_test',
+      EMAIL_FROM: 'Toko <orders@toko.example>',
     };
 
     expect(parseEnv({ ...validSource, ...real, ...keys })).toMatchObject({ ...real, ...keys });
     expect(() => parseEnv({ ...validSource, ...real, XENDIT_SECRET_KEY: '' })).toThrow(
-      /XENDIT_SECRET_KEY: Required when PAYMENT_PROVIDER=xendit[\s\S]*XENDIT_CALLBACK_TOKEN[\s\S]*RAJAONGKIR_API_KEY[\s\S]*RESEND_API_KEY/,
+      /XENDIT_SECRET_KEY: Required when PAYMENT_PROVIDER=xendit[\s\S]*XENDIT_CALLBACK_TOKEN[\s\S]*RAJAONGKIR_API_KEY[\s\S]*RESEND_API_KEY[\s\S]*EMAIL_FROM/,
     );
     expect(() => parseEnv({ ...validSource, XENDIT_SECRET_KEY: 'sk_live_wrong' })).toThrow(
       'XENDIT_SECRET_KEY',
@@ -92,6 +93,29 @@ describe('parseEnv', () => {
 
     expect(env.CORS_ORIGINS).toEqual(['https://a.example', 'https://b.example']);
   });
+
+  it('takes the store address from CORS_ORIGINS unless STORE_URL is set', () => {
+    const origins = { CORS_ORIGINS: 'https://toko.example,https://www.toko.example' };
+
+    expect(parseEnv({ ...validSource, ...origins }).STORE_URL).toBe('https://toko.example');
+    expect(
+      parseEnv({ ...validSource, ...origins, STORE_URL: 'https://www.toko.example/' }).STORE_URL,
+    ).toBe('https://www.toko.example');
+  });
+
+  it.each(['Toko <orders@toko.example>', 'orders@toko.example'])(
+    'accepts EMAIL_FROM %j',
+    (from) => {
+      expect(parseEnv({ ...validSource, EMAIL_FROM: from }).EMAIL_FROM).toBe(from);
+    },
+  );
+
+  it.each(['Toko', 'Toko <orders>', 'Toko <orders@toko.example'])(
+    'refuses EMAIL_FROM %j',
+    (from) => {
+      expect(() => parseEnv({ ...validSource, EMAIL_FROM: from })).toThrow('EMAIL_FROM');
+    },
+  );
 
   it('throws one error naming every invalid variable', () => {
     const source = { PORT: 'not-a-number', CORS_ORIGINS: 'not a url' };

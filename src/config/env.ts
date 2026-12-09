@@ -19,7 +19,7 @@ function optional<T extends z.ZodType>(schema: T) {
 const providerKeys = [
   ['PAYMENT_PROVIDER', 'xendit', ['XENDIT_SECRET_KEY', 'XENDIT_CALLBACK_TOKEN']],
   ['SHIPPING_PROVIDER', 'rajaongkir', ['RAJAONGKIR_API_KEY']],
-  ['EMAIL_PROVIDER', 'resend', ['RESEND_API_KEY']],
+  ['EMAIL_PROVIDER', 'resend', ['RESEND_API_KEY', 'EMAIL_FROM']],
 ] as const;
 
 const envSchema = z
@@ -79,6 +79,12 @@ const envSchema = z
     EMAIL_PROVIDER: z.enum(['resend', 'fake']).default('fake'),
     /** Resend API key (re_…). */
     RESEND_API_KEY: optional(z.string().startsWith('re_')),
+    /** Who emails come from, on a domain verified in Resend: `Store <orders@domain>`. */
+    EMAIL_FROM: optional(z.string().regex(/^[^<>]*<[^\s@<>]+@[^\s@<>]+>$|^[^\s@<>]+@[^\s@<>]+$/)),
+    /** The store's address, for links in emails; defaults to the first of CORS_ORIGINS. */
+    STORE_URL: optional(
+      z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
+    ),
   })
   .refine((env) => !env.STORE_REVALIDATE_URL === !env.REVALIDATE_SECRET, {
     message: 'Set both STORE_REVALIDATE_URL and REVALIDATE_SECRET, or neither',
@@ -95,7 +101,9 @@ const envSchema = z
         });
       }
     }
-  });
+  })
+  // CORS_ORIGINS has at least one origin.
+  .transform((env) => ({ ...env, STORE_URL: env.STORE_URL ?? (env.CORS_ORIGINS[0] as string) }));
 
 export type Env = z.infer<typeof envSchema>;
 

@@ -1,5 +1,11 @@
 import type { z } from 'zod';
 
+/** About the job being run. */
+export type JobContext = {
+  /** pg-boss's id for the job, the same on every retry: an idempotency key for outside calls. */
+  jobId: string;
+};
+
 /** A background job. How to add one: docs/how-to/add-background-job.md. */
 export interface JobDefinition<Payload extends z.ZodType = z.ZodType> {
   /** `domain.action`; also the queue's name. */
@@ -7,7 +13,7 @@ export interface JobDefinition<Payload extends z.ZodType = z.ZodType> {
   /** Checks each job's data before the handler sees it. */
   payload: Payload;
   /** Calls one service function. Must be safe to run twice for the same payload. */
-  handler(payload: z.infer<Payload>): Promise<void>;
+  handler(payload: z.infer<Payload>, context: JobContext): Promise<void>;
   /** Cron expression in Asia/Jakarta time, for a job that runs on a schedule (payload `{}`). */
   cron?: string;
   /** Retries, for a job that calls an outside service. */

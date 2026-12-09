@@ -14,7 +14,7 @@ describe('orders.reconcile-payments', () => {
   });
 
   it('reconciles pending payments', async () => {
-    await reconcilePaymentsJob.handler({});
+    await reconcilePaymentsJob.handler({}, { jobId: 'job-1' });
 
     expect(reconcile.reconcilePendingPayments).toHaveBeenCalled();
   });

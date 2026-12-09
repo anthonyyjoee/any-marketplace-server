@@ -84,7 +84,8 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `STORE_REVALIDATE_URL`, `REVALIDATE_SECRET` | API | Empty, unless the store runs too | The site's `https://<domain>/api/revalidate`, and the same secret the store has (`openssl rand -base64 32`) |
 | `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | API | `fake`, or `xendit` with test-mode keys | `xendit`; the secret key and webhook verification token from **Xendit → Settings → Developers** (test mode until the business is approved) |
 | `SHIPPING_PROVIDER`, `RAJAONGKIR_API_KEY` | API | `fake`, or `rajaongkir` with a key | `rajaongkir`; the key from the RajaOngkir dashboard (collaborator.komerce.id) |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY` | API | `fake`, or `resend` with a key | `resend`; a key from **Resend → API Keys**, with the store's domain verified |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | `fake`, or `resend` with a key and a sender | `resend`; a key from **Resend → API Keys**, and a sender on the store's verified domain, e.g. `Store <orders@domain>` |
+| `STORE_URL` | API | Empty (the first of `CORS_ORIGINS`) | The store's address, for links in emails, e.g. `https://<domain>` |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |

@@ -6,6 +6,7 @@ import { adminContentRouter, contentRouter } from '@/modules/content/content.rou
 import { adminProductsRouter, productsRouter } from '@/modules/products/products.routes';
 import { meRouter } from '@/modules/profiles/profiles.routes';
 import { adminSettingsRouter } from '@/modules/settings/settings.routes';
+import { shippingRouter } from '@/modules/shipping/shipping.routes';
 import { adminUploadsRouter } from '@/modules/uploads/uploads.routes';
 
 /** Every versioned endpoint, mounted at `/api/v1` by createApp. */
@@ -16,6 +17,7 @@ apiRouter.use('/categories', categoriesRouter);
 apiRouter.use('/products', productsRouter);
 apiRouter.use('/content', contentRouter);
 apiRouter.use('/cart', cartRouter);
+apiRouter.use('/shipping', shippingRouter);
 apiRouter.use('/admin/uploads', adminUploadsRouter);
 apiRouter.use('/admin/categories', adminCategoriesRouter);
 apiRouter.use('/admin/products', adminProductsRouter);

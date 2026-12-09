@@ -1,4 +1,5 @@
 import type { Localized } from '@/lib/localized';
+import type { ValidationIssue } from '@/lib/validate';
 
 export type OptionValue = { key: string; label: Localized };
 export type ProductOption = { key: string; name: Localized; values: OptionValue[] };
@@ -113,4 +114,33 @@ export function numberedSku(base: string, attempt: number, maxLength: number): s
   if (attempt === 1) return base;
   const suffix = `-${attempt}`;
   return `${base.slice(0, maxLength - suffix.length).replace(/-+$/, '')}${suffix}`;
+}
+
+export type MatchedVariant<V> = { variant: V; index: number; sort: number };
+
+/**
+ * Puts the variants a new product is created with in combination order, or says what is wrong:
+ * each combination of the options needs exactly one variant. `index` is the variant's position in
+ * the request, for error paths.
+ */
+export function matchCombinations<V extends { optionValues: OptionValues }>(
+  options: ProductOption[],
+  variants: V[],
+): { variants: MatchedVariant<V>[] } | { issue: ValidationIssue } {
+  const combos = combinations(options);
+  const matched: MatchedVariant<V>[] = [];
+  for (const [index, variant] of variants.entries()) {
+    const path = `body.variants.${index}.optionValues`;
+    const sort = combos.findIndex((combo) => isSame(combo, variant.optionValues));
+    if (sort === -1) return { issue: { path, message: 'Not a combination of the options' } };
+    if (matched.some((other) => other.sort === sort)) {
+      return { issue: { path, message: 'Another variant has this combination' } };
+    }
+    matched.push({ variant, index, sort });
+  }
+  if (matched.length < combos.length) {
+    const message = `Each of the ${combos.length} combinations needs a variant`;
+    return { issue: { path: 'body.variants', message } };
+  }
+  return { variants: matched.sort((a, b) => a.sort - b.sort) };
 }

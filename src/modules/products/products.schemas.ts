@@ -19,6 +19,7 @@ import {
   MAX_DIMENSION_CM,
   MAX_PRICE,
   MAX_STOCK,
+  MAX_VARIANTS,
   MAX_WEIGHT_G,
   PRODUCT_DESCRIPTION_MAX_LENGTH,
   PRODUCT_NAME_MAX_LENGTH,
@@ -28,6 +29,7 @@ import {
   SEO_TITLE_MAX_LENGTH,
   SKU_MAX_LENGTH,
 } from './products.constants';
+import { optionsInput, variantsMatchOptions } from './products.options.schemas';
 
 const PRODUCT_STATUSES = ['draft', 'active', 'archived'] as const;
 
@@ -107,9 +109,26 @@ export const createProductBody = z
     slug: localizedSlug,
     description: description.default({ id: '', en: '' }),
     seo: seoInput.default({ title: noSeo, description: noSeo }),
-    variant: variantInput.describe('The first variant; options and more variants come later'),
+    variant: variantInput
+      .optional()
+      .describe('The only variant of a product without options; options can be added later'),
+    options: optionsInput
+      .default([])
+      .describe('Sizes, grinds…: every combination of their values is a variant'),
+    variants: z
+      .array(
+        variantInput.extend({
+          optionValues: z
+            .record(z.string(), z.string())
+            .describe('One value key per option key, e.g. `{ "size": "500g" }`'),
+        }),
+      )
+      .max(MAX_VARIANTS)
+      .optional()
+      .describe('With `options`, instead of `variant`: one per combination of values'),
   })
-  .strict();
+  .strict()
+  .superRefine(variantsMatchOptions);
 
 export type CreateProductInput = z.infer<typeof createProductBody>;
 

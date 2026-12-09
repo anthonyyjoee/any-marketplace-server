@@ -9,8 +9,8 @@ import {
   findProductById,
   findProductPage,
   findProductWithSlug,
+  findUsedSkus,
   insertProduct,
-  isSkuUsed,
   updateProductById,
 } from './products.repository';
 import type { ProductDetail, ProductListRow } from './products.repository';
@@ -22,13 +22,17 @@ import type {
   UpdateProductInput,
   VariantInput,
 } from './products.schemas';
+import { matchCombinations } from './products.variants';
+import type { OptionValues } from './products.variants';
 
 /** The unique indexes a product write can hit. */
-const PRODUCT_UNIQUE_ERRORS: UniqueIndexErrors = {
-  products_slug_id_key: () => slugTaken(['body.slug.id']),
-  products_slug_en_key: () => slugTaken(['body.slug.en']),
-  product_variants_sku_key: () => skuTaken('body.variant.sku'),
-};
+function uniqueErrors(skuPath: string): UniqueIndexErrors {
+  return {
+    products_slug_id_key: () => slugTaken(['body.slug.id']),
+    products_slug_en_key: () => slugTaken(['body.slug.en']),
+    product_variants_sku_key: () => skuTaken(skuPath),
+  };
+}
 
 export async function listProducts(
   query: ListProductsQuery,
@@ -86,9 +90,51 @@ export function variantData(type: 'physical' | 'digital', variant: VariantInput)
   };
 }
 
+type RequestedVariant = {
+  variant: VariantInput;
+  optionValues: OptionValues;
+  sort: number;
+  /** Its position in the request, and its path there for errors. */
+  index: number;
+  path: string;
+};
+
+/** The variants to create, in combination order: `variant` alone, or one per combination. */
+function requestedVariants(input: CreateProductInput): RequestedVariant[] {
+  if (input.options.length === 0) {
+    if (!input.variant) throw invalid('body.variant', 'Required for a product without options');
+    return [{ variant: input.variant, optionValues: {}, sort: 0, index: 0, path: 'body.variant' }];
+  }
+  const matched = matchCombinations(input.options, input.variants ?? []);
+  if ('issue' in matched) throw invalid(matched.issue.path, matched.issue.message);
+  return matched.variants.map(({ variant, index, sort }) => ({
+    variant,
+    optionValues: variant.optionValues,
+    sort,
+    index,
+    path: `body.variants.${index}`,
+  }));
+}
+
+/** SKU_TAKEN when two of the new variants share a SKU, or another variant already has one. */
+async function assertSkusFree(variants: RequestedVariant[]): Promise<void> {
+  const seen = new Set<string>();
+  // In request order, so the error names the second of two variants sharing a SKU.
+  const inRequestOrder = [...variants].sort((a, b) => a.index - b.index);
+  for (const { variant, path } of inRequestOrder) {
+    const sku = variant.sku.toUpperCase();
+    if (seen.has(sku)) throw skuTaken(`${path}.sku`);
+    seen.add(sku);
+  }
+  const used = await findUsedSkus([...seen]);
+  const taken = variants.find(({ variant }) => used.has(variant.sku.toUpperCase()));
+  if (taken) throw skuTaken(`${taken.path}.sku`);
+}
+
 /**
- * Creates a product with its first variant. Digital products need a delivery method and physical
- * ones a weight; slugs and the SKU must be unused.
+ * Creates a product with its variant, or with its options and one variant per combination.
+ * Digital products need a delivery method and physical ones a weight; slugs and SKUs must be
+ * unused.
  */
 export async function createProduct(input: CreateProductInput): Promise<ProductDetail> {
   if (input.type === 'digital' && !input.digitalDelivery) {
@@ -97,13 +143,17 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
   if (input.type === 'physical' && input.digitalDelivery) {
     throw invalid('body.digitalDelivery', 'Only digital products have a delivery method');
   }
-  const [problem] = variantProblems(input.type, input.variant, 'body.variant');
-  if (problem) throw invalid(problem.path, problem.message);
+  const variants = requestedVariants(input);
+  for (const { variant, path } of variants) {
+    const [problem] = variantProblems(input.type, variant, path);
+    if (problem) throw invalid(problem.path, problem.message);
+  }
   await assertCategoryExists(input.categoryId);
   await assertSlugsFree(input.slug);
-  if (await isSkuUsed(input.variant.sku)) throw skuTaken('body.variant.sku');
+  await assertSkusFree(variants);
 
-  const product = await withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
+  const skuPath = input.options.length === 0 ? 'body.variant.sku' : 'body.variants';
+  const product = await withUniqueGuard(uniqueErrors(skuPath), () =>
     insertProduct({
       type: input.type,
       digitalDelivery: input.digitalDelivery,
@@ -119,7 +169,14 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
       seoTitleEn: input.seo.title.en,
       seoDescriptionId: input.seo.description.id,
       seoDescriptionEn: input.seo.description.en,
-      variants: { create: { ...variantData(input.type, input.variant), sort: 0 } },
+      options: input.options,
+      variants: {
+        create: variants.map(({ variant, optionValues, sort }) => ({
+          ...variantData(input.type, variant),
+          optionValues,
+          sort,
+        })),
+      },
     }),
   );
   void revalidateStore(productTags(product.id));
@@ -135,7 +192,7 @@ export async function updateProduct(id: string, input: UpdateProductInput): Prom
   await assertCategoryExists(input.categoryId);
   if (input.slug) await assertSlugsFree(input.slug, id);
 
-  const updated = await withUniqueGuard(PRODUCT_UNIQUE_ERRORS, () =>
+  const updated = await withUniqueGuard(uniqueErrors('body'), () =>
     updateProductById(id, {
       ...(input.digitalDelivery && { digitalDelivery: input.digitalDelivery }),
       ...(input.categoryId !== undefined && { categoryId: input.categoryId }),

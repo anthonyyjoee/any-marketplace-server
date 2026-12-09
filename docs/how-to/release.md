@@ -36,4 +36,9 @@ Environment variables are set per service in the Render dashboard, never in the 
 1. In Render: **New → Blueprint**, pick this repository. Render reads `render.yaml` and asks for the variables marked `sync: false` for each service (values in [environment setup](../../README.md#environment-variables)).
 2. Copy the production service's deploy hook (**Settings → Deploy Hook**) into the repository secret `RENDER_DEPLOY_HOOK_PRODUCTION`.
 3. Run `npm run seed:admin` once against each database to create the store owner's account.
+4. Send Supabase Auth's emails (sign-up verification, password reset) through Resend, in the customer's language. In each Supabase project, under **Authentication**:
+   - **Emails → SMTP Settings**: enable custom SMTP with host `smtp.resend.com`, port `465`, username `resend`, a Resend API key as the password, and the same sender as `EMAIL_FROM`. Without it, Supabase sends only a few emails an hour, and only to the project's team.
+   - **Emails → Templates**: for **Confirm signup** and **Reset password**, copy the subject from `supabase/config.jsonc` and the body from `supabase/templates/confirmation.html` and `recovery.html`.
+   - **Sign In / Providers → Email**: turn on **Confirm email**.
+   - **URL Configuration**: the site URL is the store (`https://<domain>`), and the redirect URLs include `https://<domain>/**`.
 

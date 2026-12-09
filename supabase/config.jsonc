@@ -276,24 +276,31 @@
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
-      // Use a production-ready SMTP server
+      // Locally, auth emails land in the test inbox (http://127.0.0.1:54324). Hosted projects send
+      // them through Resend's SMTP (docs/how-to/release.md); to try that locally, uncomment and
+      // export RESEND_API_KEY first.
       // "smtp": {
       //   "enabled": true,
-      //   "host": "smtp.sendgrid.net",
-      //   "port": 587,
-      //   "user": "apikey",
-      //   "pass": "env(SENDGRID_API_KEY)",
-      //   "admin_email": "admin@email.com",
-      //   "sender_name": "Admin"
+      //   "host": "smtp.resend.com",
+      //   "port": 465,
+      //   "user": "resend",
+      //   "pass": "env(RESEND_API_KEY)",
+      //   "admin_email": "orders@your-domain.com",
+      //   "sender_name": "Any Marketplace"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-up verification and password reset in the user's language (sign-up metadata
+      // `locale`). Hosted projects get the same subjects and bodies: docs/how-to/release.md.
+      "template": {
+        "confirmation": {
+          "subject": "Konfirmasi email Anda · Confirm your email",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Atur ulang kata sandi · Reset your password",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

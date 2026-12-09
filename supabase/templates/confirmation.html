@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!--
+  Supabase Auth email. The language follows the `locale` the store saves in the user's sign-up
+  metadata (.Data.locale): English for "en", Indonesian otherwise. Brand values match
+  src/config/brand.ts; keep them in step when rebranding.
+-->
+<html>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#18181b">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5">
+<tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px">
+<tr><td style="padding:24px 32px;border-bottom:3px solid #006768;color:#006768;font-size:20px;font-weight:700">Any Marketplace</td></tr>
+<tr><td style="padding:32px;font-size:15px;line-height:1.6">
+{{ if eq .Data.locale "en" }}
+<h1 style="margin:0 0 16px;font-size:22px">Confirm your email</h1>
+<p style="margin:0 0 12px">Thanks for signing up. Click the button below to confirm your email address and start shopping.</p>
+<p style="margin:24px 0"><a href="{{ .ConfirmationURL }}" style="background:#006768;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block;font-weight:600">Confirm email</a></p>
+<p style="margin:0;font-size:13px;color:#71717a">If you didn't sign up, you can ignore this email.</p>
+{{ else }}
+<h1 style="margin:0 0 16px;font-size:22px">Konfirmasi email Anda</h1>
+<p style="margin:0 0 12px">Terima kasih sudah mendaftar. Klik tombol di bawah untuk mengonfirmasi alamat email Anda dan mulai berbelanja.</p>
+<p style="margin:24px 0"><a href="{{ .ConfirmationURL }}" style="background:#006768;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block;font-weight:600">Konfirmasi email</a></p>
+<p style="margin:0;font-size:13px;color:#71717a">Jika Anda tidak mendaftar, abaikan email ini.</p>
+{{ end }}
+</td></tr>
+<tr><td style="padding:20px 32px;background:#fafafa;border-radius:0 0 8px 8px;font-size:13px;color:#71717a">Any Marketplace · halo@example.com</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -11,6 +11,12 @@ export const RESERVATION_MINUTES = 30;
 /** Most unpaid orders one run of the expiry job looks at; the rest wait for the next run. */
 export const EXPIRY_BATCH_SIZE = 50;
 
+/** A payment this old with no callback yet is asked about: callbacks usually come in seconds. */
+export const RECONCILE_AFTER_MINUTES = 5;
+
+/** Most pending payments one run of the reconciliation job asks the provider about. */
+export const RECONCILE_BATCH_SIZE = 50;
+
 /** Postgres advisory lock taken while numbering an order, so two orders never get one number. */
 export const ORDER_NUMBER_LOCK = 724_001;
 

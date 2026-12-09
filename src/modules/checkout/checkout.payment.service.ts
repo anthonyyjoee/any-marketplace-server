@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
 import { toApiAmount } from '@/lib/money';
 import { emptyCart } from '@/modules/cart/cart.service';
+import { queueOrderEmail } from '@/modules/emails/emails.service';
 import { cancelUnpaidOrder } from '@/modules/orders/orders.cancel.service';
 import { findOrderForIdempotencyKey, recordPayment } from '@/modules/orders/orders.service';
 import type { OrderWithLatestPayment } from '@/modules/orders/orders.service';
@@ -94,6 +95,15 @@ function replay(order: OrderWithLatestPayment, input: CheckoutInput): CheckoutRe
   };
 }
 
+/** The order is placed either way: a queue failure only costs the reminder email. */
+async function queueReceivedEmail(order: PlacedOrder): Promise<void> {
+  try {
+    await queueOrderEmail('order.received', order.id);
+  } catch (error) {
+    logger.error({ err: error, order: order.number }, 'order received email not queued');
+  }
+}
+
 async function placeOnce(input: CheckoutInput): Promise<PlacedOrder> {
   try {
     return await placeOrder(input);
@@ -125,6 +135,7 @@ export async function submitCheckout(
     throw new AppError('PAYMENT_PROVIDER_ERROR', 502, 'The payment could not be started');
   }
   await emptyCart(input.owner);
+  await queueReceivedEmail(order);
   return {
     isNew: true,
     result: {

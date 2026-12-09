@@ -14,7 +14,10 @@ describe('emails.send', () => {
   });
 
   it('sends the email under its job id', async () => {
-    const email = { to: ['b@example.com'], subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
+    const email = {
+      template: 'order.paid' as const,
+      orderId: '0b6f7a52-6a6e-4f39-9b1f-0b2f8c1d2e3f',
+    };
 
     await sendEmailJob.handler(email, { jobId: 'job-1' });
 

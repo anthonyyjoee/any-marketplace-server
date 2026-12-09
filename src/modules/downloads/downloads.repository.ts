@@ -96,3 +96,27 @@ export async function assignKeys(
 export async function countUnusedKeys(tx: Transaction, productId: string): Promise<number> {
   return tx.licenseKey.count({ where: { productId, orderItemId: null } });
 }
+
+const digitalItem = {
+  id: true,
+  quantity: true,
+  download: { select: { id: true } },
+  product: {
+    select: {
+      digitalDelivery: true,
+      digitalAssets: { orderBy: { createdAt: 'asc' }, select: { id: true, filename: true } },
+    },
+  },
+  licenseKeys: { orderBy: { assignedAt: 'asc' }, select: { keyEncrypted: true } },
+} satisfies Prisma.OrderItemSelect;
+
+export type DigitalItem = Prisma.OrderItemGetPayload<{ select: typeof digitalItem }>;
+
+/** The order's digital items with their download record, the product's files and their keys. */
+export async function findDigitalItems(orderId: string): Promise<DigitalItem[]> {
+  return prisma.orderItem.findMany({
+    where: { orderId, type: 'digital' },
+    orderBy: { createdAt: 'asc' },
+    select: digitalItem,
+  });
+}

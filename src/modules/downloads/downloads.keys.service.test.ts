@@ -44,7 +44,7 @@ describe('assignLicenseKeys', () => {
       2,
       now,
     );
-    expect(result).toEqual({ short: [], low: [] });
+    expect(result).toEqual({ assigned: 4, short: [], low: [] });
   });
 
   it('assigns nothing to an item that has all its keys', async () => {
@@ -68,6 +68,7 @@ describe('assignLicenseKeys', () => {
     const result = await assignLicenseKeys(tx, 'order-1', now);
 
     expect(result).toEqual({
+      assigned: 1,
       short: [{ orderItemId: 'item-1', missing: 2 }],
       low: [{ productId: 'p1', left: 0 }],
     });

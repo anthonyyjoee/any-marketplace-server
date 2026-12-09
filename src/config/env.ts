@@ -81,6 +81,12 @@ const envSchema = z
     RESEND_API_KEY: optional(z.string().startsWith('re_')),
     /** Who emails come from, on a domain verified in Resend: `Store <orders@domain>`. */
     EMAIL_FROM: optional(z.string().regex(/^[^<>]*<[^\s@<>]+@[^\s@<>]+>$|^[^\s@<>]+@[^\s@<>]+$/)),
+    /**
+     * The API's public address, for download links in emails. Render sets RENDER_EXTERNAL_URL;
+     * locally it is http://localhost:<PORT>.
+     */
+    API_URL: optional(z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, ''))),
+    RENDER_EXTERNAL_URL: optional(z.url()),
     /** The store's address, for links in emails; defaults to the first of CORS_ORIGINS. */
     STORE_URL: optional(
       z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
@@ -103,7 +109,12 @@ const envSchema = z
     }
   })
   // CORS_ORIGINS has at least one origin.
-  .transform((env) => ({ ...env, STORE_URL: env.STORE_URL ?? (env.CORS_ORIGINS[0] as string) }));
+  .transform(({ RENDER_EXTERNAL_URL, ...env }) => ({
+    ...env,
+    STORE_URL: env.STORE_URL ?? (env.CORS_ORIGINS[0] as string),
+    API_URL:
+      env.API_URL ?? RENDER_EXTERNAL_URL?.replace(/\/+$/, '') ?? `http://localhost:${env.PORT}`,
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

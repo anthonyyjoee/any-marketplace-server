@@ -5,6 +5,8 @@ import { LOW_KEY_THRESHOLD } from '@/modules/products/products.constants';
 import { assignKeys, countUnusedKeys, findKeyItems } from './downloads.repository';
 
 export type KeyAssignment = {
+  /** Keys given out by this run. */
+  assigned: number;
   /** Items that got fewer keys than units bought: the pool ran out (DIG-3). */
   short: { orderItemId: string; missing: number }[];
   /** Products left with fewer unused keys than LOW_KEY_THRESHOLD. */
@@ -21,12 +23,13 @@ export async function assignLicenseKeys(
   orderId: string,
   now: Date,
 ): Promise<KeyAssignment> {
-  const result: KeyAssignment = { short: [], low: [] };
+  const result: KeyAssignment = { assigned: 0, short: [], low: [] };
   const products = new Set<string>();
   for (const item of await findKeyItems(tx, orderId)) {
     const wanted = item.quantity - item.assigned;
     if (wanted <= 0) continue;
     const got = await assignKeys(tx, item, wanted, now);
+    result.assigned += got;
     if (got < wanted) result.short.push({ orderItemId: item.id, missing: wanted - got });
     products.add(item.productId);
   }

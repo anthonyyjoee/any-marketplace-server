@@ -20,6 +20,7 @@ const stock = vi.hoisted(() => ({ takeStock: vi.fn() }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 const downloads = vi.hoisted(() => ({ createDownloads: vi.fn() }));
 const keys = vi.hoisted(() => ({ assignLicenseKeys: vi.fn() }));
+const emails = vi.hoisted(() => ({ queueOrderEmail: vi.fn() }));
 const tx = vi.hoisted(() => ({ tx: true }) as never);
 
 vi.mock('./orders.repository', () => repository);
@@ -28,6 +29,7 @@ vi.mock('@/modules/products/products.stock.service', () => stock);
 vi.mock('@/modules/audit/audit.service', () => audit);
 vi.mock('@/modules/downloads/downloads.service', () => downloads);
 vi.mock('@/modules/downloads/downloads.keys.service', () => keys);
+vi.mock('@/modules/emails/emails.service', () => emails);
 
 const now = new Date('2026-12-10T10:30:00Z');
 const paidAt = new Date('2026-12-10T10:20:00Z');
@@ -58,7 +60,8 @@ beforeEach(() => {
     work(),
   );
   repository.countPhysicalItems.mockResolvedValue(1);
-  keys.assignLicenseKeys.mockResolvedValue({ short: [], low: [] });
+  keys.assignLicenseKeys.mockResolvedValue({ assigned: 0, short: [], low: [] });
+  downloads.createDownloads.mockResolvedValue(0);
   repository.findReleasedReservations.mockResolvedValue([
     { id: 'r1', variantId: 'v1', quantity: 2, poolId: 'pool-1' },
   ]);
@@ -97,6 +100,19 @@ describe('applyPaymentUpdate when paid', () => {
     });
     expect(downloads.createDownloads).toHaveBeenCalledWith(tx, 'order-1');
     expect(keys.assignLicenseKeys).toHaveBeenCalledWith(tx, 'order-1', paidAt);
+    expect(emails.queueOrderEmail.mock.calls).toEqual([
+      ['order.paid', 'order-1', tx],
+      ['admin.new-order', 'order-1', tx],
+    ]);
+  });
+
+  it('queues the digital products email when something was delivered', async () => {
+    withOrder('pending_payment');
+    downloads.createDownloads.mockResolvedValue(1);
+
+    await applyPaymentUpdate(tx, { provider: 'xendit', state: paid }, now);
+
+    expect(emails.queueOrderEmail).toHaveBeenCalledWith('order.digital', 'order-1', tx);
   });
 
   it('completes an order with nothing to ship once its digital items are delivered', async () => {
@@ -120,6 +136,7 @@ describe('applyPaymentUpdate when paid', () => {
     withOrder('pending_payment');
     repository.countPhysicalItems.mockResolvedValue(0);
     keys.assignLicenseKeys.mockResolvedValue({
+      assigned: 0,
       short: [{ orderItemId: 'item-1', missing: 1 }],
       low: [],
     });
@@ -188,6 +205,7 @@ describe('applyPaymentUpdate when paid', () => {
     expect(repository.markReservationsHeld).not.toHaveBeenCalled();
     expect(downloads.createDownloads).not.toHaveBeenCalled();
     expect(keys.assignLicenseKeys).not.toHaveBeenCalled();
+    expect(emails.queueOrderEmail).not.toHaveBeenCalled();
   });
 
   it('ignores a payment whose amount differs', async () => {

@@ -14,15 +14,16 @@ import { readDownloadToken } from './downloads.tokens';
 const notFound = () => new AppError('NOT_FOUND', 404, 'This download link is not valid');
 
 /**
- * Opens the downloads of a paid order's file items (DIG-1), in the caller's transaction. Safe to
- * run twice: an item keeps its download record and count.
+ * Opens the downloads of a paid order's file items (DIG-1), in the caller's transaction, and
+ * returns how many items it has. Safe to run twice: an item keeps its download record and count.
  */
-export async function createDownloads(tx: Transaction, orderId: string): Promise<void> {
+export async function createDownloads(tx: Transaction, orderId: string): Promise<number> {
   const items = await findFileItems(tx, orderId);
   await insertDownloads(
     tx,
     items.map((item) => item.id),
   );
+  return items.length;
 }
 
 /**

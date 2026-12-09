@@ -103,6 +103,16 @@ describe('parseEnv', () => {
     ).toBe('https://www.toko.example');
   });
 
+  it('takes the API address from API_URL, else from Render, else localhost', () => {
+    const render = { RENDER_EXTERNAL_URL: 'https://api.onrender.com/' };
+
+    expect(parseEnv({ ...validSource, PORT: '4100' }).API_URL).toBe('http://localhost:4100');
+    expect(parseEnv({ ...validSource, ...render }).API_URL).toBe('https://api.onrender.com');
+    expect(
+      parseEnv({ ...validSource, ...render, API_URL: 'https://api.toko.example/' }).API_URL,
+    ).toBe('https://api.toko.example');
+  });
+
   it.each(['Toko <orders@toko.example>', 'orders@toko.example'])(
     'accepts EMAIL_FROM %j',
     (from) => {

@@ -1911,14 +1911,183 @@
                       "stock"
                     ],
                     "additionalProperties": false,
-                    "description": "The first variant; options and more variants come later"
+                    "description": "The only variant of a product without options; options can be added later"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "maxLength": 40,
+                          "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+                          "description": "Stays the same across languages, e.g. size"
+                        },
+                        "name": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "en": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "en"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "values": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "maxLength": 40,
+                                "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+                              },
+                              "label": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  "en": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "en"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "name",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 3,
+                    "default": [],
+                    "description": "Sizes, grinds…: every combination of their values is a variant"
+                  },
+                  "variants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sku": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+                        },
+                        "price": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "description": "Whole rupiah"
+                        },
+                        "compareAtPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "default": null,
+                          "description": "Shown struck through; above price"
+                        },
+                        "stock": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "weightG": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 100000,
+                          "default": null,
+                          "description": "Grams; required for physical products"
+                        },
+                        "lengthCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300,
+                          "default": null
+                        },
+                        "widthCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300,
+                          "default": null
+                        },
+                        "heightCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300,
+                          "default": null
+                        },
+                        "optionValues": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "One value key per option key, e.g. `{ \"size\": \"500g\" }`"
+                        }
+                      },
+                      "required": [
+                        "sku",
+                        "price",
+                        "stock",
+                        "optionValues"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 100,
+                    "description": "With `options`, instead of `variant`: one per combination of values"
                   }
                 },
                 "required": [
                   "type",
                   "name",
-                  "slug",
-                  "variant"
+                  "slug"
                 ],
                 "additionalProperties": false
               }

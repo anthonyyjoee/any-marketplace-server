@@ -14,7 +14,7 @@ const repository = vi.hoisted(() => ({
   findProductPage: vi.fn(),
   findProductWithSlug: vi.fn(),
   insertProduct: vi.fn(),
-  isSkuUsed: vi.fn(),
+  findUsedSkus: vi.fn(),
   updateProductById: vi.fn(),
 }));
 
@@ -25,6 +25,16 @@ vi.mock('@/lib/revalidate', async (importOriginal) => ({
 }));
 
 const noSeo = { id: null, en: null };
+const firstVariant = {
+  sku: 'GAYO-250',
+  price: 85_000,
+  compareAtPrice: null,
+  stock: 10,
+  weightG: 250,
+  lengthCm: 20,
+  widthCm: null,
+  heightCm: null,
+};
 const physical: CreateProductInput = {
   type: 'physical',
   digitalDelivery: null,
@@ -34,22 +44,34 @@ const physical: CreateProductInput = {
   slug: { id: 'kopi-gayo', en: 'gayo-coffee' },
   description: { id: '', en: '' },
   seo: { title: noSeo, description: noSeo },
-  variant: {
-    sku: 'GAYO-250',
-    price: 85_000,
-    compareAtPrice: null,
-    stock: 10,
-    weightG: 250,
-    lengthCm: 20,
-    widthCm: null,
-    heightCm: null,
-  },
+  variant: firstVariant,
+  options: [],
+};
+
+const label = (id: string, en: string) => ({ id, en });
+const sizes = {
+  key: 'size',
+  name: label('Ukuran', 'Size'),
+  values: [
+    { key: '250g', label: label('250 g', '250 g') },
+    { key: '500g', label: label('500 g', '500 g') },
+  ],
+};
+/** With a size option: the 500 g variant first, to show they're stored in option order. */
+const withOptions: CreateProductInput = {
+  ...physical,
+  variant: undefined,
+  options: [sizes],
+  variants: [
+    { ...firstVariant, sku: 'GAYO-500', price: 150_000, optionValues: { size: '500g' } },
+    { ...firstVariant, optionValues: { size: '250g' } },
+  ],
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
   repository.findProductWithSlug.mockResolvedValue(null);
-  repository.isSkuUsed.mockResolvedValue(false);
+  repository.findUsedSkus.mockResolvedValue(new Set());
   repository.categoryExists.mockResolvedValue(true);
   repository.insertProduct.mockResolvedValue(buildProduct());
 });
@@ -60,16 +82,75 @@ describe('createProduct', () => {
 
     const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
     expect(data).toMatchObject({ type: 'physical', status: 'draft', slugId: 'kopi-gayo' });
-    expect(data.variants?.create).toEqual({
-      sku: 'GAYO-250',
-      price: 85_000n,
-      compareAtPrice: null,
-      stock: 10,
-      weightG: 250,
-      lengthCm: 20,
-      widthCm: null,
-      heightCm: null,
-      sort: 0,
+    expect(data.variants?.create).toEqual([
+      {
+        sku: 'GAYO-250',
+        price: 85_000n,
+        compareAtPrice: null,
+        stock: 10,
+        weightG: 250,
+        lengthCm: 20,
+        widthCm: null,
+        heightCm: null,
+        optionValues: {},
+        sort: 0,
+      },
+    ]);
+  });
+
+  it('stores the options and one variant per combination, in option order', async () => {
+    await createProduct(withOptions);
+
+    const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
+    expect(data.options).toEqual([sizes]);
+    expect(data.variants?.create).toEqual([
+      expect.objectContaining({ sku: 'GAYO-250', optionValues: { size: '250g' }, sort: 0 }),
+      expect.objectContaining({
+        sku: 'GAYO-500',
+        price: 150_000n,
+        optionValues: { size: '500g' },
+        sort: 1,
+      }),
+    ]);
+  });
+
+  it.each([
+    ['a combination has no variant', [withOptions.variants?.[0]], 'body.variants'],
+    [
+      'a variant is not a combination',
+      [
+        ...(withOptions.variants ?? []),
+        { ...firstVariant, sku: 'X', optionValues: { size: '1kg' } },
+      ],
+      'body.variants.2.optionValues',
+    ],
+    [
+      'two variants share a combination',
+      [withOptions.variants?.[1], withOptions.variants?.[1]],
+      'body.variants.1.optionValues',
+    ],
+  ])('throws VALIDATION_ERROR when %s', async (_case, variants, path) => {
+    const input = { ...withOptions, variants } as CreateProductInput;
+
+    await expect(createProduct(input)).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [{ path }],
+    });
+    expect(repository.insertProduct).not.toHaveBeenCalled();
+  });
+
+  it('throws SKU_TAKEN when two new variants share a SKU, naming the second', async () => {
+    const variants = (withOptions.variants ?? []).map((variant) => ({ ...variant, sku: 'GAYO' }));
+
+    await expect(createProduct({ ...withOptions, variants })).rejects.toMatchObject({
+      code: 'SKU_TAKEN',
+      details: [{ path: 'body.variants.1.sku' }],
+    });
+  });
+
+  it('throws VALIDATION_ERROR when a product without options has no variant', async () => {
+    await expect(createProduct({ ...physical, variant: undefined })).rejects.toMatchObject({
+      details: [{ path: 'body.variant' }],
     });
   });
 
@@ -77,13 +158,13 @@ describe('createProduct', () => {
     await createProduct({ ...physical, type: 'digital', digitalDelivery: 'file' });
 
     const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
-    expect(data.variants?.create).toMatchObject({ weightG: null, lengthCm: null });
+    expect(data.variants?.create).toMatchObject([{ weightG: null, lengthCm: null }]);
   });
 
   it.each([
     ['a digital product has no delivery method', { type: 'digital', digitalDelivery: null }],
     ['a physical product has a delivery method', { digitalDelivery: 'file' }],
-    ['a physical variant has no weight', { variant: { ...physical.variant, weightG: null } }],
+    ['a physical variant has no weight', { variant: { ...firstVariant, weightG: null } }],
   ] as const)('throws VALIDATION_ERROR when %s', async (_case, change) => {
     await expect(createProduct({ ...physical, ...change })).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
@@ -106,8 +187,11 @@ describe('createProduct', () => {
       details: [{ path: 'body.slug.en' }],
     });
 
-    repository.isSkuUsed.mockResolvedValue(true);
-    await expect(createProduct(physical)).rejects.toMatchObject({ code: 'SKU_TAKEN' });
+    repository.findUsedSkus.mockResolvedValue(new Set(['GAYO-250']));
+    await expect(createProduct(physical)).rejects.toMatchObject({
+      code: 'SKU_TAKEN',
+      details: [{ path: 'body.variant.sku' }],
+    });
     expect(repository.insertProduct).not.toHaveBeenCalled();
   });
 
@@ -156,7 +240,7 @@ describe('telling the store', () => {
 
     await createProduct(physical);
     await updateProduct(product.id, { status: 'active' });
-    repository.isSkuUsed.mockResolvedValue(true);
+    repository.findUsedSkus.mockResolvedValue(new Set(['GAYO-250']));
     await expect(createProduct(physical)).rejects.toMatchObject({ code: 'SKU_TAKEN' });
 
     expect(revalidateStore).toHaveBeenCalledTimes(2);

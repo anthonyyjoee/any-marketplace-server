@@ -1,58 +1,15 @@
 import { z } from 'zod';
 
 import { idParams } from '@/lib/id-params';
-import { localizedText } from '@/lib/localized';
 import { bearerAuth, dataResponse, errorResponses, registry } from '@/openapi/registry';
 
-import {
-  MAX_DIMENSION_CM,
-  MAX_OPTION_VALUES,
-  MAX_OPTIONS,
-  MAX_VARIANTS,
-  MAX_WEIGHT_G,
-  OPTION_NAME_MAX_LENGTH,
-} from './products.constants';
+import { MAX_DIMENSION_CM, MAX_OPTIONS, MAX_VARIANTS, MAX_WEIGHT_G } from './products.constants';
+import { optionsInput } from './products.options.schemas';
 import { adminProductResponse, sku } from './products.schemas';
-
-/** Names every JavaScript object already has; as keys they would be easy to mishandle. */
-const RESERVED_KEYS = new Set(['constructor', 'prototype']);
-
-const optionKey = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(OPTION_NAME_MAX_LENGTH)
-  .regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, 'Use lowercase letters, digits, - and _, e.g. 500g')
-  .refine((key) => !RESERVED_KEYS.has(key), 'This key is reserved; choose another');
-
-function hasUniqueKeys(items: { key: string }[]): boolean {
-  return new Set(items.map(({ key }) => key)).size === items.length;
-}
-
-const optionInput = z
-  .object({
-    key: optionKey.describe('Stays the same across languages, e.g. size'),
-    name: localizedText(OPTION_NAME_MAX_LENGTH),
-    values: z
-      .array(z.object({ key: optionKey, label: localizedText(OPTION_NAME_MAX_LENGTH) }).strict())
-      .min(1)
-      .max(MAX_OPTION_VALUES)
-      .refine(hasUniqueKeys, 'Each value needs its own key'),
-  })
-  .strict();
 
 export const setOptionsBody = z
   .object({
-    options: z
-      .array(optionInput)
-      .max(MAX_OPTIONS)
-      .refine(hasUniqueKeys, 'Each option needs its own key')
-      .refine(
-        (options) =>
-          options.reduce((count, { values }) => count * values.length, 1) <= MAX_VARIANTS,
-        `At most ${MAX_VARIANTS} combinations of values`,
-      )
-      .describe('Empty for a product without options'),
+    options: optionsInput.describe('Empty for a product without options'),
   })
   .strict();
 

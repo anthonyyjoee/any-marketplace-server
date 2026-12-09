@@ -49,8 +49,12 @@ describe('order.received', () => {
 });
 
 describe('order.paid', () => {
-  it('confirms the payment with the items, address and a link to the order', async () => {
+  it('confirms the payment with the items, address, invoice and a link to the order', async () => {
     const email = await only(ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary()));
+
+    expect(email.attachments?.map((file) => file.filename)).toEqual(['INV-20261210-0001.pdf']);
+    expect(email.attachments?.[0]?.content.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(email.text).toContain('Invoice pesanan ini terlampir.');
 
     expect(email.subject).toBe('Pembayaran pesanan INV-20261210-0001 diterima');
     expect(email.text).toContain('(QRIS)');
@@ -78,10 +82,10 @@ describe('order.paid', () => {
     expect(email.html).toContain('&lt;script&gt;');
   });
 
-  it('is not sent for an order that was cancelled', () => {
-    expect(ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ status: 'cancelled' }))).toEqual(
-      [],
-    );
+  it('is not sent for an order that was cancelled', async () => {
+    expect(
+      await ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ status: 'cancelled' })),
+    ).toEqual([]);
   });
 });
 

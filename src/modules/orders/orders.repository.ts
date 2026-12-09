@@ -213,3 +213,7 @@ export type OrderWithItems = Prisma.OrderGetPayload<{ include: typeof withItemsA
 export async function findOrderWithItems(id: string): Promise<OrderWithItems | null> {
   return prisma.order.findUnique({ where: { id }, include: withItemsAndPayment });
 }
+
+export async function findOrderWithItemsByNumber(number: string): Promise<OrderWithItems | null> {
+  return prisma.order.findUnique({ where: { number }, include: withItemsAndPayment });
+}

@@ -5608,6 +5608,67 @@
         }
       }
     },
+    "/api/v1/me/orders/{number}/invoice": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Download the invoice of one of my orders",
+        "description": "The PDF invoice of a paid order of the signed-in customer, in the order’s language (ACC-2). The invoice number is the order number; there is no tax line. 404 for an order that isn’t theirs or isn’t paid.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

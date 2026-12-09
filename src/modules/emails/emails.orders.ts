@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/localized';
 import { getDeliveries } from '@/modules/downloads/downloads.delivery';
+import { renderInvoice } from '@/modules/invoices/invoices.pdf';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
 import { getAdminContacts } from '@/modules/profiles/profiles.service';
 import type { EmailMessage } from '@/providers/email/email.provider';
@@ -78,7 +79,7 @@ function received(order: OrderSummary): OutgoingEmail[] {
 
 const PAID_STATUSES = new Set(['paid', 'processing', 'shipped', 'delivered', 'completed']);
 
-function paid(order: OrderSummary): OutgoingEmail[] {
+async function paid(order: OrderSummary): Promise<OutgoingEmail[]> {
   if (!PAID_STATUSES.has(order.status)) return [];
   const { locale, number } = order;
   const method = order.payment?.method;
@@ -91,6 +92,7 @@ function paid(order: OrderSummary): OutgoingEmail[] {
         heading: 'Pembayaran diterima',
         preview: `Terima kasih! Pesanan ${number} sudah lunas.`,
         intro: `Terima kasih, ${order.name}. Pembayaran pesanan ${number}${method ? ` (${method})` : ''} sudah kami terima.`,
+        invoice: 'Invoice pesanan ini terlampir.',
         ships: 'Kami sedang menyiapkan pesanan Anda dan akan mengabari saat paket dikirim.',
         digital: 'Produk digital Anda kami kirim dalam email terpisah.',
       },
@@ -99,6 +101,7 @@ function paid(order: OrderSummary): OutgoingEmail[] {
         heading: 'Payment received',
         preview: `Thank you! Order ${number} is paid.`,
         intro: `Thank you, ${order.name}. We've received the payment for order ${number}${method ? ` (${method})` : ''}.`,
+        invoice: 'The invoice for this order is attached.',
         ships: "We're preparing your order and will let you know when it ships.",
         digital: 'Your digital products come in a separate email.',
       },
@@ -106,7 +109,7 @@ function paid(order: OrderSummary): OutgoingEmail[] {
     locale,
   );
   const blocks = [
-    paragraph(copy.intro),
+    paragraph(`${copy.intro} ${copy.invoice}`),
     ...(ships ? [paragraph(copy.ships)] : []),
     ...(digital ? [paragraph(copy.digital)] : []),
     items(order, locale),
@@ -123,6 +126,7 @@ function paid(order: OrderSummary): OutgoingEmail[] {
         heading: copy.heading,
         blocks,
         action: { label: t(VIEW_ORDER, locale), url: orderLink(order) },
+        attachments: [{ filename: `${number}.pdf`, content: await renderInvoice(order) }],
       }),
     },
   ];

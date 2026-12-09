@@ -1,6 +1,6 @@
 import { brand } from '@/config/brand';
 import type { Locale } from '@/lib/localized';
-import type { EmailMessage } from '@/providers/email/email.provider';
+import type { EmailAttachment, EmailMessage } from '@/providers/email/email.provider';
 
 import { escapeHtml, renderEmail } from './emails.layout';
 
@@ -28,6 +28,7 @@ export type EmailContent = {
   heading: string;
   blocks: Block[];
   action?: { label: string; url: string };
+  attachments?: EmailAttachment[];
 };
 
 const SIGN_OFF: Record<Locale, string> = { id: 'Salam', en: 'Best regards' };
@@ -52,5 +53,6 @@ export function composeEmail(content: EmailContent): EmailMessage {
       action,
     }),
     text,
+    ...(content.attachments && { attachments: content.attachments }),
   };
 }

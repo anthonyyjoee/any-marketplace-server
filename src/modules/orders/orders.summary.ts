@@ -1,7 +1,7 @@
 import type { OrderStatus } from '@/generated/prisma/client';
 import type { Locale, Localized } from '@/lib/localized';
 
-import { findOrderWithItems } from './orders.repository';
+import { findOrderWithItems, findOrderWithItemsByNumber } from './orders.repository';
 import type { OrderWithItems } from './orders.repository';
 import type { ShippingAddressSnapshot } from './orders.service';
 
@@ -78,5 +78,10 @@ function toSummary(order: OrderWithItems): OrderSummary {
 /** The order with its items and latest payment, or null when there is none. */
 export async function getOrderSummary(orderId: string): Promise<OrderSummary | null> {
   const order = await findOrderWithItems(orderId);
+  return order && toSummary(order);
+}
+
+export async function getOrderSummaryByNumber(number: string): Promise<OrderSummary | null> {
+  const order = await findOrderWithItemsByNumber(number);
   return order && toSummary(order);
 }

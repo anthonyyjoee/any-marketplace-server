@@ -11,9 +11,10 @@ const DEMO_ADDRESS = {
   province: 'DKI Jakarta',
   city: 'Jakarta Selatan',
   district: 'Kebayoran Baru',
+  subdistrict: 'Selong',
   postalCode: '12110',
   line: 'Jl. Senopati No. 10, RT 02/RW 03',
-  rajaongkirCityId: 153,
+  rajaongkirDestinationId: 17544,
   isDefault: true,
 };
 

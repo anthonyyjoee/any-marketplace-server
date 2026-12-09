@@ -23,9 +23,10 @@ function address(userId: string, isDefault: boolean) {
     province: 'DKI Jakarta',
     city: 'Jakarta Selatan',
     district: 'Kebayoran Baru',
+    subdistrict: 'Selong',
     postalCode: '12110',
     line: 'Jl. Senopati No. 1',
-    rajaongkirCityId: 153,
+    rajaongkirDestinationId: 17544,
     isDefault,
   };
 }

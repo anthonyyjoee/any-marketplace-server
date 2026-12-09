@@ -2361,6 +2361,11 @@
                             "type": "string"
                           },
                           "description": "One value key per option key, e.g. `{ \"size\": \"500g\" }`"
+                        },
+                        "isActive": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "False: a combination not for sale"
                         }
                       },
                       "required": [
@@ -2372,7 +2377,7 @@
                       "additionalProperties": false
                     },
                     "maxItems": 100,
-                    "description": "With `options`, instead of `variant`: one per combination of values"
+                    "description": "With `options`, instead of `variant`: every combination, on sale or not"
                   }
                 },
                 "required": [

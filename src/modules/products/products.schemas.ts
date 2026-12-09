@@ -121,11 +121,12 @@ export const createProductBody = z
           optionValues: z
             .record(z.string(), z.string())
             .describe('One value key per option key, e.g. `{ "size": "500g" }`'),
+          isActive: z.boolean().default(true).describe('False: a combination not for sale'),
         }),
       )
       .max(MAX_VARIANTS)
       .optional()
-      .describe('With `options`, instead of `variant`: one per combination of values'),
+      .describe('With `options`, instead of `variant`: every combination, on sale or not'),
   })
   .strict()
   .superRefine(variantsMatchOptions);

@@ -10,6 +10,7 @@ import type { PaymentState } from '@/providers/payment/payment.provider';
 
 import { cancelUnpaidOrderIn } from './orders.cancel.service';
 import {
+  countPhysicalItems,
   findPaymentByRef,
   findReleasedReservations,
   lockOrder,
@@ -49,6 +50,25 @@ async function markPaid(tx: Transaction, payment: PaymentRecord, update: Payment
   });
 }
 
+/**
+ * Delivers a paid order's digital items (DIG-1, DIG-3). An order with nothing to ship is then
+ * complete (DIG-4), unless the key pool ran out: it stays paid until the admin delivers the rest.
+ */
+async function deliverDigitalItems(tx: Transaction, order: LockedOrder, at: Date): Promise<void> {
+  await createDownloads(tx, order.id);
+  const keys = await assignLicenseKeys(tx, order.id, at);
+  if (keys.short.length > 0 || (await countPhysicalItems(tx, order.id)) > 0) return;
+  await updateOrder(tx, order.id, { status: 'completed', completedAt: at });
+  await recordAudit(tx, {
+    actorId: null,
+    entity: 'order',
+    entityId: order.id,
+    action: 'status.update',
+    before: { status: 'paid' },
+    after: { status: 'completed' },
+  });
+}
+
 async function moveToPaid(
   tx: Transaction,
   order: LockedOrder,
@@ -64,8 +84,7 @@ async function moveToPaid(
     before: { status: from },
     after: { status: 'paid', ...(from === 'cancelled' && { reason: 'late payment' }) },
   });
-  await createDownloads(tx, order.id);
-  await assignLicenseKeys(tx, order.id, paidAt);
+  await deliverDigitalItems(tx, order, paidAt);
 }
 
 /**

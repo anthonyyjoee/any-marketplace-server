@@ -11,7 +11,11 @@ import { cancelUnpaidOrder } from '@/modules/orders/orders.cancel.service';
 import { recordPayment } from '@/modules/orders/orders.service';
 import { setPayments } from '@/providers/payment/payment';
 import { createXenditPayment } from '@/providers/payment/xendit/xendit.payment';
-import { createPhysicalProduct, deleteTestCatalog } from '@test/factories/catalog';
+import {
+  createDigitalProduct,
+  createPhysicalProduct,
+  deleteTestCatalog,
+} from '@test/factories/catalog';
 import { deleteTestOrders, TEST_EMAIL_DOMAIN } from '@test/factories/orders';
 
 const app = createApp();
@@ -90,6 +94,37 @@ async function pendingOrder(stock = 5) {
   return { order, ref, poolId: variant?.stockPoolId ?? '' };
 }
 
+/** A digital-only order for an e-book, waiting for its Xendit invoice. */
+async function pendingEbookOrder() {
+  const product = await createDigitalProduct();
+  const guestTokenHash = `callback-test-${randomUUID()}`;
+  await prisma.cart.create({
+    data: {
+      guestTokenHash,
+      items: { create: { variantId: product.variants[0]?.id ?? '', quantity: 1 } },
+    },
+  });
+  const order = await placeOrder({
+    owner: { guestTokenHash },
+    userId: null,
+    idempotencyKey: null,
+    locale: 'en',
+    contact: { email: `ebook${TEST_EMAIL_DOMAIN}`, name: 'Budi', phone: '+6281234567890' },
+    shipping: null,
+  });
+  const ref = `test-${randomUUID()}`;
+  refs.push(ref);
+  await recordPayment({
+    orderId: order.id,
+    provider: 'xendit',
+    providerRef: ref,
+    amount: order.total,
+    checkoutUrl: 'https://checkout-staging.xendit.co/web/test',
+    expiresAt: order.reservedUntil,
+  });
+  return { order, ref };
+}
+
 function callback(ref: string, order: { number: string; total: bigint }, status: string) {
   return request(app)
     .post(PATH)
@@ -129,6 +164,28 @@ describe('Xendit callbacks for an order', () => {
       where: { entity: 'order', entityId: order.id, action: 'status.update' },
     });
     expect(audits).toBe(1);
+  });
+
+  it('completes a digital-only order on payment and opens its download', async () => {
+    const { order, ref } = await pendingEbookOrder();
+
+    await callback(ref, order, 'PAID');
+
+    const completed = await prisma.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: { items: { include: { download: true } } },
+    });
+    expect(completed.status).toBe('completed');
+    expect(completed.completedAt).not.toBeNull();
+    expect(completed.items[0]?.download).toMatchObject({ count: 0, max: 5 });
+    // Both moves share the transaction's timestamp, so their order isn't kept.
+    const moves = await prisma.auditLog.findMany({
+      where: { entity: 'order', entityId: order.id },
+    });
+    expect(moves.map((move) => move.after)).toHaveLength(2);
+    expect(moves.map((move) => move.after)).toEqual(
+      expect.arrayContaining([{ status: 'paid' }, { status: 'completed' }]),
+    );
   });
 
   it('cancels the order on expiry and gives its stock back; a late repeat changes nothing', async () => {

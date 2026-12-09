@@ -54,3 +54,57 @@ export async function findCart(
 ): Promise<CartWithLines | null> {
   return db.cart.findUnique({ where: owner, include: cartWithLines });
 }
+
+/** A variant as a cart line shows it, to check it can be added. */
+export async function findLineVariant(id: string): Promise<CartLineRow['variant'] | null> {
+  return prisma.productVariant.findUnique({ where: { id }, select: cartLine.variant.select });
+}
+
+/** The owner's cart, created on first use; its update time moves, so it isn't cleaned up. */
+export async function upsertCart(db: Client, owner: CartOwner): Promise<{ id: string }> {
+  return db.cart.upsert({
+    where: owner,
+    create: owner,
+    update: { updatedAt: new Date() },
+    select: { id: true },
+  });
+}
+
+export async function findLine(
+  db: Client,
+  cartId: string,
+  variantId: string,
+): Promise<{ id: string; quantity: number } | null> {
+  return db.cartItem.findUnique({
+    where: { cartId_variantId: { cartId, variantId } },
+    select: { id: true, quantity: true },
+  });
+}
+
+export async function countLines(db: Client, cartId: string): Promise<number> {
+  return db.cartItem.count({ where: { cartId } });
+}
+
+export async function createLine(
+  db: Client,
+  cartId: string,
+  variantId: string,
+  quantity: number,
+): Promise<void> {
+  await db.cartItem.create({ data: { cartId, variantId, quantity } });
+}
+
+export async function setLineQuantity(db: Client, id: string, quantity: number): Promise<void> {
+  await db.cartItem.update({ where: { id }, data: { quantity } });
+}
+
+/** One line of the owner's cart with its variant; null when it isn't theirs. */
+export async function findOwnedLine(owner: CartOwner, id: string): Promise<CartLineRow | null> {
+  return prisma.cartItem.findFirst({ where: { id, cart: owner }, include: cartLine });
+}
+
+/** Deletes one line of the owner's cart; false when it isn't theirs. */
+export async function deleteOwnedLine(owner: CartOwner, id: string): Promise<boolean> {
+  const { count } = await prisma.cartItem.deleteMany({ where: { id, cart: owner } });
+  return count > 0;
+}

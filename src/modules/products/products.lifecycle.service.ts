@@ -50,6 +50,8 @@ function copyVariants(original: ProductDetail): Promise<NewVariant[]> {
       compareAtPrice: variant.compareAtPrice,
       // The copy is a new product: counting the same units twice would oversell them.
       stock: 0,
+      // Variants sharing a pool in the original share one in the copy.
+      pool: variant.stockPoolId,
       weightG: variant.weightG,
       lengthCm: variant.lengthCm,
       widthCm: variant.widthCm,
@@ -80,24 +82,26 @@ export async function duplicateProduct(id: string): Promise<ProductDetail> {
     product_variants_sku_key: () => new AppError('SKU_TAKEN', 409, 'A copied SKU was just taken'),
   };
   return withUniqueGuard(errors, () =>
-    insertProduct({
-      type: original.type,
-      digitalDelivery: original.digitalDelivery,
-      categoryId: original.categoryId,
-      status: 'draft',
-      nameId: withSuffix(original.nameId, ' (salinan)', PRODUCT_NAME_MAX_LENGTH),
-      nameEn: withSuffix(original.nameEn, ' (copy)', PRODUCT_NAME_MAX_LENGTH),
-      slugId: slug.id,
-      slugEn: slug.en,
-      descriptionId: original.descriptionId,
-      descriptionEn: original.descriptionEn,
-      seoTitleId: original.seoTitleId,
-      seoTitleEn: original.seoTitleEn,
-      seoDescriptionId: original.seoDescriptionId,
-      seoDescriptionEn: original.seoDescriptionEn,
-      options: original.options as ProductOption[],
-      variants: { create: variants },
-      images: { create: images },
-    }),
+    insertProduct(
+      {
+        type: original.type,
+        digitalDelivery: original.digitalDelivery,
+        categoryId: original.categoryId,
+        status: 'draft',
+        nameId: withSuffix(original.nameId, ' (salinan)', PRODUCT_NAME_MAX_LENGTH),
+        nameEn: withSuffix(original.nameEn, ' (copy)', PRODUCT_NAME_MAX_LENGTH),
+        slugId: slug.id,
+        slugEn: slug.en,
+        descriptionId: original.descriptionId,
+        descriptionEn: original.descriptionEn,
+        seoTitleId: original.seoTitleId,
+        seoTitleEn: original.seoTitleEn,
+        seoDescriptionId: original.seoDescriptionId,
+        seoDescriptionEn: original.seoDescriptionEn,
+        options: original.options as ProductOption[],
+        images: { create: images },
+      },
+      variants,
+    ),
   );
 }

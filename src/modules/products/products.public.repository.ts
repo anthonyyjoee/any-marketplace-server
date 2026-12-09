@@ -3,12 +3,13 @@ import { prisma } from '@/lib/db';
 import type { Locale } from '@/lib/localized';
 
 import type { PublicProductSort } from './products.constants';
+import { variantStock } from './products.repository';
 
 /** What a store list row needs: the variants on sale, the main image, unused keys. */
 const storeListRow = {
   variants: {
     where: { isActive: true },
-    select: { price: true, compareAtPrice: true, stock: true },
+    select: { price: true, compareAtPrice: true, ...variantStock },
     orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
   },
   images: {
@@ -25,7 +26,7 @@ export type StoreListRow = Prisma.ProductGetPayload<{ include: typeof storeListR
 const storeProduct = {
   variants: {
     where: { isActive: true },
-    select: { id: true, optionValues: true, price: true, compareAtPrice: true, stock: true },
+    select: { id: true, optionValues: true, price: true, compareAtPrice: true, ...variantStock },
     orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
   },
   images: {

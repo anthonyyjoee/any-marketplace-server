@@ -13,15 +13,17 @@ type Sellable = {
   _count: { licenseKeys: number };
 };
 
-type SaleVariant = { price: bigint; compareAtPrice: bigint | null; stock: number };
+/** A variant's stock is its pool's. */
+type Stocked = { stockPool: { stock: number } };
+type SaleVariant = Stocked & { price: bigint; compareAtPrice: bigint | null };
 type StoreImage = { url: string; altId: string; altEn: string };
 
 /**
  * Whether a variant on sale can be bought now: a physical one needs stock, a license-key one an
  * unused key; a file can be sold any number of times.
  */
-export function canBuy(product: Sellable, variant: { stock: number }): boolean {
-  if (product.type === 'physical') return variant.stock > 0;
+export function canBuy(product: Sellable, variant: Stocked): boolean {
+  if (product.type === 'physical') return variant.stockPool.stock > 0;
   if (product.digitalDelivery === 'license_key') return product._count.licenseKeys > 0;
   return true;
 }

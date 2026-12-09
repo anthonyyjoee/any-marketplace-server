@@ -3,16 +3,25 @@ import type { ProductDetail } from '@/modules/products/products.repository';
 
 const CREATED_AT = new Date('2026-12-04T03:15:00.000Z');
 
-/** An in-memory variant row for unit tests (no database). */
-export function buildVariant(overrides: Partial<ProductVariant> = {}): ProductVariant {
+type DetailVariant = ProductDetail['variants'][number];
+
+/**
+ * An in-memory variant row for unit tests (no database), with its pool's stock. Each variant has its
+ * own pool (named after the variant) unless `stockPoolId` says otherwise.
+ */
+export function buildVariant({
+  stock = 10,
+  ...overrides
+}: Partial<ProductVariant> & { stock?: number } = {}): DetailVariant {
+  const id = overrides.id ?? '9d1e8f2a-3b4c-4d5e-8f6a-7b8c9d0e1f2a';
   return {
-    id: '9d1e8f2a-3b4c-4d5e-8f6a-7b8c9d0e1f2a',
+    id,
     productId: '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d',
     sku: 'KOPI-GAYO-250',
     optionValues: {},
     price: 85_000n,
     compareAtPrice: null,
-    stock: 10,
+    stockPoolId: id,
     weightG: 250,
     lengthCm: null,
     widthCm: null,
@@ -22,6 +31,7 @@ export function buildVariant(overrides: Partial<ProductVariant> = {}): ProductVa
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,
     ...overrides,
+    stockPool: { stock },
   };
 }
 

@@ -85,9 +85,9 @@ describe('toAdminProductListItem', () => {
       ...buildProduct(),
       images: [{ url: 'https://images.example.test/uploads/a' }],
       variants: [
-        { price: 50_000n, stock: 3, isActive: true },
-        { price: 90_000n, stock: 4, isActive: true },
-        { price: 10_000n, stock: 99, isActive: false },
+        { price: 50_000n, isActive: true, stockPoolId: 'a', stockPool: { stock: 3 } },
+        { price: 90_000n, isActive: true, stockPoolId: 'b', stockPool: { stock: 4 } },
+        { price: 10_000n, isActive: false, stockPoolId: 'c', stockPool: { stock: 99 } },
       ],
     };
 
@@ -100,11 +100,25 @@ describe('toAdminProductListItem', () => {
     });
   });
 
+  it('counts a stock pool once, however many variants share it', () => {
+    const product = {
+      ...buildProduct(),
+      images: [],
+      variants: [
+        { price: 50_000n, isActive: true, stockPoolId: 'a', stockPool: { stock: 3 } },
+        { price: 52_000n, isActive: true, stockPoolId: 'a', stockPool: { stock: 3 } },
+        { price: 90_000n, isActive: true, stockPoolId: 'b', stockPool: { stock: 4 } },
+      ],
+    };
+
+    expect(toAdminProductListItem(product).totalStock).toBe(7);
+  });
+
   it('shows zeros and no image when nothing is active', () => {
     const product = {
       ...buildProduct(),
       images: [],
-      variants: [{ price: 10_000n, stock: 5, isActive: false }],
+      variants: [{ price: 10_000n, isActive: false, stockPoolId: 'a', stockPool: { stock: 5 } }],
     };
 
     expect(toAdminProductListItem(product)).toMatchObject({

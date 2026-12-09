@@ -118,14 +118,17 @@ describe('PUT /admin/products/:id/variants/:variantId/stock', () => {
     const ref = await physicalVariant();
 
     const res = await put('stock', ref, { stock: 5, expectedStock: 9 });
-    const variant = await prisma.productVariant.findUnique({ where: { id: ref.variantId } });
+    const variant = await prisma.productVariant.findUnique({
+      where: { id: ref.variantId },
+      include: { stockPool: true },
+    });
 
     expect(res.status).toBe(409);
     expect((res.body as ErrorBody).error).toMatchObject({
       code: 'STOCK_CHANGED',
       details: { stock: 10 },
     });
-    expect(variant?.stock).toBe(10);
+    expect(variant?.stockPool.stock).toBe(10);
     expect(await auditOf(ref.variantId)).toEqual([]);
   });
 

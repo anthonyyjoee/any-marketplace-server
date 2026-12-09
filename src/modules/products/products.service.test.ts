@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Prisma } from '@/generated/prisma/client';
 import { revalidateStore } from '@/lib/revalidate';
 import { buildProduct } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
+import type { NewProduct, NewVariant } from './products.repository';
 import type { CreateProductInput } from './products.schemas';
 import { createProduct, updateProduct } from './products.service';
 
@@ -80,9 +80,9 @@ describe('createProduct', () => {
   it('stores the product with its first variant, money as bigint', async () => {
     await createProduct(physical);
 
-    const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
+    const [data, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
     expect(data).toMatchObject({ type: 'physical', status: 'draft', slugId: 'kopi-gayo' });
-    expect(data.variants?.create).toEqual([
+    expect(variants).toEqual([
       {
         sku: 'GAYO-250',
         price: 85_000n,
@@ -101,9 +101,9 @@ describe('createProduct', () => {
   it('stores the options and one variant per combination, in option order', async () => {
     await createProduct(withOptions);
 
-    const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
+    const [data, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
     expect(data.options).toEqual([sizes]);
-    expect(data.variants?.create).toEqual([
+    expect(variants).toEqual([
       expect.objectContaining({ sku: 'GAYO-250', optionValues: { size: '250g' }, sort: 0 }),
       expect.objectContaining({
         sku: 'GAYO-500',
@@ -157,8 +157,8 @@ describe('createProduct', () => {
   it('drops weight and size from a digital product', async () => {
     await createProduct({ ...physical, type: 'digital', digitalDelivery: 'file' });
 
-    const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
-    expect(data.variants?.create).toMatchObject([{ weightG: null, lengthCm: null }]);
+    const [, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
+    expect(variants).toMatchObject([{ weightG: null, lengthCm: null }]);
   });
 
   it.each([

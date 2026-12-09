@@ -1,4 +1,4 @@
-import type { DigitalAsset, ProductImage, ProductVariant } from '@/generated/prisma/client';
+import type { DigitalAsset, ProductImage } from '@/generated/prisma/client';
 import { toApiAmount } from '@/lib/money';
 
 import { LOW_KEY_THRESHOLD } from './products.constants';
@@ -13,14 +13,16 @@ import type {
 } from './products.schemas';
 import type { ProductOption } from './products.variants';
 
-export function toAdminVariant(variant: ProductVariant): AdminVariantResponse {
+type DetailVariant = ProductDetail['variants'][number];
+
+export function toAdminVariant(variant: DetailVariant): AdminVariantResponse {
   return {
     id: variant.id,
     sku: variant.sku,
     optionValues: variant.optionValues as Record<string, string>,
     price: toApiAmount(variant.price),
     compareAtPrice: variant.compareAtPrice === null ? null : toApiAmount(variant.compareAtPrice),
-    stock: variant.stock,
+    stock: variant.stockPool.stock,
     weightG: variant.weightG,
     lengthCm: variant.lengthCm,
     widthCm: variant.widthCm,
@@ -80,6 +82,12 @@ export function toAdminProduct(product: ProductDetail): AdminProductResponse {
   };
 }
 
+/** The stock of the variants' pools, each counted once however many variants share it. */
+function poolTotal(variants: { stockPoolId: string; stockPool: { stock: number } }[]): number {
+  const pools = new Map(variants.map((variant) => [variant.stockPoolId, variant.stockPool.stock]));
+  return [...pools.values()].reduce((sum, stock) => sum + stock, 0);
+}
+
 /** A row of the admin product list: price range and stock over the active variants. */
 export function toAdminProductListItem(product: ProductListRow): AdminProductListItem {
   const active = product.variants.filter((variant) => variant.isActive);
@@ -93,7 +101,7 @@ export function toAdminProductListItem(product: ProductListRow): AdminProductLis
     imageUrl: product.images[0]?.url ?? null,
     priceMin: prices.length > 0 ? Math.min(...prices) : 0,
     priceMax: prices.length > 0 ? Math.max(...prices) : 0,
-    totalStock: active.reduce((sum, variant) => sum + variant.stock, 0),
+    totalStock: poolTotal(active),
     variantCount: product.variants.length,
     updatedAt: product.updatedAt.toISOString(),
   };

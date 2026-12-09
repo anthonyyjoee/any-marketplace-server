@@ -5,7 +5,7 @@ import { createApp } from '@/app';
 import { prisma } from '@/lib/db';
 import { createSignedInAdmin, createSignedInUser, deleteUser } from '@test/factories/auth';
 import type { SignedInUser } from '@test/factories/auth';
-import { createPhysicalProduct, deleteTestCatalog } from '@test/factories/catalog';
+import { addVariant, createPhysicalProduct, deleteTestCatalog } from '@test/factories/catalog';
 
 import type { AdminProductResponse } from './products.schemas';
 
@@ -30,15 +30,12 @@ async function twoVariants() {
   const product = await createPhysicalProduct();
   const [small] = product.variants;
   if (!small) throw new Error('expected a variant');
-  const large = await prisma.productVariant.create({
-    data: {
-      productId: product.id,
-      sku: `${small.sku}-500`,
-      price: 150_000n,
-      stock: 4,
-      weightG: 500,
-      sort: 1,
-    },
+  const large = await addVariant(product.id, {
+    sku: `${small.sku}-500`,
+    price: 150_000n,
+    stock: 4,
+    weightG: 500,
+    sort: 1,
   });
   return { productId: product.id, small, large };
 }

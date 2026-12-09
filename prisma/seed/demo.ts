@@ -62,15 +62,27 @@ async function seedProduct(
       optionValues: variant.optionValues,
       price: variant.price,
       compareAtPrice: variant.compareAtPrice ?? null,
-      stock: variant.stock,
       weightG: variant.weightG ?? null,
       sort,
     };
-    await prisma.productVariant.upsert({
+    const existing = await prisma.productVariant.findUnique({
       where: { sku: variant.sku },
-      create: { sku: variant.sku, ...variantData },
-      update: variantData,
+      select: { stockPoolId: true },
     });
+    if (existing) {
+      await prisma.productVariant.update({ where: { sku: variant.sku }, data: variantData });
+      await prisma.stockPool.update({
+        where: { id: existing.stockPoolId },
+        data: { stock: variant.stock },
+      });
+    } else {
+      const pool = await prisma.stockPool.create({
+        data: { productId: row.id, stock: variant.stock },
+      });
+      await prisma.productVariant.create({
+        data: { sku: variant.sku, ...variantData, stockPoolId: pool.id },
+      });
+    }
   }
 
   if (product.asset) {

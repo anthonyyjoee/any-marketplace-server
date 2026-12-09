@@ -124,7 +124,7 @@ Rules marked **(lint)** are enforced by ESLint or the TypeScript compiler; the r
 - Money columns are `BigInt` (whole rupiah). Convert to `number` only in mappers via `lib/money.ts`.
 - IDs are UUIDs (`@default(uuid())`), timestamps `@db.Timestamptz` in UTC.
 - Multi-step writes (order creation, stock reservation, refunds) run inside one `prisma.$transaction`.
-- Stock is reserved with a conditional `updateMany` (`where: { id, stock: { gte: qty } }`); zero rows updated means `OUT_OF_STOCK`.
+- Stock lives in stock pools (`stock_pools`), which variants of one product can share. It is reserved with a conditional `updateMany` on the pool (`where: { id: stockPoolId, stock: { gte: qty } }`, `qty` counting every line that draws from it); zero rows updated means `OUT_OF_STOCK`.
 - Orders store snapshots (name, options, price); never recompute old orders from current products.
 - RLS is enabled on every table with no policies, which blocks Supabase's public Data API. The API connects as the `postgres` role (owner of the tables, so RLS doesn't restrict it) through the session pooler.
 

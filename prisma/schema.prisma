@@ -119,6 +119,7 @@ model Product {
   seoDescriptionId String?          @map("seo_description_id")
   seoDescriptionEn String?          @map("seo_description_en")
   variants         ProductVariant[]
+  stockPools       StockPool[]
   images           ProductImage[]
   digitalAssets    DigitalAsset[]
   licenseKeys      LicenseKey[]
@@ -143,7 +144,10 @@ model ProductVariant {
   price             BigInt
   /// Whole rupiah; shown struck through when higher than price.
   compareAtPrice    BigInt?            @map("compare_at_price")
-  stock             Int                @default(0)
+  /// Where its stock is counted; variants that differ only in an option that doesn't split stock
+  /// (a grind, gift wrap) share one.
+  stockPoolId       String             @map("stock_pool_id") @db.Uuid
+  stockPool         StockPool          @relation(fields: [stockPoolId], references: [id], onDelete: NoAction)
   /// Physical variants only; shipping rates use it.
   weightG           Int?               @map("weight_g")
   lengthCm          Int?               @map("length_cm")
@@ -159,7 +163,22 @@ model ProductVariant {
   updatedAt         DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([productId, sort])
+  @@index([stockPoolId])
   @@map("product_variants")
+}
+
+/// Units on hand of a physical product, counted once for every variant that points to it.
+model StockPool {
+  id        String           @id @default(uuid()) @db.Uuid
+  productId String           @map("product_id") @db.Uuid
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stock     Int              @default(0)
+  variants  ProductVariant[]
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([productId])
+  @@map("stock_pools")
 }
 
 model ProductImage {

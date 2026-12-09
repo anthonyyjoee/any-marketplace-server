@@ -3,6 +3,7 @@ import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
 import { recordAudit } from '@/modules/audit/audit.service';
+import { assignLicenseKeys } from '@/modules/downloads/downloads.keys.service';
 import { createDownloads } from '@/modules/downloads/downloads.service';
 import { takeStock } from '@/modules/products/products.stock.service';
 import type { PaymentState } from '@/providers/payment/payment.provider';
@@ -64,6 +65,7 @@ async function moveToPaid(
     after: { status: 'paid', ...(from === 'cancelled' && { reason: 'late payment' }) },
   });
   await createDownloads(tx, order.id);
+  await assignLicenseKeys(tx, order.id, paidAt);
 }
 
 /**

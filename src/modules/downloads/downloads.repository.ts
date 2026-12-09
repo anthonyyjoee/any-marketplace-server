@@ -53,3 +53,46 @@ export async function countDownload(downloadId: string, at: Date): Promise<boole
     WHERE id = ${downloadId}::uuid AND count < max`;
   return counted === 1;
 }
+
+export type KeyItem = { id: string; productId: string; quantity: number; assigned: number };
+
+/** The order's items delivered as license keys, with how many keys each has already. */
+export async function findKeyItems(tx: Transaction, orderId: string): Promise<KeyItem[]> {
+  const rows = await tx.orderItem.findMany({
+    where: { orderId, type: 'digital', product: { digitalDelivery: 'license_key' } },
+    select: {
+      id: true,
+      productId: true,
+      quantity: true,
+      _count: { select: { licenseKeys: true } },
+    },
+  });
+  return rows.flatMap(({ id, productId, quantity, _count }) =>
+    productId ? [{ id, productId, quantity, assigned: _count.licenseKeys }] : [],
+  );
+}
+
+/**
+ * Gives the item up to `count` of the product's unused keys, oldest first, and returns how many
+ * it got. Keys another transaction is assigning are skipped, so two orders never share one.
+ */
+export async function assignKeys(
+  tx: Transaction,
+  item: { id: string; productId: string },
+  count: number,
+  at: Date,
+): Promise<number> {
+  return tx.$executeRaw`
+    UPDATE license_keys SET order_item_id = ${item.id}::uuid, assigned_at = ${at}
+    WHERE id IN (
+      SELECT id FROM license_keys
+      WHERE product_id = ${item.productId}::uuid AND order_item_id IS NULL
+      ORDER BY created_at, id
+      LIMIT ${count}
+      FOR UPDATE SKIP LOCKED
+    )`;
+}
+
+export async function countUnusedKeys(tx: Transaction, productId: string): Promise<number> {
+  return tx.licenseKey.count({ where: { productId, orderItemId: null } });
+}

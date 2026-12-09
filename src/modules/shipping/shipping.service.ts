@@ -59,7 +59,8 @@ async function liveRates(settings: ShippingSettings, input: RatesInput): Promise
   const request = {
     originId: settings.origin.id,
     destinationId: input.destination.id,
-    weightG: input.weightG,
+    // Couriers need a weight; products saved without one still ship.
+    weightG: Math.max(input.weightG, 1),
     couriers: settings.couriers,
   };
   const key = [request.originId, request.destinationId, request.weightG, ...request.couriers].join(
@@ -78,19 +79,39 @@ async function liveRates(settings: ShippingSettings, input: RatesInput): Promise
   }
 }
 
+type Rates = { source: 'live' | 'flat'; rates: ShippingRate[] };
+
+const byCost = (a: ShippingRate, b: ShippingRate) =>
+  a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0;
+
+/** Live rates, or the flat rate for the zone when there are none; cheapest first. */
+async function ratesFor(input: RatesInput): Promise<Rates> {
+  const settings = await getShippingSettings();
+  const live = await liveRates(settings, input);
+  if (live.length > 0) return { source: 'live', rates: live.toSorted(byCost) };
+  return { source: 'flat', rates: [flatRate(settings, input.destination)] };
+}
+
 /**
  * Rates from the store's origin to the destination for the weight (SHP-1). The store's flat rate
  * for the zone instead when there is no origin yet, the provider fails, or no courier serves it.
  */
 export async function getShippingRates(input: RatesInput): Promise<ShippingRatesResponse> {
-  const settings = await getShippingSettings();
-  const live = await liveRates(settings, input);
-  const source = live.length > 0 ? 'live' : 'flat';
-  const rates = source === 'live' ? live : [flatRate(settings, input.destination)];
-  return {
-    source,
-    rates: rates
-      .toSorted((a, b) => (a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0))
-      .map((rate) => ({ ...rate, cost: toApiAmount(rate.cost) })),
-  };
+  const { source, rates } = await ratesFor(input);
+  return { source, rates: rates.map((rate) => ({ ...rate, cost: toApiAmount(rate.cost) })) };
+}
+
+/**
+ * What the courier service the customer picked costs now, for the order; null when it's no
+ * longer offered (the customer picks again).
+ */
+export async function quoteShipping(
+  input: RatesInput,
+  choice: { courier: string; service: string },
+): Promise<bigint | null> {
+  const { rates } = await ratesFor(input);
+  const rate = rates.find(
+    (candidate) => candidate.courier === choice.courier && candidate.service === choice.service,
+  );
+  return rate?.cost ?? null;
 }

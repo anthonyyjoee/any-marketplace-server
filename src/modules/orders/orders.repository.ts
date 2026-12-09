@@ -1,4 +1,9 @@
-import type { OrderStatus, Prisma } from '@/generated/prisma/client';
+import type {
+  OrderStatus,
+  PaymentProvider,
+  PaymentStatus,
+  Prisma,
+} from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 
@@ -103,6 +108,66 @@ export async function findUnpaidOrdersBefore(
     orderBy: { createdAt: 'asc' },
     take: limit,
   });
+}
+
+export type PaymentRecord = {
+  id: string;
+  orderId: string;
+  status: PaymentStatus;
+  amount: bigint;
+};
+
+export async function findPaymentByRef(
+  tx: Transaction,
+  provider: PaymentProvider,
+  providerRef: string,
+): Promise<PaymentRecord | null> {
+  return tx.payment.findUnique({
+    where: { provider_providerRef: { provider, providerRef } },
+    select: { id: true, orderId: true, status: true, amount: true },
+  });
+}
+
+export async function updatePayment(
+  tx: Transaction,
+  id: string,
+  data: Prisma.PaymentUncheckedUpdateInput,
+): Promise<void> {
+  await tx.payment.update({ where: { id }, data });
+}
+
+/** The order's reservations that gave their stock back, with each variant's pool now. */
+export async function findReleasedReservations(
+  tx: Transaction,
+  orderId: string,
+): Promise<HeldReservation[]> {
+  const rows = await tx.stockReservation.findMany({
+    where: { orderId, releasedAt: { not: null } },
+    select: {
+      id: true,
+      variantId: true,
+      quantity: true,
+      variant: { select: { stockPoolId: true } },
+    },
+  });
+  return rows.map(({ variant, ...row }) => ({ ...row, poolId: variant.stockPoolId }));
+}
+
+export async function markReservationsHeld(tx: Transaction, ids: string[]): Promise<void> {
+  await tx.stockReservation.updateMany({ where: { id: { in: ids } }, data: { releasedAt: null } });
+}
+
+/** Runs `work` so that when it throws, only its own changes are undone, not the transaction's. */
+export async function withSavepoint<T>(tx: Transaction, work: () => Promise<T>): Promise<T> {
+  await tx.$executeRaw`SAVEPOINT order_work`;
+  try {
+    const result = await work();
+    await tx.$executeRaw`RELEASE SAVEPOINT order_work`;
+    return result;
+  } catch (error) {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT order_work`;
+    throw error;
+  }
 }
 
 export async function updatePaymentStatus(

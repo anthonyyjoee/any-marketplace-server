@@ -29,7 +29,9 @@ registry.registerPath({
   summary: 'Receive a Xendit invoice callback',
   description:
     'Called by Xendit, not by the store. The `x-callback-token` header must be the account’s ' +
-    'webhook verification token (401 otherwise). Each event is handled once: a repeat answers ' +
+    'webhook verification token (401 otherwise). A paid invoice marks its order paid, even one ' +
+    'cancelled meanwhile if its stock is still there; an expired one cancels the order and ' +
+    'gives its stock back. Each event is handled once: a repeat answers ' +
     '200 with `duplicate: true` and changes nothing (CHK-4). 404 while the API doesn’t take ' +
     'payments through Xendit.',
   request: {

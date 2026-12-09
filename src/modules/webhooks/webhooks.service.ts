@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db';
-import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
+import { applyPaymentUpdate } from '@/modules/orders/orders.payment.service';
 import { getPayments } from '@/providers/payment/payment';
 import type { CallbackRequest, PaymentCallback } from '@/providers/payment/payment.provider';
 import { PaymentCallbackError } from '@/providers/payment/payment.provider';
@@ -31,14 +31,6 @@ function readCallback(provider: CallbackProvider, request: CallbackRequest): Pay
   }
 }
 
-function applyCallback(_tx: Transaction, callback: PaymentCallback): Promise<void> {
-  logger.info(
-    { eventId: callback.eventId, type: callback.type, order: callback.payment.orderNumber },
-    'payment callback received',
-  );
-  return Promise.resolve();
-}
-
 /**
  * Handles a payment callback once however often it is delivered (CHK-4): it is verified, its
  * event recorded in `webhook_events`, and applied in the same transaction that marks the event
@@ -57,7 +49,15 @@ export async function receivePaymentCallback(
       type: callback.type,
     });
     if (event.processedAt) return 'duplicate';
-    await applyCallback(tx, callback);
+    const outcome = await applyPaymentUpdate(
+      tx,
+      { provider, state: callback.payment, raw: callback.raw },
+      now,
+    );
+    logger.info(
+      { eventId: callback.eventId, order: callback.payment.orderNumber, outcome },
+      'payment callback applied',
+    );
     await markWebhookEventProcessed(tx, event.id, now);
     return 'processed';
   });

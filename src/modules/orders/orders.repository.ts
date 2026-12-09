@@ -170,6 +170,28 @@ export async function withSavepoint<T>(tx: Transaction, work: () => Promise<T>):
   }
 }
 
+/** Payments still pending that were started before `before`, least recently checked first. */
+export async function findPendingPaymentsBefore(
+  provider: PaymentProvider,
+  before: Date,
+  limit: number,
+): Promise<{ providerRef: string }[]> {
+  return prisma.payment.findMany({
+    where: { provider, status: 'pending', createdAt: { lte: before } },
+    select: { providerRef: true },
+    orderBy: { updatedAt: 'asc' },
+    take: limit,
+  });
+}
+
+/** Notes that the payment was checked, so the next run asks about the others first. */
+export async function touchPayment(provider: PaymentProvider, providerRef: string): Promise<void> {
+  await prisma.payment.update({
+    where: { provider_providerRef: { provider, providerRef } },
+    data: { updatedAt: new Date() },
+  });
+}
+
 export async function updatePaymentStatus(
   id: string,
   status: 'pending' | 'paid' | 'expired' | 'failed',

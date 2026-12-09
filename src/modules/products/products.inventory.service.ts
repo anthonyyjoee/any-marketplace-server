@@ -5,7 +5,7 @@ import { productTags, revalidateStore } from '@/lib/revalidate';
 import { recordAudit } from '@/modules/audit/audit.service';
 
 import type { SetPriceInput, SetStockInput } from './products.inventory.schemas';
-import { lockVariant, updateVariantPrices, updateVariantStock } from './products.repository';
+import { lockVariant, updatePoolStock, updateVariantPrices } from './products.repository';
 import type { ProductDetail } from './products.repository';
 import { compareAtPriceProblem, findVariant, invalid } from './products.rules';
 import { getProduct } from './products.service';
@@ -83,7 +83,7 @@ export async function setVariantStock(
       });
     }
     if (before.stock === input.stock) return false;
-    await updateVariantStock(tx, variantId, input.stock);
+    await updatePoolStock(tx, before.stockPoolId, input.stock);
     await recordAudit(tx, {
       actorId,
       entity: 'product_variant',

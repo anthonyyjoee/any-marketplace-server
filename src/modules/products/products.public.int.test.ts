@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
 import { prisma } from '@/lib/db';
 import {
+  addVariant,
   createCategory,
   createDigitalProduct,
   createPhysicalProduct,
@@ -41,13 +42,9 @@ beforeAll(async () => {
     { nameId: `Kopi murah ${TAG}`, nameEn: `Cheap coffee ${TAG}`, categoryId: child.id },
     { price: 40_000n, compareAtPrice: 45_000n, stock: 0 },
   );
-  await prisma.productVariant.createMany({
-    data: [
-      { productId: cheap.id, sku: `${TAG}-on`, price: 70_000n, stock: 3 },
-      // Switched off: neither its price nor its stock counts.
-      { productId: cheap.id, sku: `${TAG}-off`, price: 1_000n, stock: 9, isActive: false },
-    ],
-  });
+  await addVariant(cheap.id, { sku: `${TAG}-on`, price: 70_000n, stock: 3 });
+  // Switched off: neither its price nor its stock counts.
+  await addVariant(cheap.id, { sku: `${TAG}-off`, price: 1_000n, stock: 9, isActive: false });
   await createPhysicalProduct(
     { nameId: `Kopi mahal ${TAG}`, nameEn: `Dear coffee ${TAG}`, categoryId: parent.id },
     { price: 120_000n, stock: 0 },
@@ -162,27 +159,21 @@ describe('GET /api/v1/products/:slug', () => {
       { nameId: 'Kopi Toraja', nameEn: 'Toraja Coffee', options: [SIZE] },
       { sku: `${TAG}-250`, optionValues: { size: '250g' }, price: 60_000n, stock: 0 },
     );
-    await prisma.productVariant.createMany({
-      data: [
-        {
-          productId: coffee.id,
-          sku: `${TAG}-1kg`,
-          optionValues: { size: '1kg' },
-          price: 200_000n,
-          stock: 5,
-          sort: 1,
-        },
-        // Switched off, so 2 kg isn't offered.
-        {
-          productId: coffee.id,
-          sku: `${TAG}-2kg`,
-          optionValues: { size: '2kg' },
-          price: 380_000n,
-          stock: 5,
-          sort: 2,
-          isActive: false,
-        },
-      ],
+    await addVariant(coffee.id, {
+      sku: `${TAG}-1kg`,
+      optionValues: { size: '1kg' },
+      price: 200_000n,
+      stock: 5,
+      sort: 1,
+    });
+    // Switched off, so 2 kg isn't offered.
+    await addVariant(coffee.id, {
+      sku: `${TAG}-2kg`,
+      optionValues: { size: '2kg' },
+      price: 380_000n,
+      stock: 5,
+      sort: 2,
+      isActive: false,
     });
     await prisma.productImage.createMany({
       data: [

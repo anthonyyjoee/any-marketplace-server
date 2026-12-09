@@ -154,30 +154,30 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
 
   const skuPath = input.options.length === 0 ? 'body.variant.sku' : 'body.variants';
   const product = await withUniqueGuard(uniqueErrors(skuPath), () =>
-    insertProduct({
-      type: input.type,
-      digitalDelivery: input.digitalDelivery,
-      categoryId: input.categoryId,
-      status: input.status,
-      nameId: input.name.id,
-      nameEn: input.name.en,
-      slugId: input.slug.id,
-      slugEn: input.slug.en,
-      descriptionId: input.description.id,
-      descriptionEn: input.description.en,
-      seoTitleId: input.seo.title.id,
-      seoTitleEn: input.seo.title.en,
-      seoDescriptionId: input.seo.description.id,
-      seoDescriptionEn: input.seo.description.en,
-      options: input.options,
-      variants: {
-        create: variants.map(({ variant, optionValues, sort }) => ({
-          ...variantData(input.type, variant),
-          optionValues,
-          sort,
-        })),
+    insertProduct(
+      {
+        type: input.type,
+        digitalDelivery: input.digitalDelivery,
+        categoryId: input.categoryId,
+        status: input.status,
+        nameId: input.name.id,
+        nameEn: input.name.en,
+        slugId: input.slug.id,
+        slugEn: input.slug.en,
+        descriptionId: input.description.id,
+        descriptionEn: input.description.en,
+        seoTitleId: input.seo.title.id,
+        seoTitleEn: input.seo.title.en,
+        seoDescriptionId: input.seo.description.id,
+        seoDescriptionEn: input.seo.description.en,
+        options: input.options,
       },
-    }),
+      variants.map(({ variant, optionValues, sort }) => ({
+        ...variantData(input.type, variant),
+        optionValues,
+        sort,
+      })),
+    ),
   );
   void revalidateStore(productTags(product.id));
   return product;

@@ -10,7 +10,7 @@ const repository = vi.hoisted(() => ({
   findProductById: vi.fn(),
   lockVariant: vi.fn(),
   updateVariantPrices: vi.fn(),
-  updateVariantStock: vi.fn(),
+  updatePoolStock: vi.fn(),
 }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 
@@ -28,11 +28,17 @@ const ADMIN_ID = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
 const product = buildProduct();
 const variant = buildVariant();
 const ref = { productId: product.id, variantId: variant.id };
+const POOL_ID = variant.stockPoolId;
 
 beforeEach(() => {
   vi.resetAllMocks();
   repository.findProductById.mockResolvedValue(product);
-  repository.lockVariant.mockResolvedValue({ price: 85_000n, compareAtPrice: null, stock: 10 });
+  repository.lockVariant.mockResolvedValue({
+    price: 85_000n,
+    compareAtPrice: null,
+    stock: 10,
+    stockPoolId: POOL_ID,
+  });
 });
 
 describe('setVariantPrice', () => {
@@ -55,7 +61,12 @@ describe('setVariantPrice', () => {
   });
 
   it('writes nothing when the prices are the same', async () => {
-    repository.lockVariant.mockResolvedValue({ price: 85_000n, compareAtPrice: 95_000n, stock: 1 });
+    repository.lockVariant.mockResolvedValue({
+      price: 85_000n,
+      compareAtPrice: 95_000n,
+      stock: 1,
+      stockPoolId: POOL_ID,
+    });
 
     await setVariantPrice(ref, { price: 85_000, compareAtPrice: 95_000 }, ADMIN_ID);
 
@@ -64,7 +75,12 @@ describe('setVariantPrice', () => {
   });
 
   it('records an earlier compare-at price as a number', async () => {
-    repository.lockVariant.mockResolvedValue({ price: 85_000n, compareAtPrice: 95_000n, stock: 1 });
+    repository.lockVariant.mockResolvedValue({
+      price: 85_000n,
+      compareAtPrice: 95_000n,
+      stock: 1,
+      stockPoolId: POOL_ID,
+    });
 
     await setVariantPrice(ref, { price: 80_000, compareAtPrice: null }, ADMIN_ID);
 
@@ -101,7 +117,7 @@ describe('setVariantStock', () => {
   it('saves the stock and audits the change when it is still what the admin saw', async () => {
     await setVariantStock(ref, { stock: 25, expectedStock: 10 }, ADMIN_ID);
 
-    expect(repository.updateVariantStock).toHaveBeenCalledWith(tx, variant.id, 25);
+    expect(repository.updatePoolStock).toHaveBeenCalledWith(tx, POOL_ID, 25);
     expect(audit.recordAudit).toHaveBeenCalledWith(tx, {
       actorId: ADMIN_ID,
       entity: 'product_variant',
@@ -113,18 +129,23 @@ describe('setVariantStock', () => {
   });
 
   it('throws STOCK_CHANGED with the current stock when a checkout changed it', async () => {
-    repository.lockVariant.mockResolvedValue({ price: 85_000n, compareAtPrice: null, stock: 9 });
+    repository.lockVariant.mockResolvedValue({
+      price: 85_000n,
+      compareAtPrice: null,
+      stock: 9,
+      stockPoolId: POOL_ID,
+    });
 
     await expect(
       setVariantStock(ref, { stock: 25, expectedStock: 10 }, ADMIN_ID),
     ).rejects.toMatchObject({ code: 'STOCK_CHANGED', status: 409, details: { stock: 9 } });
-    expect(repository.updateVariantStock).not.toHaveBeenCalled();
+    expect(repository.updatePoolStock).not.toHaveBeenCalled();
   });
 
   it('writes nothing when the stock is the same', async () => {
     await setVariantStock(ref, { stock: 10, expectedStock: 10 }, ADMIN_ID);
 
-    expect(repository.updateVariantStock).not.toHaveBeenCalled();
+    expect(repository.updatePoolStock).not.toHaveBeenCalled();
     expect(audit.recordAudit).not.toHaveBeenCalled();
   });
 

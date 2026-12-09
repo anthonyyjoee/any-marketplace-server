@@ -13,7 +13,7 @@ const cartLine = {
       optionValues: true,
       price: true,
       compareAtPrice: true,
-      stock: true,
+      stockPool: { select: { id: true, stock: true } },
       weightG: true,
       isActive: true,
       product: {

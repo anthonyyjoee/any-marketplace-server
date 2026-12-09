@@ -17,14 +17,25 @@ afterAll(async () => {
 describe('catalog constraints', () => {
   it('rejects stock below zero', async () => {
     const product = await createPhysicalProduct();
-    const variantId = product.variants[0]?.id;
+    const poolId = product.variants[0]?.stockPoolId;
 
     await expect(
-      prisma.productVariant.update({
-        where: { id: variantId },
+      prisma.stockPool.update({
+        where: { id: poolId },
         data: { stock: { decrement: 11 } },
       }),
-    ).rejects.toThrow(/product_variants_stock_check/);
+    ).rejects.toThrow(/stock_pools_stock_check/);
+  });
+
+  it('keeps a stock pool while a variant draws from it, and drops both with the product', async () => {
+    const product = await createPhysicalProduct();
+    const poolId = product.variants[0]?.stockPoolId;
+
+    await expect(prisma.stockPool.delete({ where: { id: poolId } })).rejects.toThrow(
+      /product_variants_stock_pool_id_fkey/,
+    );
+    await prisma.product.delete({ where: { id: product.id } });
+    expect(await prisma.stockPool.count({ where: { id: poolId } })).toBe(0);
   });
 
   it('requires a delivery method on digital products only', async () => {

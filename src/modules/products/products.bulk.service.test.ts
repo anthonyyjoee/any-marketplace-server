@@ -12,6 +12,7 @@ const repository = vi.hoisted(() => ({
   findSkuOwners: vi.fn(),
   lockVariants: vi.fn(),
   updateVariantRow: vi.fn<(tx: unknown, id: string, data: object) => Promise<void>>(),
+  updatePoolStock: vi.fn(),
 }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 
@@ -32,8 +33,8 @@ const product = buildProduct({ variants: [small, large] });
 
 function locked(stock = 10) {
   return new Map([
-    [small.id, { price: 85_000n, compareAtPrice: null, stock }],
-    [large.id, { price: 150_000n, compareAtPrice: null, stock }],
+    [small.id, { price: 85_000n, compareAtPrice: null, stock, stockPoolId: small.stockPoolId }],
+    [large.id, { price: 150_000n, compareAtPrice: null, stock, stockPoolId: large.stockPoolId }],
   ]);
 }
 
@@ -70,8 +71,8 @@ describe('saveVariants', () => {
     expect(repository.updateVariantRow).toHaveBeenCalledWith(tx, small.id, {
       price: 90_000n,
       compareAtPrice: 100_000n,
-      stock: 12,
     });
+    expect(repository.updatePoolStock).toHaveBeenCalledWith(tx, small.stockPoolId, 12);
     expect(repository.updateVariantRow).toHaveBeenCalledWith(tx, large.id, {
       sku: 'KOPI-500G',
       isActive: false,

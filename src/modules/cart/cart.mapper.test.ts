@@ -8,14 +8,19 @@ type Product = Variant['product'];
 
 const NOW = new Date('2026-12-09T03:00:00.000Z');
 
-function variant(overrides: Partial<Variant> = {}, product: Partial<Product> = {}): Variant {
+/** A cart line's variant; `stock` is its own pool's. */
+function variant(
+  { stock = 10, ...overrides }: Partial<Variant> & { stock?: number } = {},
+  product: Partial<Product> = {},
+): Variant {
+  const id = overrides.id ?? '00000000-0000-4000-8000-000000000011';
   return {
-    id: '00000000-0000-4000-8000-000000000011',
+    id,
     sku: 'KOPI-250',
     optionValues: { size: '250g' },
     price: 85_000n,
     compareAtPrice: 100_000n,
-    stock: 10,
+    stockPool: { id, stock },
     weightG: 250,
     isActive: true,
     product: {

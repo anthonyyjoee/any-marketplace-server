@@ -10,8 +10,8 @@ function row(overrides: Partial<StoreListRow> = {}): StoreListRow {
     ...buildProduct(),
     images: [{ url: 'https://images.example.test/uploads/a', altId: '', altEn: 'Beans' }],
     variants: [
-      { price: 50_000n, compareAtPrice: 60_000n, stock: 0 },
-      { price: 90_000n, compareAtPrice: null, stock: 4 },
+      { price: 50_000n, compareAtPrice: 60_000n, stockPool: { stock: 0 } },
+      { price: 90_000n, compareAtPrice: null, stockPool: { stock: 4 } },
     ],
     _count: { licenseKeys: 0 },
     ...overrides,
@@ -43,7 +43,9 @@ describe('toPublicProductListItem', () => {
   });
 
   it('is sold out when no variant on sale has stock', () => {
-    const empty = row({ variants: [{ price: 50_000n, compareAtPrice: null, stock: 0 }] });
+    const empty = row({
+      variants: [{ price: 50_000n, compareAtPrice: null, stockPool: { stock: 0 } }],
+    });
 
     expect(toPublicProductListItem(empty, 'id')).toMatchObject({
       soldOut: true,
@@ -53,8 +55,8 @@ describe('toPublicProductListItem', () => {
 
   it('takes the compare-at price of the cheapest variant, whatever their order', () => {
     const variants = [
-      { price: 90_000n, compareAtPrice: null, stock: 4 },
-      { price: 50_000n, compareAtPrice: 60_000n, stock: 0 },
+      { price: 90_000n, compareAtPrice: null, stockPool: { stock: 4 } },
+      { price: 50_000n, compareAtPrice: 60_000n, stockPool: { stock: 0 } },
     ];
 
     expect(toPublicProductListItem(row({ variants }), 'id')).toMatchObject({
@@ -108,14 +110,14 @@ function page(overrides: Partial<StoreProductRow> = {}): StoreProductRow {
         optionValues: { size: '1kg', grind: 'whole' },
         price: 200_000n,
         compareAtPrice: null,
-        stock: 5,
+        stockPool: { stock: 5 },
       },
       {
         id: 'small',
         optionValues: { size: '250g', grind: 'whole' },
         price: 60_000n,
         compareAtPrice: 70_000n,
-        stock: 0,
+        stockPool: { stock: 0 },
       },
     ],
     _count: { licenseKeys: 0 },
@@ -189,7 +191,15 @@ describe('toPublicProduct', () => {
       type: 'digital',
       digitalDelivery: 'license_key',
       options: [],
-      variants: [{ id: 'key', optionValues: {}, price: 99_000n, compareAtPrice: null, stock: 0 }],
+      variants: [
+        {
+          id: 'key',
+          optionValues: {},
+          price: 99_000n,
+          compareAtPrice: null,
+          stockPool: { stock: 0 },
+        },
+      ],
     });
 
     expect(toPublicProduct(keys, 'en')).toMatchObject({
@@ -202,11 +212,11 @@ describe('toPublicProduct', () => {
 });
 
 describe('canBuy', () => {
-  const variant = { stock: 0 };
+  const variant = { stockPool: { stock: 0 } };
 
   it('needs stock for physical products', () => {
     expect(canBuy(row(), variant)).toBe(false);
-    expect(canBuy(row(), { stock: 1 })).toBe(true);
+    expect(canBuy(row(), { stockPool: { stock: 1 } })).toBe(true);
   });
 
   it('needs an unused key for license-key products and nothing for files', () => {

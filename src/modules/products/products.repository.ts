@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
@@ -6,17 +8,20 @@ import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
 import type { OptionValues, ProductOption } from './products.variants';
 
+/** A variant's stock lives in its pool, which other variants of the product may share. */
+export const variantStock = { stockPool: { select: { stock: true } } } as const;
+
 /** What a product is read with for the admin: images, variants, files and unused keys. */
 export const productDetail = {
   images: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
-  variants: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }] },
+  variants: { orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }], include: variantStock },
   digitalAssets: { orderBy: { createdAt: 'asc' } },
   // Unused license keys: one is taken for each unit sold.
   _count: { select: { licenseKeys: { where: { orderItemId: null } } } },
 } as const satisfies Prisma.ProductInclude;
 
 const productListRow = {
-  variants: { select: { price: true, stock: true, isActive: true } },
+  variants: { select: { price: true, isActive: true, stockPoolId: true, ...variantStock } },
   images: { select: { url: true }, orderBy: { sort: 'asc' }, take: 1 },
 } as const satisfies Prisma.ProductInclude;
 
@@ -94,8 +99,15 @@ export async function categoryExists(id: string): Promise<boolean> {
   return (await prisma.category.count({ where: { id } })) > 0;
 }
 
-export function insertProduct(data: Prisma.ProductUncheckedCreateInput): Promise<ProductDetail> {
-  return prisma.product.create({ data, include: productDetail });
+export type NewProduct = Omit<Prisma.ProductUncheckedCreateInput, 'variants' | 'stockPools'>;
+
+/** Creates a product with its variants and their stock pools, all or nothing. */
+export function insertProduct(data: NewProduct, variants: NewVariant[]): Promise<ProductDetail> {
+  return prisma.$transaction(async (tx) => {
+    const { id } = await tx.product.create({ data, select: { id: true } });
+    await createVariants(tx, id, variants);
+    return tx.product.findUniqueOrThrow({ where: { id }, include: productDetail });
+  });
 }
 
 export function updateProductById(
@@ -117,10 +129,44 @@ export async function findUsedSkus(skus: string[]): Promise<Set<string>> {
 
 export type NewVariant = Omit<
   Prisma.ProductVariantCreateManyInput,
-  'productId' | 'optionValues'
+  'productId' | 'optionValues' | 'stockPoolId'
 > & {
   optionValues: OptionValues;
+  /** Its pool's stock; the first of the variants sharing a pool sets it. */
+  stock: number;
+  /** Variants created together with the same key share one stock pool; without one, its own. */
+  pool?: string;
 };
+
+/**
+ * Creates the variants and the stock pools they name. `pools` maps keys to pools that already
+ * exist; keys not in it get a new pool, added to it.
+ */
+async function createVariants(
+  tx: Transaction,
+  productId: string,
+  variants: NewVariant[],
+  pools = new Map<string, string>(),
+): Promise<void> {
+  const newPools: { id: string; productId: string; stock: number }[] = [];
+  const rows = variants.map(({ pool, stock, ...variant }, index) => {
+    const key = pool ?? `variant-${index}`;
+    let stockPoolId = pools.get(key);
+    if (stockPoolId === undefined) {
+      stockPoolId = randomUUID();
+      pools.set(key, stockPoolId);
+      newPools.push({ id: stockPoolId, productId, stock });
+    }
+    return { ...variant, productId, stockPoolId };
+  });
+  if (newPools.length > 0) await tx.stockPool.createMany({ data: newPools });
+  if (rows.length > 0) await tx.productVariant.createMany({ data: rows });
+}
+
+/** Deletes the product's stock pools that no variant draws from any more. */
+async function deleteUnusedPools(tx: Transaction, productId: string): Promise<void> {
+  await tx.stockPool.deleteMany({ where: { productId, variants: { none: {} } } });
+}
 
 export type OptionsChange = {
   options: ProductOption[];
@@ -151,9 +197,8 @@ export function saveOptionsChange(
       for (const { id, optionValues, sort } of change.keep) {
         await tx.productVariant.update({ where: { id }, data: { optionValues, sort } });
       }
-      await tx.productVariant.createMany({
-        data: change.create.map((variant) => ({ ...variant, productId })),
-      });
+      await createVariants(tx, productId, change.create);
+      await deleteUnusedPools(tx, productId);
       return tx.product.update({
         where: { id: productId },
         data: { options: change.options },
@@ -178,14 +223,41 @@ export function updateVariantById(
 }
 
 export type VariantPrices = { price: bigint; compareAtPrice: bigint | null };
-export type LockedVariant = VariantPrices & { stock: number };
+export type LockedVariant = VariantPrices & { stock: number; stockPoolId: string };
 
-/** Reads a variant's prices and stock and locks its row until the transaction ends. */
+/**
+ * Reads the variants' prices and the stock of their pools, and locks those rows until the
+ * transaction ends. Variants are locked first, then pools, each in id order, so two transactions
+ * touching the same rows can't wait on each other forever.
+ */
+export async function lockVariants(
+  tx: Transaction,
+  ids: string[],
+): Promise<Map<string, LockedVariant>> {
+  const variants = await tx.$queryRaw<
+    { id: string; price: bigint; compare_at_price: bigint | null; stock_pool_id: string }[]
+  >`SELECT id, price, compare_at_price, stock_pool_id FROM product_variants
+    WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+  const poolIds = [...new Set(variants.map((row) => row.stock_pool_id))];
+  const pools = await tx.$queryRaw<{ id: string; stock: number }[]>`
+    SELECT id, stock FROM stock_pools WHERE id = ANY(${poolIds}::uuid[]) ORDER BY id FOR UPDATE`;
+  const stocks = new Map(pools.map((pool) => [pool.id, pool.stock]));
+  return new Map(
+    variants.map((row) => [
+      row.id,
+      {
+        price: row.price,
+        compareAtPrice: row.compare_at_price,
+        stock: stocks.get(row.stock_pool_id) ?? 0,
+        stockPoolId: row.stock_pool_id,
+      },
+    ]),
+  );
+}
+
+/** Reads one variant's prices and its pool's stock, locking both until the transaction ends. */
 export async function lockVariant(tx: Transaction, id: string): Promise<LockedVariant | undefined> {
-  const [row] = await tx.$queryRaw<
-    { price: bigint; compare_at_price: bigint | null; stock: number }[]
-  >`SELECT price, compare_at_price, stock FROM product_variants WHERE id = ${id}::uuid FOR UPDATE`;
-  return row && { price: row.price, compareAtPrice: row.compare_at_price, stock: row.stock };
+  return (await lockVariants(tx, [id])).get(id);
 }
 
 export async function updateVariantPrices(
@@ -196,32 +268,13 @@ export async function updateVariantPrices(
   await tx.productVariant.update({ where: { id }, data: prices });
 }
 
-export async function updateVariantStock(
+/** Sets a stock pool's stock: every variant drawing from it has that many. */
+export async function updatePoolStock(
   tx: Transaction,
-  id: string,
+  poolId: string,
   stock: number,
 ): Promise<void> {
-  await tx.productVariant.update({ where: { id }, data: { stock } });
-}
-
-/**
- * Reads the variants' prices and stock and locks their rows until the transaction ends. Rows are
- * locked in id order, so two saves of overlapping variants can't wait on each other forever.
- */
-export async function lockVariants(
-  tx: Transaction,
-  ids: string[],
-): Promise<Map<string, LockedVariant>> {
-  const rows = await tx.$queryRaw<
-    { id: string; price: bigint; compare_at_price: bigint | null; stock: number }[]
-  >`SELECT id, price, compare_at_price, stock FROM product_variants
-    WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
-  return new Map(
-    rows.map((row) => [
-      row.id,
-      { price: row.price, compareAtPrice: row.compare_at_price, stock: row.stock },
-    ]),
-  );
+  await tx.stockPool.update({ where: { id: poolId }, data: { stock } });
 }
 
 export async function updateVariantRow(

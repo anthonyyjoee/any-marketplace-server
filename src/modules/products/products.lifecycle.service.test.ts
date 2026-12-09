@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Prisma } from '@/generated/prisma/client';
 import { revalidateStore } from '@/lib/revalidate';
 import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
 import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
+import type { NewProduct, NewVariant } from './products.repository';
 
 const repository = vi.hoisted(() => ({
   findProductById: vi.fn(),
@@ -38,9 +38,14 @@ beforeEach(() => {
   repository.findUsedSkus.mockResolvedValue(new Set());
 });
 
-function inserted(): Prisma.ProductUncheckedCreateInput {
-  const [data] = repository.insertProduct.mock.calls[0] as [Prisma.ProductUncheckedCreateInput];
+function inserted(): NewProduct {
+  const [data] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
   return data;
+}
+
+function insertedVariants(): NewVariant[] {
+  const [, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
+  return variants;
 }
 
 describe('archiveProduct', () => {
@@ -72,9 +77,21 @@ describe('duplicateProduct', () => {
       options,
       images: { create: [{ url: original.images[0]?.url, altId: 'Biji kopi Gayo', sort: 0 }] },
     });
-    expect(data.variants?.create).toEqual([
-      expect.objectContaining({ sku: 'GAYO-250-COPY', optionValues: { size: '250g' }, stock: 0 }),
-      expect.objectContaining({ sku: 'GAYO-500-COPY', price: 85_000n, sort: 1, stock: 0 }),
+    // Each copied variant names its original's pool, so variants that shared one still do.
+    expect(insertedVariants()).toEqual([
+      expect.objectContaining({
+        sku: 'GAYO-250-COPY',
+        optionValues: { size: '250g' },
+        stock: 0,
+        pool: original.variants[0]?.stockPoolId,
+      }),
+      expect.objectContaining({
+        sku: 'GAYO-500-COPY',
+        price: 85_000n,
+        sort: 1,
+        stock: 0,
+        pool: 'second',
+      }),
     ]);
   });
 
@@ -90,7 +107,7 @@ describe('duplicateProduct', () => {
       slugId: 'kopi-gayo-salinan-2',
       slugEn: 'gayo-coffee-copy-2',
     });
-    const skus = (inserted().variants?.create as { sku: string }[]).map(({ sku }) => sku);
+    const skus = insertedVariants().map(({ sku }) => sku);
     expect(skus.sort()).toEqual(['GAYO-250-COPY-2', 'GAYO-500-COPY']);
   });
 

@@ -19,7 +19,7 @@ const inLocale = <T>(locale: Locale, id: T, en: T): T => (locale === 'id' ? id :
 export function maxQuantity(variant: LineVariant): number {
   const { product } = variant;
   if (product.status !== 'active' || !variant.isActive) return 0;
-  if (product.type === 'physical') return Math.min(variant.stock, MAX_LINE_QUANTITY);
+  if (product.type === 'physical') return Math.min(variant.stockPool.stock, MAX_LINE_QUANTITY);
   if (product.digitalDelivery === 'license_key') {
     return Math.min(product._count.licenseKeys, MAX_LINE_QUANTITY);
   }

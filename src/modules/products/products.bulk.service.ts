@@ -8,7 +8,12 @@ import { recordAudit } from '@/modules/audit/audit.service';
 
 import type { SaveVariantsInput, VariantChange } from './products.bulk.schemas';
 import { toAmountOrNull } from './products.inventory.service';
-import { findSkuOwners, lockVariants, updateVariantRow } from './products.repository';
+import {
+  findSkuOwners,
+  lockVariants,
+  updatePoolStock,
+  updateVariantRow,
+} from './products.repository';
 import type { LockedVariant, ProductDetail } from './products.repository';
 import { compareAtPriceProblem, invalid, skuTaken, withUniqueGuard } from './products.rules';
 import { getProduct } from './products.service';
@@ -96,12 +101,14 @@ async function applyChange(
   const priceChanged =
     prices !== undefined &&
     (prices.price !== before.price || prices.compareAtPrice !== before.compareAtPrice);
-  const stockChanged = change.stock !== undefined && change.stock !== before.stock;
+  const { stock } = change;
+  const stockChanged = stock !== undefined && stock !== before.stock;
   if (priceChanged) Object.assign(data, prices);
-  if (stockChanged) data.stock = change.stock;
-  if (Object.values(data).every((value) => value === undefined)) return false;
+  const rowChanged = Object.values(data).some((value) => value !== undefined);
+  if (!rowChanged && !stockChanged) return false;
 
-  await updateVariantRow(tx, id, data);
+  if (rowChanged) await updateVariantRow(tx, id, data);
+  if (stockChanged) await updatePoolStock(tx, before.stockPoolId, stock);
   const audit = { actorId: context.actorId, entity: 'product_variant', entityId: id } as const;
   if (priceChanged) {
     await recordAudit(tx, {

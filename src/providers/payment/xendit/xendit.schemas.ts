@@ -17,4 +17,11 @@ export const invoiceSchema = z.object({
 
 export type XenditInvoice = z.infer<typeof invoiceSchema>;
 
+/** The invoice callback: the invoice's fields, without its page and expiry. */
+export const invoiceCallbackSchema = invoiceSchema
+  .omit({ invoice_url: true, expiry_date: true })
+  .loose();
+
+export type XenditInvoiceCallback = z.infer<typeof invoiceCallbackSchema>;
+
 export const errorSchema = z.object({ error_code: z.string(), message: z.string() });

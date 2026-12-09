@@ -85,7 +85,7 @@ Storefront endpoints take `?locale=id|en` (default `id`) and return resolved str
 ## Idempotency
 
 - `POST /checkout` accepts an `Idempotency-Key` header (UUID). Retrying with the same key returns the same order and payment link.
-- Webhooks are de-duplicated by the provider's event id in `webhook_events`.
+- Webhooks (`POST /webhooks/xendit`) are verified first (`x-callback-token`), then de-duplicated by the provider's event id in `webhook_events`: a repeat answers 200 with `duplicate: true` and changes nothing.
 
 ## Revalidation
 

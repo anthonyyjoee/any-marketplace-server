@@ -34,6 +34,23 @@ export type PaymentState = {
   paidAt: Date | null;
 };
 
+/** A callback as it reached the API: its headers (names in lower case) and parsed JSON body. */
+export type CallbackRequest = {
+  headers: Record<string, string | string[] | undefined>;
+  body: unknown;
+};
+
+/** A callback checked to come from the provider, with what it says about a payment. */
+export type PaymentCallback = {
+  /** The same for every delivery of one event, so an event delivered twice is handled once. */
+  eventId: string;
+  /** The provider's kind of event, e.g. `invoice.paid`. */
+  type: string;
+  payment: PaymentState;
+  /** The body as received, to keep on the payment record. */
+  raw: Record<string, unknown>;
+};
+
 /**
  * Takes payments through an outside service (CHK-6). The order code talks to Xendit only through
  * this, so another provider such as Midtrans needs only a new implementation.
@@ -42,6 +59,11 @@ export type PaymentProvider = {
   name: 'xendit' | 'fake';
   createPayment(request: CreatePaymentRequest): Promise<CreatedPayment>;
   getPayment(providerRef: string): Promise<PaymentState>;
+  /**
+   * Checks a callback really comes from the provider and reads it (CHK-4); throws
+   * PaymentCallbackError when it doesn't. Absent when the provider sends no callbacks.
+   */
+  parseCallback?(request: CallbackRequest): PaymentCallback;
 };
 
 /** The provider failed or answered with something unexpected. */
@@ -52,5 +74,16 @@ export class PaymentProviderError extends Error {
   ) {
     super(message);
     this.name = 'PaymentProviderError';
+  }
+}
+
+/** A callback that isn't from the provider (`unauthenticated`) or that it wouldn't send. */
+export class PaymentCallbackError extends Error {
+  constructor(
+    readonly reason: 'unauthenticated' | 'invalid',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PaymentCallbackError';
   }
 }

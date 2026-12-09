@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CreatePaymentRequest } from '../payment.provider';
-import { PaymentProviderError } from '../payment.provider';
+import { PaymentCallbackError, PaymentProviderError } from '../payment.provider';
 import { createXenditPayment } from './xendit.payment';
 
 /** An invoice as Xendit's test mode returned it (2026-12-10), without the payment-channel lists. */
@@ -146,5 +146,86 @@ describe('Xendit getPayment', () => {
     const fetchFn = answer(200, { ...RECORDED_INVOICE, status: 'UNKNOWN' });
 
     await expect(xenditWith(fetchFn).getPayment('x')).rejects.toThrow('unexpected response');
+  });
+});
+
+/** Xendit's sample invoice callback (the dashboard's "Test and save"), for our order. */
+const PAID_CALLBACK = {
+  id: '593f4ed1c3d3bb7f39733d83',
+  external_id: 'INV-20261210-0001',
+  user_id: '5848fdf860053555135587e7',
+  payment_method: 'RETAIL_OUTLET',
+  status: 'PAID',
+  merchant_name: 'Xendit',
+  amount: 125000,
+  paid_amount: 125000,
+  paid_at: '2026-12-10T02:32:50.912Z',
+  payer_email: 'buyer@example.com',
+  description: 'Order INV-20261210-0001',
+  created: '2026-12-10T02:20:49.827Z',
+  updated: '2026-12-10T02:32:50.912Z',
+  currency: 'IDR',
+  payment_channel: 'ALFAMART',
+  payment_destination: 'TEST815',
+};
+
+describe('Xendit parseCallback', () => {
+  const xendit = createXenditPayment({ secretKey: 'xnd_development_test', callbackToken: 'tok' });
+
+  it('reads a paid invoice callback with the right token', () => {
+    const callback = xendit.parseCallback?.({
+      headers: { 'x-callback-token': 'tok' },
+      body: PAID_CALLBACK,
+    });
+
+    expect(callback).toEqual({
+      eventId: 'invoice:593f4ed1c3d3bb7f39733d83:PAID',
+      type: 'invoice.paid',
+      payment: {
+        providerRef: '593f4ed1c3d3bb7f39733d83',
+        orderNumber: 'INV-20261210-0001',
+        status: 'paid',
+        amount: 125_000n,
+        method: 'RETAIL_OUTLET ALFAMART',
+        paidAt: new Date('2026-12-10T02:32:50.912Z'),
+      },
+      raw: PAID_CALLBACK,
+    });
+  });
+
+  it('names an expiry as another event of the same invoice', () => {
+    const callback = xendit.parseCallback?.({
+      headers: { 'x-callback-token': 'tok' },
+      body: { ...PAID_CALLBACK, status: 'EXPIRED' },
+    });
+
+    expect(callback).toMatchObject({
+      eventId: 'invoice:593f4ed1c3d3bb7f39733d83:EXPIRED',
+      payment: { status: 'expired' },
+    });
+  });
+
+  it.each([
+    ['a wrong token', { 'x-callback-token': 'nope' }],
+    ['no token', {}],
+    ['a repeated header', { 'x-callback-token': ['tok', 'tok'] }],
+  ])('refuses a callback with %s', (_case, headers) => {
+    expect(() => xendit.parseCallback?.({ headers, body: PAID_CALLBACK })).toThrow(
+      new PaymentCallbackError('unauthenticated', 'Xendit callback token missing or wrong'),
+    );
+  });
+
+  it('refuses every callback when no token is configured', () => {
+    const unconfigured = createXenditPayment({ secretKey: 'xnd_development_test' });
+
+    expect(() =>
+      unconfigured.parseCallback?.({ headers: { 'x-callback-token': '' }, body: PAID_CALLBACK }),
+    ).toThrow(PaymentCallbackError);
+  });
+
+  it('refuses a body that is not an invoice callback', () => {
+    expect(() =>
+      xendit.parseCallback?.({ headers: { 'x-callback-token': 'tok' }, body: { id: 'x' } }),
+    ).toThrow(new PaymentCallbackError('invalid', 'Not a Xendit invoice callback'));
   });
 });

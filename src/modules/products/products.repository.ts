@@ -203,3 +203,41 @@ export async function updateVariantStock(
 ): Promise<void> {
   await tx.productVariant.update({ where: { id }, data: { stock } });
 }
+
+/**
+ * Reads the variants' prices and stock and locks their rows until the transaction ends. Rows are
+ * locked in id order, so two saves of overlapping variants can't wait on each other forever.
+ */
+export async function lockVariants(
+  tx: Transaction,
+  ids: string[],
+): Promise<Map<string, LockedVariant>> {
+  const rows = await tx.$queryRaw<
+    { id: string; price: bigint; compare_at_price: bigint | null; stock: number }[]
+  >`SELECT id, price, compare_at_price, stock FROM product_variants
+    WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      { price: row.price, compareAtPrice: row.compare_at_price, stock: row.stock },
+    ]),
+  );
+}
+
+export async function updateVariantRow(
+  tx: Transaction,
+  id: string,
+  data: Prisma.ProductVariantUncheckedUpdateInput,
+): Promise<void> {
+  await tx.productVariant.update({ where: { id }, data });
+}
+
+/** Which variant has each of these SKUs, ignoring case; keys are upper-cased. */
+export async function findSkuOwners(skus: string[]): Promise<Map<string, string>> {
+  if (skus.length === 0) return new Map();
+  const rows = await prisma.productVariant.findMany({
+    where: { OR: skus.map((sku) => ({ sku: { equals: sku, mode: 'insensitive' as const } })) },
+    select: { id: true, sku: true },
+  });
+  return new Map(rows.map(({ id, sku }) => [sku.toUpperCase(), id]));
+}

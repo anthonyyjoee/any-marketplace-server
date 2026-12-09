@@ -2317,6 +2317,200 @@
         }
       }
     },
+    "/api/v1/admin/products/{id}/variants": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save many variants at once",
+        "description": "Changes the SKU, weight, size, switch, price and stock of several variants in one transaction: all of it is saved, or none. Price and stock changes are audited like their own endpoints. Refused with `STOCK_CHANGED` (409, `details.variants` = `[{ id, stock }]` for each variant whose stock is no longer `expectedStock`). Digital products have no stock, weight or size; their weight and size are ignored.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "variants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "A variant of this product"
+                        },
+                        "sku": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+                        },
+                        "weightG": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 100000
+                        },
+                        "lengthCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300
+                        },
+                        "widthCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300
+                        },
+                        "heightCm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "maximum": 300
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "price": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "description": "With `compareAtPrice`"
+                        },
+                        "compareAtPrice": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "description": "With `price`; above it, or null"
+                        },
+                        "stock": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000,
+                          "description": "Physical products only; with `expectedStock`"
+                        },
+                        "expectedStock": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000,
+                          "description": "The stock the admin saw; if a checkout changed it since, nothing is saved"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "description": "Only the fields that change; variants left out stay as they are"
+                  }
+                },
+                "required": [
+                  "variants"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminProduct"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/products/{id}/files": {
       "post": {
         "tags": [

@@ -253,7 +253,13 @@
             ]
           },
           "stock": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Its stock pool's"
+          },
+          "stockPoolId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Variants with the same pool share one stock: options that don’t split it"
           },
           "weightG": {
             "type": [
@@ -293,6 +299,7 @@
           "price",
           "compareAtPrice",
           "stock",
+          "stockPoolId",
           "weightG",
           "lengthCm",
           "widthCm",
@@ -396,12 +403,17 @@
                 "label"
               ]
             }
+          },
+          "splitsStock": {
+            "type": "boolean",
+            "description": "Whether each value has its own stock, or all of them share one"
           }
         },
         "required": [
           "key",
           "name",
-          "values"
+          "values",
+          "splitsStock"
         ],
         "description": "An option such as size; each variant has one value key per option key"
       },
@@ -2199,6 +2211,11 @@
                           },
                           "minItems": 1,
                           "maxItems": 20
+                        },
+                        "splitsStock": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether each value has its own stock (a size), or every value draws from the same stock (a grind, gift wrap). Only physical products count stock."
                         }
                       },
                       "required": [
@@ -3737,6 +3754,11 @@
                           },
                           "minItems": 1,
                           "maxItems": 20
+                        },
+                        "splitsStock": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "Whether each value has its own stock (a size), or every value draws from the same stock (a grind, gift wrap). Only physical products count stock."
                         }
                       },
                       "required": [

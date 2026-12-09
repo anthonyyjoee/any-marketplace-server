@@ -171,7 +171,10 @@ export const adminVariantResponse = registry.register(
     optionValues: z.record(z.string(), z.string()).describe('Option key → value key'),
     price: z.number().int(),
     compareAtPrice: z.number().int().nullable(),
-    stock: z.number().int(),
+    stock: z.number().int().describe("Its stock pool's"),
+    stockPoolId: z
+      .uuid()
+      .describe('Variants with the same pool share one stock: options that don’t split it'),
     weightG: z.number().int().nullable(),
     lengthCm: z.number().int().nullable(),
     widthCm: z.number().int().nullable(),
@@ -216,6 +219,9 @@ export const productOptionResponse = registry.register(
       key: z.string(),
       name: localizedResponse,
       values: z.array(z.object({ key: z.string(), label: localizedResponse })),
+      splitsStock: z
+        .boolean()
+        .describe('Whether each value has its own stock, or all of them share one'),
     })
     .describe('An option such as size; each variant has one value key per option key'),
 );

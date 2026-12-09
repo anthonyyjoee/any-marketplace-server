@@ -11,6 +11,7 @@ import type {
   AdminVariantResponse,
   LicenseKeyPoolResponse,
 } from './products.schemas';
+import { splitsStock } from './products.variants';
 import type { ProductOption } from './products.variants';
 
 type DetailVariant = ProductDetail['variants'][number];
@@ -23,6 +24,7 @@ export function toAdminVariant(variant: DetailVariant): AdminVariantResponse {
     price: toApiAmount(variant.price),
     compareAtPrice: variant.compareAtPrice === null ? null : toApiAmount(variant.compareAtPrice),
     stock: variant.stockPool.stock,
+    stockPoolId: variant.stockPoolId,
     weightG: variant.weightG,
     lengthCm: variant.lengthCm,
     widthCm: variant.widthCm,
@@ -72,7 +74,10 @@ export function toAdminProduct(product: ProductDetail): AdminProductResponse {
       description: { id: product.seoDescriptionId, en: product.seoDescriptionEn },
     },
     images: product.images.map(toAdminImage),
-    options: product.options as ProductOption[],
+    options: (product.options as ProductOption[]).map((option) => ({
+      ...option,
+      splitsStock: splitsStock(option),
+    })),
     variants: product.variants.map(toAdminVariant),
     digitalFiles: product.digitalAssets.map(toAdminDigitalFile),
     licenseKeys:

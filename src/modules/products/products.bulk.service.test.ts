@@ -143,6 +143,69 @@ describe('saveVariants', () => {
     expect(repository.updateVariantRow).not.toHaveBeenCalled();
   });
 
+  describe('with variants that share a stock pool', () => {
+    const whole = buildVariant({ id: 'bbbbbbbb-0000-4000-8000-000000000001', stockPoolId: 'pool' });
+    const ground = buildVariant({
+      id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      stockPoolId: 'pool',
+    });
+    const shared = buildProduct({ variants: [whole, ground] });
+    const lockedShared = (stock: number) =>
+      new Map(
+        [whole, ground].map(({ id }) => [
+          id,
+          { price: 85_000n, compareAtPrice: null, stock, stockPoolId: 'pool' },
+        ]),
+      );
+
+    beforeEach(() => {
+      repository.findProductById.mockResolvedValue(shared);
+      repository.lockVariants.mockResolvedValue(lockedShared(10));
+    });
+
+    it('sets the pool’s stock once and audits it once', async () => {
+      await saveVariants(
+        shared.id,
+        {
+          variants: [
+            { id: whole.id, stock: 15, expectedStock: 10 },
+            { id: ground.id, stock: 15, expectedStock: 10 },
+          ],
+        },
+        ADMIN_ID,
+      );
+
+      expect(repository.updatePoolStock).toHaveBeenCalledOnce();
+      expect(repository.updatePoolStock).toHaveBeenCalledWith(tx, 'pool', 15);
+      expect(audit.recordAudit).toHaveBeenCalledOnce();
+      expect(audit.recordAudit).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({ entityId: whole.id, after: { stock: 15 } }),
+      );
+    });
+
+    it('refuses two different stocks for one pool', async () => {
+      const error = await refusal(
+        saveVariants(
+          shared.id,
+          {
+            variants: [
+              { id: whole.id, stock: 15, expectedStock: 10 },
+              { id: ground.id, stock: 12, expectedStock: 10 },
+            ],
+          },
+          ADMIN_ID,
+        ),
+      );
+
+      expect(error).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        details: [{ path: 'body.variants.1.stock' }],
+      });
+      expect(repository.updatePoolStock).not.toHaveBeenCalled();
+    });
+  });
+
   it('refuses a variant of another product, a low compare-at price and stock on digital', async () => {
     const other = await refusal(
       saveVariants(product.id, { variants: [{ id: buildVariant().id, isActive: true }] }, ADMIN_ID),

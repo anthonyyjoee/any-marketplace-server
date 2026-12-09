@@ -4,7 +4,10 @@ import {
   closestVariant,
   combinations,
   numberedSku,
+  planPools,
   planVariants,
+  splitsStock,
+  stockKey,
   variantSku,
 } from './products.variants';
 import type { OptionValues, ProductOption } from './products.variants';
@@ -125,5 +128,83 @@ describe('numberedSku', () => {
   it('shortens the base so the number fits', () => {
     expect(numberedSku('GAYO-500G', 12, 9)).toBe('GAYO-5-12');
     expect(numberedSku('GAYO-500G', 3, 7)).toBe('GAYO-3');
+  });
+});
+
+describe('stockKey', () => {
+  const size = option('size', ['250g', '1kg']);
+  const grind = { ...option('grind', ['whole', 'ground']), splitsStock: false };
+
+  it('keys a combination by its values of the options that split stock', () => {
+    expect(stockKey([size, grind], { size: '1kg', grind: 'whole' })).toBe('["1kg"]');
+    expect(stockKey([size, grind], { size: '1kg', grind: 'ground' })).toBe('["1kg"]');
+    expect(stockKey([size, grind], { size: '250g', grind: 'whole' })).toBe('["250g"]');
+  });
+
+  it('gives every combination one key when no option splits stock', () => {
+    expect(stockKey([grind], { grind: 'whole' })).toBe('[]');
+    expect(stockKey([], {})).toBe('[]');
+  });
+
+  it('treats options saved before the choice as splitting stock', () => {
+    expect(splitsStock(size)).toBe(true);
+    expect(splitsStock(grind)).toBe(false);
+  });
+});
+
+describe('planPools', () => {
+  it('keeps each key on its pool when nothing is shared', () => {
+    const plan = planPools([
+      { key: 'a', stockPoolId: 'p1' },
+      { key: 'b', stockPoolId: 'p2' },
+      { key: 'c', stockPoolId: null },
+    ]);
+
+    expect(plan).toEqual(
+      new Map([
+        ['a', { keep: 'p1', merge: [] }],
+        ['b', { keep: 'p2', merge: [] }],
+        ['c', { keep: null, merge: [] }],
+      ]),
+    );
+  });
+
+  it('folds the pools of one key into its first', () => {
+    const plan = planPools([
+      { key: 'a', stockPoolId: 'p1' },
+      { key: 'a', stockPoolId: 'p2' },
+      { key: 'a', stockPoolId: 'p2' },
+    ]);
+
+    expect(plan).toEqual(new Map([['a', { keep: 'p1', merge: ['p2'] }]]));
+  });
+
+  it('leaves a pool with the first key that had it, and gives later keys new ones', () => {
+    const plan = planPools([
+      { key: 'a', stockPoolId: 'p1' },
+      { key: 'b', stockPoolId: 'p1' },
+    ]);
+
+    expect(plan).toEqual(
+      new Map([
+        ['a', { keep: 'p1', merge: [] }],
+        ['b', { keep: null, merge: [] }],
+      ]),
+    );
+  });
+
+  it('folds a pool into one key only, even when another key had it too', () => {
+    const plan = planPools([
+      { key: 'a', stockPoolId: 'p1' },
+      { key: 'a', stockPoolId: 'p2' },
+      { key: 'b', stockPoolId: 'p2' },
+    ]);
+
+    expect(plan).toEqual(
+      new Map([
+        ['a', { keep: 'p1', merge: ['p2'] }],
+        ['b', { keep: null, merge: [] }],
+      ]),
+    );
   });
 });

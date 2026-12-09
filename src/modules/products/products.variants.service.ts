@@ -15,7 +15,9 @@ import {
   closestVariant,
   combinations,
   numberedSku,
+  planPools,
   planVariants,
+  stockKey,
   variantSku,
 } from './products.variants';
 import type { OptionValues } from './products.variants';
@@ -49,10 +51,10 @@ export async function withFreeSkus(variants: NewVariant[]): Promise<NewVariant[]
   return done;
 }
 
-/** A new variant copies price, weight and size from `source`, with no stock yet. */
+/** A new variant copies price, weight and size from `source`; its pool comes with the change. */
 function newVariant(
   source: Variant,
-  combo: { sku: string; optionValues: OptionValues; sort: number },
+  combo: { sku: string; optionValues: OptionValues; sort: number; pool: string },
 ): NewVariant {
   return {
     ...combo,
@@ -69,7 +71,8 @@ function newVariant(
 /**
  * Replaces a product's options and reconciles its variants with every combination: variants that
  * still fit keep their SKU, price and stock; new combinations copy the closest variant; variants
- * whose combination is gone are deleted, or switched off when an order refers to them.
+ * whose combination is gone are deleted, or switched off when an order refers to them. Stock
+ * pools follow the options that split stock (see `planPools`).
  */
 export async function setProductOptions(
   id: string,
@@ -84,12 +87,28 @@ export async function setProductOptions(
   if (!first) throw new AppError('INTERNAL_ERROR', 500, 'Product has no variants');
 
   const plan = planVariants(existing, combinations(input.options));
+  const keyOf = (optionValues: OptionValues) => stockKey(input.options, optionValues);
+  const pools = planPools(
+    [
+      ...plan.keep.map(({ variant, optionValues, sort }) => ({
+        sort,
+        key: keyOf(optionValues),
+        stockPoolId: variant.stockPoolId,
+      })),
+      ...plan.create.map(({ optionValues, sort }) => ({
+        sort,
+        key: keyOf(optionValues),
+        stockPoolId: null,
+      })),
+    ].sort((a, b) => a.sort - b.sort),
+  );
   const create = await withFreeSkus(
     plan.create.map(({ optionValues, sort }) =>
       newVariant(closestVariant(optionValues, plan.keep) ?? first, {
         sku: variantSku(product.slugEn, optionValues, SKU_MAX_LENGTH),
         optionValues,
         sort,
+        pool: keyOf(optionValues),
       }),
     ),
   );
@@ -97,13 +116,14 @@ export async function setProductOptions(
     id: variant.id,
     optionValues,
     sort,
+    pool: keyOf(optionValues),
   }));
   const remove = plan.remove.map((variant) => variant.id);
 
   // Another variant took a generated SKU after the check; sending the options again renumbers it.
   const errors = { product_variants_sku_key: () => skuTaken('body.options') };
   const saved = await withUniqueGuard(errors, () =>
-    saveOptionsChange(id, { options: input.options, keep, create, remove }),
+    saveOptionsChange(id, { options: input.options, keep, create, remove, pools }),
   );
   void revalidateStore(productTags(id));
   return saved;

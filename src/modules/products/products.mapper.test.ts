@@ -31,6 +31,27 @@ describe('toAdminProduct', () => {
   });
 });
 
+describe('toAdminProduct options and stock pools', () => {
+  it('says whether each option splits stock, and which pool each variant draws from', () => {
+    const label = { id: 'x', en: 'x' };
+    const product = buildProduct({
+      options: [
+        { key: 'size', name: label, values: [] },
+        { key: 'grind', name: label, values: [], splitsStock: false },
+      ],
+      variants: [buildVariant({ stockPoolId: 'pool', stock: 7 })],
+    });
+
+    const response = toAdminProduct(product);
+
+    expect(response.options.map(({ key, splitsStock }) => [key, splitsStock])).toEqual([
+      ['size', true],
+      ['grind', false],
+    ]);
+    expect(response.variants[0]).toMatchObject({ stock: 7, stockPoolId: 'pool' });
+  });
+});
+
 describe('toAdminProduct for digital products', () => {
   it('lists the files of a file product, with no key pool', () => {
     const product = buildProduct({

@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '@/app';
+import { prisma } from '@/lib/db';
 import { createSignedInAdmin, createSignedInUser, deleteUser } from '@test/factories/auth';
 import type { SignedInUser } from '@test/factories/auth';
 import { createPhysicalProduct, deleteTestCatalog } from '@test/factories/catalog';
@@ -44,6 +45,65 @@ async function putOptions(id: string, options: unknown[]): Promise<request.Respo
   return asAdmin(request(app).put(`${PATH}/${id}/options`)).send({ options });
 }
 
+describe('options that don’t split stock', () => {
+  function stocks(body: AdminProductResponse) {
+    return body.variants.map(({ optionValues, stock, stockPoolId }) => ({
+      size: optionValues.size,
+      stock,
+      stockPoolId,
+    }));
+  }
+
+  it('folds the stock of their values into one pool, and splits it back', async () => {
+    const product = await createPhysicalProduct({}, { stock: 4 });
+    const added = (await putOptions(product.id, [sizes('250g', '500g')]))
+      .body as Body<AdminProductResponse>;
+    const large = added.data.variants[1];
+    await asAdmin(request(app).put(`${PATH}/${product.id}/variants`)).send({
+      variants: [{ id: large?.id, stock: 6, expectedStock: 0 }],
+    });
+
+    const shared = await putOptions(product.id, [{ ...sizes('250g', '500g'), splitsStock: false }]);
+    const sharedBody = (shared.body as Body<AdminProductResponse>).data;
+    const [first, second] = stocks(sharedBody);
+
+    expect(shared.status).toBe(200);
+    expect(sharedBody.options[0]?.splitsStock).toBe(false);
+    expect(first).toMatchObject({ stock: 10 });
+    expect(second).toEqual({ ...first, size: '500g' });
+    expect(await prisma.stockPool.count({ where: { productId: product.id } })).toBe(1);
+
+    const split = await putOptions(product.id, [sizes('250g', '500g')]);
+    const [small, big] = stocks((split.body as Body<AdminProductResponse>).data);
+
+    expect(small).toEqual({ size: '250g', stock: 10, stockPoolId: first?.stockPoolId });
+    expect(big).toMatchObject({ size: '500g', stock: 0 });
+    expect(big?.stockPoolId).not.toBe(small?.stockPoolId);
+    expect(await prisma.stockPool.count({ where: { productId: product.id } })).toBe(2);
+  });
+
+  it('creates a product whose values share one stock', async () => {
+    const res = await asAdmin(request(app).post(PATH)).send({
+      type: 'physical',
+      name: label('Kopi'),
+      slug: { id: `test-kopi-shared-${Date.now()}`, en: `test-coffee-shared-${Date.now()}` },
+      options: [{ ...sizes('250g', '500g'), splitsStock: false }],
+      variants: ['250g', '500g'].map((size) => ({
+        sku: `TEST-SHARED-${size}-${Date.now()}`,
+        price: 50_000,
+        stock: 8,
+        weightG: 250,
+        optionValues: { size },
+      })),
+    });
+    const body = (res.body as Body<AdminProductResponse>).data;
+
+    expect(res.status).toBe(201);
+    expect(new Set(body.variants.map(({ stockPoolId }) => stockPoolId)).size).toBe(1);
+    expect(body.variants.map(({ stock }) => stock)).toEqual([8, 8]);
+  });
+});
+
 describe('PUT /admin/products/:id/options', () => {
   it('keeps the existing variant and adds one per new combination', async () => {
     const product = await createPhysicalProduct();
@@ -53,7 +113,7 @@ describe('PUT /admin/products/:id/options', () => {
     const body = (res.body as Body<AdminProductResponse>).data;
 
     expect(res.status).toBe(200);
-    expect(body.options).toEqual([sizes('250g', '500g')]);
+    expect(body.options).toEqual([{ ...sizes('250g', '500g'), splitsStock: true }]);
     expect(body.variants).toEqual([
       expect.objectContaining({
         id: existing?.id,

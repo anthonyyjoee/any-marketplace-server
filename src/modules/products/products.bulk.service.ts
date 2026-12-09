@@ -42,6 +42,21 @@ async function assertSkusFree(product: ProductDetail, changes: VariantChange[]):
   }
 }
 
+/** VALIDATION_ERROR when variants that share a stock pool are given different stock. */
+function assertSharedStockAgrees(product: ProductDetail, changes: VariantChange[]): void {
+  const poolOf = new Map(product.variants.map(({ id, stockPoolId }) => [id, stockPoolId]));
+  const stocks = new Map<string, number>();
+  changes.forEach(({ id, stock }, index) => {
+    const pool = poolOf.get(id);
+    if (stock === undefined || pool === undefined) return;
+    const other = stocks.get(pool);
+    if (other !== undefined && other !== stock) {
+      throw invalid(at(index, 'stock'), 'Variants that share stock need the same stock');
+    }
+    stocks.set(pool, stock);
+  });
+}
+
 /** Everything that can be refused before the transaction starts. */
 async function assertValid(product: ProductDetail, changes: VariantChange[]): Promise<void> {
   const ids = new Set(product.variants.map(({ id }) => id));
@@ -56,6 +71,7 @@ async function assertValid(product: ProductDetail, changes: VariantChange[]): Pr
       if (problem) throw invalid(problem.path, problem.message);
     }
   });
+  assertSharedStockAgrees(product, changes);
   await assertSkusFree(product, changes);
 }
 
@@ -74,12 +90,19 @@ function assertStockUnchanged(changes: VariantChange[], locked: Map<string, Lock
   }
 }
 
+type SaveContext = {
+  physical: boolean;
+  actorId: string;
+  /** Pools whose stock this save already set: variants sharing one set it once. */
+  stockSet: Set<string>;
+};
+
 /** Saves one variant's change with its audit records; false when nothing differs. */
 async function applyChange(
   tx: Transaction,
   change: VariantChange,
   before: LockedVariant,
-  context: { physical: boolean; actorId: string },
+  context: SaveContext,
 ): Promise<boolean> {
   const { id, sku, isActive, weightG, lengthCm, widthCm, heightCm } = change;
   const data: Prisma.ProductVariantUncheckedUpdateInput = {
@@ -102,13 +125,17 @@ async function applyChange(
     prices !== undefined &&
     (prices.price !== before.price || prices.compareAtPrice !== before.compareAtPrice);
   const { stock } = change;
-  const stockChanged = stock !== undefined && stock !== before.stock;
+  const stockChanged =
+    stock !== undefined && stock !== before.stock && !context.stockSet.has(before.stockPoolId);
   if (priceChanged) Object.assign(data, prices);
   const rowChanged = Object.values(data).some((value) => value !== undefined);
   if (!rowChanged && !stockChanged) return false;
 
   if (rowChanged) await updateVariantRow(tx, id, data);
-  if (stockChanged) await updatePoolStock(tx, before.stockPoolId, stock);
+  if (stockChanged) {
+    await updatePoolStock(tx, before.stockPoolId, stock);
+    context.stockSet.add(before.stockPoolId);
+  }
   const audit = { actorId: context.actorId, entity: 'product_variant', entityId: id } as const;
   if (priceChanged) {
     await recordAudit(tx, {
@@ -151,7 +178,11 @@ export async function saveVariants(
     const holder = sku === undefined ? undefined : current.get(sku.toUpperCase());
     return holder !== undefined && holder !== id;
   });
-  const context = { physical: product.type === 'physical', actorId };
+  const context: SaveContext = {
+    physical: product.type === 'physical',
+    actorId,
+    stockSet: new Set(),
+  };
   const errors = { product_variants_sku_key: () => skuTaken('body.variants') };
 
   const changed = await withUniqueGuard(errors, () =>

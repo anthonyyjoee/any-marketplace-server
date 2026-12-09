@@ -6,7 +6,7 @@ import type { Transaction } from '@/lib/db';
 
 import type { AdminProductSort } from './products.constants';
 import type { ListProductsQuery } from './products.schemas';
-import type { OptionValues, ProductOption } from './products.variants';
+import type { OptionValues, PoolChoice, ProductOption } from './products.variants';
 
 /** A variant's stock lives in its pool, which other variants of the product may share. */
 export const variantStock = { stockPool: { select: { stock: true } } } as const;
@@ -170,11 +170,48 @@ async function deleteUnusedPools(tx: Transaction, productId: string): Promise<vo
 
 export type OptionsChange = {
   options: ProductOption[];
-  keep: { id: string; optionValues: OptionValues; sort: number }[];
+  /** Variants that stay, with their new combination, place and stock pool key. */
+  keep: { id: string; optionValues: OptionValues; sort: number; pool: string }[];
   create: NewVariant[];
   /** Variants whose combination is gone. */
   remove: string[];
+  /** The pool each stock pool key draws from (see `planPools`). */
+  pools: Map<string, PoolChoice>;
 };
+
+/**
+ * Sets up the pools of an options change and says which pool each key uses: kept pools get the
+ * stock of those folded into them (read under lock, so a sale meanwhile isn't lost), which are
+ * left empty; keys without one get a new, empty pool.
+ */
+async function applyPools(
+  tx: Transaction,
+  productId: string,
+  plan: Map<string, PoolChoice>,
+): Promise<Map<string, string>> {
+  const merging = [...plan.values()].filter(({ keep, merge }) => keep !== null && merge.length > 0);
+  const stocks = await lockPools(
+    tx,
+    merging.flatMap(({ keep, merge }) => [...(keep === null ? [] : [keep]), ...merge]),
+  );
+  const poolIds = new Map<string, string>();
+  const newPools: { id: string; productId: string; stock: number }[] = [];
+  for (const [key, { keep, merge }] of plan) {
+    if (keep === null) {
+      const id = randomUUID();
+      newPools.push({ id, productId, stock: 0 });
+      poolIds.set(key, id);
+      continue;
+    }
+    poolIds.set(key, keep);
+    if (merge.length === 0) continue;
+    const stock = [keep, ...merge].reduce((sum, id) => sum + (stocks.get(id) ?? 0), 0);
+    await tx.stockPool.update({ where: { id: keep }, data: { stock } });
+    await tx.stockPool.updateMany({ where: { id: { in: merge } }, data: { stock: 0 } });
+  }
+  if (newPools.length > 0) await tx.stockPool.createMany({ data: newPools });
+  return poolIds;
+}
 
 /**
  * Saves new options and their variants in one transaction. A removed variant is deleted unless an
@@ -187,17 +224,24 @@ export function saveOptionsChange(
 ): Promise<ProductDetail> {
   return prisma.$transaction(
     async (tx) => {
+      // Variants before pools, as everywhere else, so this can't deadlock with a save or a sale.
+      await tx.$queryRaw`SELECT id FROM product_variants WHERE product_id = ${productId}::uuid
+        ORDER BY id FOR UPDATE`;
       const unused = { orderItems: { none: {} }, stockReservations: { none: {} } };
       await tx.productVariant.deleteMany({ where: { id: { in: change.remove }, ...unused } });
       await tx.productVariant.updateMany({
         where: { id: { in: change.remove } },
         data: { isActive: false, sort: change.keep.length + change.create.length },
       });
+      const poolIds = await applyPools(tx, productId, change.pools);
       // One connection runs the transaction, so the updates go one after another anyway.
-      for (const { id, optionValues, sort } of change.keep) {
-        await tx.productVariant.update({ where: { id }, data: { optionValues, sort } });
+      for (const { id, optionValues, sort, pool } of change.keep) {
+        await tx.productVariant.update({
+          where: { id },
+          data: { optionValues, sort, stockPoolId: poolIds.get(pool) },
+        });
       }
-      await createVariants(tx, productId, change.create);
+      await createVariants(tx, productId, change.create, poolIds);
       await deleteUnusedPools(tx, productId);
       return tx.product.update({
         where: { id: productId },
@@ -238,10 +282,10 @@ export async function lockVariants(
     { id: string; price: bigint; compare_at_price: bigint | null; stock_pool_id: string }[]
   >`SELECT id, price, compare_at_price, stock_pool_id FROM product_variants
     WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
-  const poolIds = [...new Set(variants.map((row) => row.stock_pool_id))];
-  const pools = await tx.$queryRaw<{ id: string; stock: number }[]>`
-    SELECT id, stock FROM stock_pools WHERE id = ANY(${poolIds}::uuid[]) ORDER BY id FOR UPDATE`;
-  const stocks = new Map(pools.map((pool) => [pool.id, pool.stock]));
+  const stocks = await lockPools(
+    tx,
+    variants.map((row) => row.stock_pool_id),
+  );
   return new Map(
     variants.map((row) => [
       row.id,
@@ -253,6 +297,15 @@ export async function lockVariants(
       },
     ]),
   );
+}
+
+/** Reads the pools' stock and locks them, in id order, until the transaction ends. */
+async function lockPools(tx: Transaction, ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const pools = await tx.$queryRaw<{ id: string; stock: number }[]>`
+    SELECT id, stock FROM stock_pools WHERE id = ANY(${[...new Set(ids)]}::uuid[])
+    ORDER BY id FOR UPDATE`;
+  return new Map(pools.map((pool) => [pool.id, pool.stock]));
 }
 
 /** Reads one variant's prices and its pool's stock, locking both until the transaction ends. */

@@ -23,10 +23,15 @@ vi.mock('@/lib/revalidate', async (importOriginal) => ({
 }));
 
 const label = (text: string) => ({ id: text, en: text });
-const option = (key: string, values: string[]): ProductOption => ({
+const option = (
+  key: string,
+  values: string[],
+  splitsStock = true,
+): ProductOption & { splitsStock: boolean } => ({
   key,
   name: label(key),
   values: values.map((value) => ({ key: value, label: label(value) })),
+  splitsStock,
 });
 
 beforeEach(() => {
@@ -50,12 +55,20 @@ describe('setProductOptions', () => {
 
     expect(repository.saveOptionsChange).toHaveBeenCalledWith(product.id, {
       options,
-      keep: [{ id: product.variants[0]?.id, optionValues: { size: '250g' }, sort: 0 }],
+      keep: [
+        {
+          id: product.variants[0]?.id,
+          optionValues: { size: '250g' },
+          sort: 0,
+          pool: '["250g"]',
+        },
+      ],
       create: [
         {
           sku: 'GAYO-COFFEE-500G',
           optionValues: { size: '500g' },
           sort: 1,
+          pool: '["500g"]',
           price: 85_000n,
           compareAtPrice: null,
           stock: 0,
@@ -66,7 +79,52 @@ describe('setProductOptions', () => {
         },
       ],
       remove: [],
+      // The first value keeps the variant's pool and its stock; the new one starts empty.
+      pools: new Map([
+        ['["250g"]', { keep: product.variants[0]?.stockPoolId, merge: [] }],
+        ['["500g"]', { keep: null, merge: [] }],
+      ]),
     });
+  });
+
+  it('gives values of an option that doesn’t split stock one pool, adding up their stock', async () => {
+    const whole = buildVariant({ id: 'whole', optionValues: { grind: 'whole' }, stock: 4 });
+    const ground = buildVariant({ id: 'ground', optionValues: { grind: 'ground' }, stock: 6 });
+    const product = buildProduct({
+      options: [option('grind', ['whole', 'ground'])],
+      variants: [whole, ground],
+    });
+    repository.findProductById.mockResolvedValue(product);
+
+    await setProductOptions(product.id, { options: [option('grind', ['whole', 'ground'], false)] });
+
+    const change = savedChange();
+    expect(change.keep.map(({ id, pool }) => [id, pool])).toEqual([
+      ['whole', '[]'],
+      ['ground', '[]'],
+    ]);
+    expect(change.pools).toEqual(new Map([['[]', { keep: 'whole', merge: ['ground'] }]]));
+  });
+
+  it('splits a shared pool again: the first value keeps the stock, the others start empty', async () => {
+    const shared = { stockPoolId: 'pool', stock: 9 };
+    const product = buildProduct({
+      options: [option('grind', ['whole', 'ground'], false)],
+      variants: [
+        buildVariant({ id: 'whole', optionValues: { grind: 'whole' }, ...shared }),
+        buildVariant({ id: 'ground', optionValues: { grind: 'ground' }, ...shared }),
+      ],
+    });
+    repository.findProductById.mockResolvedValue(product);
+
+    await setProductOptions(product.id, { options: [option('grind', ['whole', 'ground'])] });
+
+    expect(savedChange().pools).toEqual(
+      new Map([
+        ['["whole"]', { keep: 'pool', merge: [] }],
+        ['["ground"]', { keep: null, merge: [] }],
+      ]),
+    );
   });
 
   it('copies the price of the closest variant', async () => {

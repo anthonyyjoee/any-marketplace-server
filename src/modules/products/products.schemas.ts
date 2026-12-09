@@ -172,9 +172,7 @@ export const adminVariantResponse = registry.register(
     price: z.number().int(),
     compareAtPrice: z.number().int().nullable(),
     stock: z.number().int().describe("Its stock pool's"),
-    stockPoolId: z
-      .uuid()
-      .describe('Variants with the same pool share one stock: options that don’t split it'),
+    stockPoolId: z.uuid().describe('Variants with the same pool share one stock'),
     weightG: z.number().int().nullable(),
     lengthCm: z.number().int().nullable(),
     widthCm: z.number().int().nullable(),
@@ -184,12 +182,18 @@ export const adminVariantResponse = registry.register(
   }),
 );
 
+export const imageOptionResponse = z
+  .object({ key: z.string(), value: z.string() })
+  .nullable()
+  .describe('The option value the gallery shows this image for, e.g. roast `dark`');
+
 export const adminProductImageResponse = registry.register(
   'AdminProductImage',
   z.object({
     id: z.uuid(),
     url: z.url().describe('Base URL (API contract)'),
     alt: localizedResponse,
+    option: imageOptionResponse,
     sort: z.number().int(),
   }),
 );
@@ -219,9 +223,7 @@ export const productOptionResponse = registry.register(
       key: z.string(),
       name: localizedResponse,
       values: z.array(z.object({ key: z.string(), label: localizedResponse })),
-      splitsStock: z
-        .boolean()
-        .describe('Whether each value has its own stock, or all of them share one'),
+      splitsStock: z.boolean().describe('False: the values share one stock'),
     })
     .describe('An option such as size; each variant has one value key per option key'),
 );

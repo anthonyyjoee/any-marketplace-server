@@ -492,68 +492,76 @@
 <!-- stock_pools -->
 <g id="node5" class="node">
 <title>stock_pools</title>
-<polygon fill="#e8eaf6" stroke="none" points="973.31,-2857 973.31,-2884.2 1096.16,-2884.2 1096.16,-2857 973.31,-2857"/>
-<polygon fill="none" stroke="black" points="973.31,-2857 973.31,-2884.2 1096.16,-2884.2 1096.16,-2857 973.31,-2857"/>
-<text xml:space="preserve" text-anchor="start" x="1002.64" y="-2868.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">stock_pools</text>
-<polygon fill="none" stroke="black" points="973.31,-2829.8 973.31,-2857 1096.16,-2857 1096.16,-2829.8 973.31,-2829.8"/>
-<text xml:space="preserve" text-anchor="start" x="980.31" y="-2841.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="1009.05" y="-2841.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;id </text>
-<text xml:space="preserve" text-anchor="start" x="1026.78" y="-2841.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">🗝️</text>
-<polygon fill="none" stroke="black" points="973.31,-2802.6 973.31,-2829.8 1096.16,-2829.8 1096.16,-2802.6 973.31,-2802.6"/>
-<text xml:space="preserve" text-anchor="start" x="980.31" y="-2813.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="1009.05" y="-2813.9" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;product_id</text>
-<polygon fill="none" stroke="black" points="973.31,-2775.4 973.31,-2802.6 1096.16,-2802.6 1096.16,-2775.4 973.31,-2775.4"/>
-<text xml:space="preserve" text-anchor="start" x="980.31" y="-2786.7" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">Int</text>
-<text xml:space="preserve" text-anchor="start" x="992.54" y="-2786.7" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;stock</text>
-<polygon fill="none" stroke="black" points="973.31,-2748.2 973.31,-2775.4 1096.16,-2775.4 1096.16,-2748.2 973.31,-2748.2"/>
-<text xml:space="preserve" text-anchor="start" x="980.31" y="-2759.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
-<text xml:space="preserve" text-anchor="start" x="1027.99" y="-2759.5" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;created_at</text>
-<polygon fill="none" stroke="black" points="973.31,-2721 973.31,-2748.2 1096.16,-2748.2 1096.16,-2721 973.31,-2721"/>
-<text xml:space="preserve" text-anchor="start" x="980.31" y="-2732.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
-<text xml:space="preserve" text-anchor="start" x="1027.99" y="-2732.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;updated_at</text>
+<polygon fill="#e8eaf6" stroke="none" points="973.31,-2884 973.31,-2911.2 1096.16,-2911.2 1096.16,-2884 973.31,-2884"/>
+<polygon fill="none" stroke="black" points="973.31,-2884 973.31,-2911.2 1096.16,-2911.2 1096.16,-2884 973.31,-2884"/>
+<text xml:space="preserve" text-anchor="start" x="1002.64" y="-2895.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">stock_pools</text>
+<polygon fill="none" stroke="black" points="973.31,-2856.8 973.31,-2884 1096.16,-2884 1096.16,-2856.8 973.31,-2856.8"/>
+<text xml:space="preserve" text-anchor="start" x="980.31" y="-2868.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="1009.05" y="-2868.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;id </text>
+<text xml:space="preserve" text-anchor="start" x="1026.78" y="-2868.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">🗝️</text>
+<polygon fill="none" stroke="black" points="973.31,-2829.6 973.31,-2856.8 1096.16,-2856.8 1096.16,-2829.6 973.31,-2829.6"/>
+<text xml:space="preserve" text-anchor="start" x="980.31" y="-2840.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="1009.05" y="-2840.9" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;product_id</text>
+<polygon fill="none" stroke="black" points="973.31,-2802.4 973.31,-2829.6 1096.16,-2829.6 1096.16,-2802.4 973.31,-2802.4"/>
+<text xml:space="preserve" text-anchor="start" x="980.31" y="-2813.7" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">Int</text>
+<text xml:space="preserve" text-anchor="start" x="992.54" y="-2813.7" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;stock</text>
+<polygon fill="none" stroke="black" points="973.31,-2775.2 973.31,-2802.4 1096.16,-2802.4 1096.16,-2775.2 973.31,-2775.2"/>
+<text xml:space="preserve" text-anchor="start" x="980.31" y="-2786.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
+<text xml:space="preserve" text-anchor="start" x="1027.99" y="-2786.5" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;created_at</text>
+<polygon fill="none" stroke="black" points="973.31,-2748 973.31,-2775.2 1096.16,-2775.2 1096.16,-2748 973.31,-2748"/>
+<text xml:space="preserve" text-anchor="start" x="980.31" y="-2759.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
+<text xml:space="preserve" text-anchor="start" x="1027.99" y="-2759.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;updated_at</text>
 </g>
 <!-- products&#45;&gt;stock_pools -->
 <g id="edge9" class="edge">
 <title>products&#45;&gt;stock_pools</title>
-<path fill="none" stroke="#7a8494" d="M461.59,-2944.71C497.44,-3019.45 548.4,-3092.27 619.95,-3135.6 683.43,-3174.04 720.64,-3168.98 786.93,-3135.6 885.17,-3086.13 954.09,-2977.01 993.67,-2897.11"/>
-<polygon fill="#7a8494" stroke="#7a8494" points="993.58,-2897.3 1002.01,-2890.29 995.92,-2892.51 997.82,-2888.61 997.82,-2888.61 997.82,-2888.61 995.92,-2892.51 993.93,-2886.34 993.58,-2897.3"/>
-<text xml:space="preserve" text-anchor="middle" x="703.44" y="-3165.56" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#5a6472">stockPools</text>
+<path fill="none" stroke="#7a8494" d="M442.29,-2944.69C477.53,-3038.78 533.06,-3135.24 619.95,-3190.6 682.54,-3230.48 721.29,-3225.23 786.93,-3190.6 892.53,-3134.88 961.53,-3011.37 999.04,-2924.4"/>
+<polygon fill="#7a8494" stroke="#7a8494" points="998.98,-2924.56 1007.03,-2917.11 1001.06,-2919.65 1002.76,-2915.66 1002.76,-2915.66 1002.76,-2915.66 1001.06,-2919.65 998.75,-2913.59 998.98,-2924.56"/>
+<text xml:space="preserve" text-anchor="middle" x="703.44" y="-3221.57" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#5a6472">stockPools</text>
 </g>
 <!-- product_images -->
 <g id="node6" class="node">
 <title>product_images</title>
-<polygon fill="#e8eaf6" stroke="none" points="643.55,-3083.2 643.55,-3110.4 763.32,-3110.4 763.32,-3083.2 643.55,-3083.2"/>
-<polygon fill="none" stroke="black" points="643.55,-3083.2 643.55,-3110.4 763.32,-3110.4 763.32,-3083.2 643.55,-3083.2"/>
-<text xml:space="preserve" text-anchor="start" x="660.95" y="-3094.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">product_images</text>
-<polygon fill="none" stroke="black" points="643.55,-3056 643.55,-3083.2 763.32,-3083.2 763.32,-3056 643.55,-3056"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-3067.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="679.29" y="-3067.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;id </text>
-<text xml:space="preserve" text-anchor="start" x="697.02" y="-3067.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">🗝️</text>
-<polygon fill="none" stroke="black" points="643.55,-3028.8 643.55,-3056 763.32,-3056 763.32,-3028.8 643.55,-3028.8"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-3040.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="679.29" y="-3040.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;product_id</text>
-<polygon fill="none" stroke="black" points="643.55,-3001.6 643.55,-3028.8 763.32,-3028.8 763.32,-3001.6 643.55,-3001.6"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-3012.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="679.29" y="-3012.9" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;url</text>
-<polygon fill="none" stroke="black" points="643.55,-2974.4 643.55,-3001.6 763.32,-3001.6 763.32,-2974.4 643.55,-2974.4"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-2985.7" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="679.29" y="-2985.7" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;alt_id</text>
-<polygon fill="none" stroke="black" points="643.55,-2947.2 643.55,-2974.4 763.32,-2974.4 763.32,-2947.2 643.55,-2947.2"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-2958.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
-<text xml:space="preserve" text-anchor="start" x="679.29" y="-2958.5" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;alt_en</text>
-<polygon fill="none" stroke="black" points="643.55,-2920 643.55,-2947.2 763.32,-2947.2 763.32,-2920 643.55,-2920"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-2931.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">Int</text>
-<text xml:space="preserve" text-anchor="start" x="662.78" y="-2931.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;sort</text>
-<polygon fill="none" stroke="black" points="643.55,-2892.8 643.55,-2920 763.32,-2920 763.32,-2892.8 643.55,-2892.8"/>
-<text xml:space="preserve" text-anchor="start" x="650.55" y="-2904.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
-<text xml:space="preserve" text-anchor="start" x="698.23" y="-2904.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;created_at</text>
+<polygon fill="#e8eaf6" stroke="none" points="641.71,-3137.4 641.71,-3164.6 765.17,-3164.6 765.17,-3137.4 641.71,-3137.4"/>
+<polygon fill="none" stroke="black" points="641.71,-3137.4 641.71,-3164.6 765.17,-3164.6 765.17,-3137.4 641.71,-3137.4"/>
+<text xml:space="preserve" text-anchor="start" x="660.95" y="-3148.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">product_images</text>
+<polygon fill="none" stroke="black" points="641.71,-3110.2 641.71,-3137.4 765.17,-3137.4 765.17,-3110.2 641.71,-3110.2"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-3121.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-3121.5" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;id </text>
+<text xml:space="preserve" text-anchor="start" x="695.17" y="-3121.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">🗝️</text>
+<polygon fill="none" stroke="black" points="641.71,-3083 641.71,-3110.2 765.17,-3110.2 765.17,-3083 641.71,-3083"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-3094.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-3094.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;product_id</text>
+<polygon fill="none" stroke="black" points="641.71,-3055.8 641.71,-3083 765.17,-3083 765.17,-3055.8 641.71,-3055.8"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-3067.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-3067.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;url</text>
+<polygon fill="none" stroke="black" points="641.71,-3028.6 641.71,-3055.8 765.17,-3055.8 765.17,-3028.6 641.71,-3028.6"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-3039.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-3039.9" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;alt_id</text>
+<polygon fill="none" stroke="black" points="641.71,-3001.4 641.71,-3028.6 765.17,-3028.6 765.17,-3001.4 641.71,-3001.4"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-3012.7" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-3012.7" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;alt_en</text>
+<polygon fill="none" stroke="black" points="641.71,-2974.2 641.71,-3001.4 765.17,-3001.4 765.17,-2974.2 641.71,-2974.2"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-2985.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-2985.5" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;option_key </text>
+<text xml:space="preserve" text-anchor="start" x="739.82" y="-2985.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">❓</text>
+<polygon fill="none" stroke="black" points="641.71,-2947 641.71,-2974.2 765.17,-2974.2 765.17,-2947 641.71,-2947"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-2958.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">String</text>
+<text xml:space="preserve" text-anchor="start" x="677.44" y="-2958.3" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;option_value </text>
+<text xml:space="preserve" text-anchor="start" x="749" y="-2958.3" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#8a94a6">❓</text>
+<polygon fill="none" stroke="black" points="641.71,-2919.8 641.71,-2947 765.17,-2947 765.17,-2919.8 641.71,-2919.8"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-2931.1" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">Int</text>
+<text xml:space="preserve" text-anchor="start" x="660.94" y="-2931.1" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;sort</text>
+<polygon fill="none" stroke="black" points="641.71,-2892.6 641.71,-2919.8 765.17,-2919.8 765.17,-2892.6 641.71,-2892.6"/>
+<text xml:space="preserve" text-anchor="start" x="648.71" y="-2903.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#5a6472">DateTime</text>
+<text xml:space="preserve" text-anchor="start" x="696.39" y="-2903.9" font-family="Helvetica,sans-Serif" font-size="11.00"> &#160;created_at</text>
 </g>
 <!-- products&#45;&gt;product_images -->
 <g id="edge10" class="edge">
 <title>products&#45;&gt;product_images</title>
-<path fill="none" stroke="#7a8494" d="M477.62,-2777.02C525.88,-2825.22 583.72,-2883 628.65,-2927.89"/>
-<polygon fill="#7a8494" stroke="#7a8494" points="628.71,-2927.95 632.61,-2938.2 632.49,-2931.72 635.55,-2934.78 635.55,-2934.78 635.55,-2934.78 632.49,-2931.72 638.97,-2931.84 628.71,-2927.95"/>
-<text xml:space="preserve" text-anchor="middle" x="548.88" y="-2873.67" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#5a6472">images</text>
+<path fill="none" stroke="#7a8494" d="M477.62,-2785.01C525.19,-2836.55 582.08,-2898.19 626.72,-2946.56"/>
+<polygon fill="#7a8494" stroke="#7a8494" points="626.77,-2946.61 630.25,-2957.01 630.39,-2950.53 633.33,-2953.72 633.33,-2953.72 633.33,-2953.72 630.39,-2950.53 636.86,-2950.91 626.77,-2946.61"/>
+<text xml:space="preserve" text-anchor="middle" x="548.88" y="-2889.59" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#5a6472">images</text>
 </g>
 <!-- digital_assets -->
 <g id="node7" class="node">
@@ -683,7 +691,7 @@
 <!-- product_variants&#45;&gt;stock_pools -->
 <g id="edge14" class="edge">
 <title>product_variants&#45;&gt;stock_pools</title>
-<path fill="none" stroke="#7a8494" d="M785.68,-2152.07C826.95,-2225.04 875.81,-2317.39 911.63,-2403.6 955.33,-2508.8 991.42,-2635.31 1012.75,-2717.25"/>
+<path fill="none" stroke="#7a8494" d="M785.55,-2150.47C827.16,-2223.57 876.37,-2316.54 911.63,-2403.6 958.05,-2518.23 994.32,-2656.87 1014.88,-2744.17"/>
 <text xml:space="preserve" text-anchor="middle" x="870.78" y="-2406.6" font-family="Helvetica,sans-Serif" font-size="10.00" fill="#5a6472">stockPool</text>
 </g>
 <!-- cart_items -->

@@ -30,7 +30,7 @@ const storeProduct = {
     orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
   },
   images: {
-    select: { url: true, altId: true, altEn: true },
+    select: { url: true, altId: true, altEn: true, optionKey: true, optionValue: true },
     orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
   },
   _count: storeListRow._count,

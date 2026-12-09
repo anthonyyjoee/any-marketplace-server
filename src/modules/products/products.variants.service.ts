@@ -14,6 +14,7 @@ import { getProduct } from './products.service';
 import {
   closestVariant,
   combinations,
+  hasOptionValue,
   numberedSku,
   planPools,
   planVariants,
@@ -119,11 +120,19 @@ export async function setProductOptions(
     pool: keyOf(optionValues),
   }));
   const remove = plan.remove.map((variant) => variant.id);
+  const unlinkImages = product.images
+    .filter(
+      ({ optionKey, optionValue }) =>
+        optionKey !== null &&
+        optionValue !== null &&
+        !hasOptionValue(input.options, optionKey, optionValue),
+    )
+    .map((image) => image.id);
 
   // Another variant took a generated SKU after the check; sending the options again renumbers it.
   const errors = { product_variants_sku_key: () => skuTaken('body.options') };
   const saved = await withUniqueGuard(errors, () =>
-    saveOptionsChange(id, { options: input.options, keep, create, remove, pools }),
+    saveOptionsChange(id, { options: input.options, keep, create, remove, pools, unlinkImages }),
   );
   void revalidateStore(productTags(id));
   return saved;

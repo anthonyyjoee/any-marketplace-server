@@ -17,6 +17,8 @@ import type {
 import type { ProductDetail } from './products.repository';
 import { invalid } from './products.rules';
 import { getProduct } from './products.service';
+import { hasOptionValue } from './products.variants';
+import type { ProductOption } from './products.variants';
 
 /** Throws NOT_FOUND unless the image belongs to the product. */
 function assertHasImage(product: ProductDetail, imageId: string): void {
@@ -54,10 +56,18 @@ export async function updateProductImage(
   imageId: string,
   input: UpdateImageInput,
 ): Promise<ProductDetail> {
-  assertHasImage(await getProduct(productId), imageId);
+  const product = await getProduct(productId);
+  assertHasImage(product, imageId);
+  const { alt, option } = input;
+  if (option && !hasOptionValue(product.options as ProductOption[], option.key, option.value)) {
+    throw invalid('body.option', 'Not a value of the product’s options');
+  }
   const updated = await updateImageById(productId, imageId, {
-    altId: input.alt.id,
-    altEn: input.alt.en,
+    ...(alt && { altId: alt.id, altEn: alt.en }),
+    ...(option !== undefined && {
+      optionKey: option?.key ?? null,
+      optionValue: option?.value ?? null,
+    }),
   });
   void revalidateStore(productTags(productId));
   return updated;

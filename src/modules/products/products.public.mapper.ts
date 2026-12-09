@@ -2,6 +2,7 @@ import type { DigitalDelivery, ProductType } from '@/generated/prisma/client';
 import type { Locale } from '@/lib/localized';
 import { toApiAmount } from '@/lib/money';
 
+import { imageOption } from './products.mapper';
 import type { StoreListRow, StoreProductRow } from './products.public.repository';
 import type { PublicProductListItem, PublicProductResponse } from './products.public.schemas';
 import type { OptionValues, ProductOption } from './products.variants';
@@ -114,7 +115,10 @@ export function toPublicProduct(row: StoreProductRow, locale: Locale): PublicPro
       title: inLocale(locale, row.seoTitleId, row.seoTitleEn),
       description: inLocale(locale, row.seoDescriptionId, row.seoDescriptionEn),
     },
-    images: row.images.map((image) => toStoreImage(image, locale, name)),
+    images: row.images.map((image) => ({
+      ...toStoreImage(image, locale, name),
+      option: imageOption(image),
+    })),
     options: toStoreOptions(row.options as ProductOption[], variants, locale),
     variants: variants.map((variant) => ({
       id: variant.id,

@@ -21,7 +21,22 @@ export const addImageBody = z
 
 export type AddImageInput = z.infer<typeof addImageBody>;
 
-export const updateImageBody = z.object({ alt }).strict();
+const imageOption = z
+  .object({
+    key: z.string().describe('An option key'),
+    value: z.string().describe('Its value key'),
+  })
+  .strict()
+  .nullable()
+  .describe('Show this image when the buyer picks this value, e.g. roast `dark`; null for none');
+
+export const updateImageBody = z
+  .object({ alt, option: imageOption })
+  .partial()
+  .strict()
+  .refine((body) => body.alt !== undefined || body.option !== undefined, {
+    message: 'Send alt, option or both',
+  });
 
 export type UpdateImageInput = z.infer<typeof updateImageBody>;
 
@@ -73,7 +88,10 @@ registry.registerPath({
   method: 'patch',
   path: `${path}/{imageId}`,
   tags,
-  summary: "Change an image's alt text",
+  summary: "Change an image's alt text or the option value it shows",
+  description:
+    'The option value must be one of the product’s. Removing that value from the options ' +
+    'unlinks the image.',
   security,
   request: { params: imageParams, ...json(updateImageBody) },
   responses: {

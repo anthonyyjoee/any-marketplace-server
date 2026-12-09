@@ -68,10 +68,12 @@ function copyVariants(original: ProductDetail): Promise<NewVariant[]> {
 export async function duplicateProduct(id: string): Promise<ProductDetail> {
   const original = await getProduct(id);
   const [slug, variants] = await Promise.all([copySlugs(original), copyVariants(original)]);
-  const images = original.images.map(({ url, altId, altEn, sort }) => ({
+  const images = original.images.map(({ url, altId, altEn, optionKey, optionValue, sort }) => ({
     url,
     altId,
     altEn,
+    optionKey,
+    optionValue,
     sort,
   }));
 

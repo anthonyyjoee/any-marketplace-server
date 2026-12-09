@@ -25,9 +25,18 @@ describe('toAdminProduct', () => {
         id: '3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a9f',
         url: 'https://images.example.test/uploads/7c9e6679-7425-40de-944b-e07fc1f90ae7',
         alt: { id: 'Biji kopi Gayo', en: 'Gayo coffee beans' },
+        option: null,
         sort: 0,
       },
     ]);
+  });
+
+  it('gives an image linked to an option value that value', () => {
+    const image = buildImage({ optionKey: 'roast', optionValue: 'dark' });
+
+    const response = toAdminProduct(buildProduct({ images: [image] }));
+
+    expect(response.images[0]?.option).toEqual({ key: 'roast', value: 'dark' });
   });
 });
 

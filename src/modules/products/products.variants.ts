@@ -200,3 +200,10 @@ export function planPools(
   }
   return plan;
 }
+
+/** Whether the options have this value of this option. */
+export function hasOptionValue(options: ProductOption[], key: string, value: string): boolean {
+  return options.some(
+    (option) => option.key === key && option.values.some((item) => item.key === value),
+  );
+}

@@ -259,7 +259,7 @@
           "stockPoolId": {
             "type": "string",
             "format": "uuid",
-            "description": "Variants with the same pool share one stock: options that don’t split it"
+            "description": "Variants with the same pool share one stock"
           },
           "weightG": {
             "type": [
@@ -323,6 +323,25 @@
           "alt": {
             "$ref": "#/components/schemas/Localized"
           },
+          "option": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "value"
+            ],
+            "description": "The option value the gallery shows this image for, e.g. roast `dark`"
+          },
           "sort": {
             "type": "integer"
           }
@@ -331,6 +350,7 @@
           "id",
           "url",
           "alt",
+          "option",
           "sort"
         ]
       },
@@ -406,7 +426,7 @@
           },
           "splitsStock": {
             "type": "boolean",
-            "description": "Whether each value has its own stock, or all of them share one"
+            "description": "False: the values share one stock"
           }
         },
         "required": [
@@ -698,6 +718,44 @@
           "alt"
         ]
       },
+      "StoreGalleryImage": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Base URL (API contract)"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Falls back to the product's name"
+          },
+          "option": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "value"
+            ],
+            "description": "The option value the gallery shows this image for, e.g. roast `dark`"
+          }
+        },
+        "required": [
+          "url",
+          "alt",
+          "option"
+        ]
+      },
       "ProductListItem": {
         "type": "object",
         "properties": {
@@ -919,9 +977,9 @@
           "images": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StoreImage"
+              "$ref": "#/components/schemas/StoreGalleryImage"
             },
-            "description": "In gallery order"
+            "description": "In gallery order; show the first with `option` when the buyer picks that value"
           },
           "options": {
             "type": "array",
@@ -3456,7 +3514,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Change an image's alt text",
+        "summary": "Change an image's alt text or the option value it shows",
+        "description": "The option value must be one of the product’s. Removing that value from the options unlinks the image.",
         "security": [
           {
             "bearerAuth": []
@@ -3506,11 +3565,30 @@
                     ],
                     "additionalProperties": false,
                     "description": "What the image shows, for screen readers; empty falls back to the product name"
+                  },
+                  "option": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "description": "An option key"
+                      },
+                      "value": {
+                        "type": "string",
+                        "description": "Its value key"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Show this image when the buyer picks this value, e.g. roast `dark`; null for none"
                   }
                 },
-                "required": [
-                  "alt"
-                ],
                 "additionalProperties": false
               }
             }

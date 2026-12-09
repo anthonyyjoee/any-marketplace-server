@@ -95,6 +95,47 @@ describe('admin product images', () => {
     expect(foreign.status).toBe(404);
   });
 
+  it('links images to option values, shows the links in the store and drops gone ones', async () => {
+    const product = await createPhysicalProduct();
+    const roast = (...values: string[]) => ({
+      key: 'roast',
+      name: { id: 'Sangrai', en: 'Roast' },
+      values: values.map((key) => ({ key, label: { id: key, en: key } })),
+    });
+    const putRoast = (...values: string[]) =>
+      asAdmin(request(app).put(`/api/v1/admin/products/${product.id}/options`)).send({
+        options: [roast(...values)],
+      });
+    await putRoast('dark', 'light');
+    await addImage(product.id);
+    const { product: withTwo } = await addImage(product.id);
+    const [main, extra] = withTwo.images;
+    if (!main || !extra) throw new Error('expected two images');
+    const link = (imageId: string, option: unknown) =>
+      asAdmin(request(app).patch(`${imagesPath(product.id)}/${imageId}`)).send({ option });
+
+    const linked = await link(extra.id, { key: 'roast', value: 'light' });
+    const unknown = await link(main.id, { key: 'roast', value: 'medium' });
+    const store = await request(app).get(`/api/v1/products/${product.slugEn}?locale=en`);
+
+    expect(linked.status).toBe(200);
+    expect((linked.body as Body<AdminProductResponse>).data.images[1]?.option).toEqual({
+      key: 'roast',
+      value: 'light',
+    });
+    expect(unknown.status).toBe(400);
+    expect((unknown.body as ErrorBody).error.details?.[0]?.path).toBe('body.option');
+    const gallery = (store.body as Body<{ images: { option: unknown }[] }>).data.images;
+    expect(gallery.map(({ option }) => option)).toEqual([null, { key: 'roast', value: 'light' }]);
+
+    const dropped = await putRoast('dark', 'medium');
+
+    expect(dropped.status).toBe(200);
+    expect(
+      (dropped.body as Body<AdminProductResponse>).data.images.map(({ option }) => option),
+    ).toEqual([null, null]);
+  });
+
   it('validates the body and is for admins only', async () => {
     const { id } = await createPhysicalProduct();
 

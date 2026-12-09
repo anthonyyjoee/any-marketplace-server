@@ -177,6 +177,8 @@ export type OptionsChange = {
   remove: string[];
   /** The pool each stock pool key draws from (see `planPools`). */
   pools: Map<string, PoolChoice>;
+  /** Images linked to an option value that is gone; they are unlinked. */
+  unlinkImages: string[];
 };
 
 /**
@@ -242,6 +244,12 @@ export function saveOptionsChange(
         });
       }
       await createVariants(tx, productId, change.create, poolIds);
+      if (change.unlinkImages.length > 0) {
+        await tx.productImage.updateMany({
+          where: { id: { in: change.unlinkImages } },
+          data: { optionKey: null, optionValue: null },
+        });
+      }
       await deleteUnusedPools(tx, productId);
       return tx.product.update({
         where: { id: productId },

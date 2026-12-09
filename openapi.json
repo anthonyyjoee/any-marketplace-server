@@ -54,6 +54,7 @@
                   "SHIPPING_RATE_CHANGED",
                   "IDEMPOTENCY_KEY_REUSED",
                   "CHECKOUT_IN_PROGRESS",
+                  "DOWNLOAD_LIMIT_REACHED",
                   "RATE_LIMITED",
                   "SHIPPING_PROVIDER_ERROR",
                   "PAYMENT_PROVIDER_ERROR",
@@ -5640,6 +5641,61 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/downloads/{token}": {
+      "get": {
+        "tags": [
+          "Downloads"
+        ],
+        "summary": "Download a file bought",
+        "description": "The link customers get for each file of a paid purchase. Redirects to the file in storage through a link that works for 15 minutes, and counts one of the purchase’s 5 downloads (DIG-2); HEAD answers 204 without counting. 404 for a link that isn’t valid, a file no longer offered or an order not paid; 403 `DOWNLOAD_LIMIT_REACHED` once all are used.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "From the download link of a purchase"
+            },
+            "required": true,
+            "description": "From the download link of a purchase",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the file, through a storage link valid for 15 minutes",
+            "headers": {
+              "location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

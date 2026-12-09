@@ -8,6 +8,9 @@ export const STORE_TIME_ZONE = 'Asia/Jakarta';
 /** How long stock is held for an unpaid order; its invoice expires at the same time (CHK-3). */
 export const RESERVATION_MINUTES = 30;
 
+/** Most unpaid orders one run of the expiry job looks at; the rest wait for the next run. */
+export const EXPIRY_BATCH_SIZE = 50;
+
 /** Postgres advisory lock taken while numbering an order, so two orders never get one number. */
 export const ORDER_NUMBER_LOCK = 724_001;
 

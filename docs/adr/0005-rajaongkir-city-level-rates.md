@@ -1,6 +1,6 @@
 # 0005. RajaOngkir with city-level shipping rates
 
-- **Status:** Accepted
+- **Status:** Superseded by [0007](0007-rajaongkir-destination-search.md)
 - **Date:** 2026-12-04
 
 ## Context

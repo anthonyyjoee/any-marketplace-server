@@ -12,11 +12,13 @@ const checkout = vi.hoisted(() => ({ placeOrder: vi.fn() }));
 const orders = vi.hoisted(() => ({ findOrderForIdempotencyKey: vi.fn(), recordPayment: vi.fn() }));
 const cancel = vi.hoisted(() => ({ cancelUnpaidOrder: vi.fn() }));
 const cart = vi.hoisted(() => ({ emptyCart: vi.fn() }));
+const emails = vi.hoisted(() => ({ queueOrderEmail: vi.fn() }));
 
 vi.mock('./checkout.service', () => checkout);
 vi.mock('@/modules/orders/orders.service', () => orders);
 vi.mock('@/modules/orders/orders.cancel.service', () => cancel);
 vi.mock('@/modules/cart/cart.service', () => cart);
+vi.mock('@/modules/emails/emails.service', () => emails);
 
 const input: CheckoutInput = {
   owner: { guestTokenHash: 'hash' },
@@ -77,6 +79,7 @@ describe('submitCheckout', () => {
       expect.objectContaining({ orderId: 'order-1', provider: 'fake', amount: 125_000n }),
     );
     expect(cart.emptyCart).toHaveBeenCalledWith({ guestTokenHash: 'hash' });
+    expect(emails.queueOrderEmail).toHaveBeenCalledWith('order.received', 'order-1');
     expect(isNew).toBe(true);
     expect(result).toMatchObject({
       orderNumber: 'INV-20261210-0007',
@@ -132,6 +135,13 @@ describe('submitCheckout', () => {
     });
     expect(cancel.cancelUnpaidOrder).toHaveBeenCalledWith('order-1', null);
     expect(cart.emptyCart).not.toHaveBeenCalled();
+    expect(emails.queueOrderEmail).not.toHaveBeenCalled();
+  });
+
+  it('places the order even when its email cannot be queued', async () => {
+    emails.queueOrderEmail.mockRejectedValue(new Error('database busy'));
+
+    await expect(submitCheckout(input)).resolves.toMatchObject({ isNew: true });
   });
 });
 

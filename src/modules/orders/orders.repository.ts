@@ -202,3 +202,14 @@ export async function updatePaymentStatus(
 ): Promise<void> {
   await prisma.payment.update({ where: { id }, data: { status } });
 }
+
+const withItemsAndPayment = {
+  items: { orderBy: { createdAt: 'asc' } },
+  payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+} as const satisfies Prisma.OrderInclude;
+
+export type OrderWithItems = Prisma.OrderGetPayload<{ include: typeof withItemsAndPayment }>;
+
+export async function findOrderWithItems(id: string): Promise<OrderWithItems | null> {
+  return prisma.order.findUnique({ where: { id }, include: withItemsAndPayment });
+}

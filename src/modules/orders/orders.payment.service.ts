@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { recordAudit } from '@/modules/audit/audit.service';
 import { assignLicenseKeys } from '@/modules/downloads/downloads.keys.service';
 import { createDownloads } from '@/modules/downloads/downloads.service';
+import { queueOrderEmail } from '@/modules/emails/emails.service';
 import { takeStock } from '@/modules/products/products.stock.service';
 import type { PaymentState } from '@/providers/payment/payment.provider';
 
@@ -55,8 +56,11 @@ async function markPaid(tx: Transaction, payment: PaymentRecord, update: Payment
  * complete (DIG-4), unless the key pool ran out: it stays paid until the admin delivers the rest.
  */
 async function deliverDigitalItems(tx: Transaction, order: LockedOrder, at: Date): Promise<void> {
-  await createDownloads(tx, order.id);
+  const files = await createDownloads(tx, order.id);
   const keys = await assignLicenseKeys(tx, order.id, at);
+  if (files > 0 || keys.assigned > 0 || keys.short.length > 0) {
+    await queueOrderEmail('order.digital', order.id, tx);
+  }
   if (keys.short.length > 0 || (await countPhysicalItems(tx, order.id)) > 0) return;
   await updateOrder(tx, order.id, { status: 'completed', completedAt: at });
   await recordAudit(tx, {
@@ -84,6 +88,8 @@ async function moveToPaid(
     before: { status: from },
     after: { status: 'paid', ...(from === 'cancelled' && { reason: 'late payment' }) },
   });
+  await queueOrderEmail('order.paid', order.id, tx);
+  await queueOrderEmail('admin.new-order', order.id, tx);
   await deliverDigitalItems(tx, order, paidAt);
 }
 

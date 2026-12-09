@@ -42,8 +42,9 @@ describe('createDownloads', () => {
   it('opens a download for each item delivered as a file', async () => {
     repository.findFileItems.mockResolvedValue([{ id: 'item-1' }, { id: 'item-2' }]);
 
-    await createDownloads(tx, 'order-1');
+    const count = await createDownloads(tx, 'order-1');
 
+    expect(count).toBe(2);
     expect(repository.findFileItems).toHaveBeenCalledWith(tx, 'order-1');
     expect(repository.insertDownloads).toHaveBeenCalledWith(tx, ['item-1', 'item-2']);
   });

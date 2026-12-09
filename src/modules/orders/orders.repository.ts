@@ -157,6 +157,10 @@ export async function markReservationsHeld(tx: Transaction, ids: string[]): Prom
   await tx.stockReservation.updateMany({ where: { id: { in: ids } }, data: { releasedAt: null } });
 }
 
+export async function countPhysicalItems(tx: Transaction, orderId: string): Promise<number> {
+  return tx.orderItem.count({ where: { orderId, type: 'physical' } });
+}
+
 /** Runs `work` so that when it throws, only its own changes are undone, not the transaction's. */
 export async function withSavepoint<T>(tx: Transaction, work: () => Promise<T>): Promise<T> {
   await tx.$executeRaw`SAVEPOINT order_work`;

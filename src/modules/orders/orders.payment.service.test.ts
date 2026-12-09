@@ -6,6 +6,7 @@ import type { PaymentState } from '@/providers/payment/payment.provider';
 import { applyPaymentUpdate } from './orders.payment.service';
 
 const repository = vi.hoisted(() => ({
+  countPhysicalItems: vi.fn(),
   findPaymentByRef: vi.fn(),
   lockOrder: vi.fn(),
   updateOrder: vi.fn(),
@@ -56,6 +57,8 @@ beforeEach(() => {
   repository.withSavepoint.mockImplementation((_tx: unknown, work: () => Promise<unknown>) =>
     work(),
   );
+  repository.countPhysicalItems.mockResolvedValue(1);
+  keys.assignLicenseKeys.mockResolvedValue({ short: [], low: [] });
   repository.findReleasedReservations.mockResolvedValue([
     { id: 'r1', variantId: 'v1', quantity: 2, poolId: 'pool-1' },
   ]);
@@ -94,6 +97,41 @@ describe('applyPaymentUpdate when paid', () => {
     });
     expect(downloads.createDownloads).toHaveBeenCalledWith(tx, 'order-1');
     expect(keys.assignLicenseKeys).toHaveBeenCalledWith(tx, 'order-1', paidAt);
+  });
+
+  it('completes an order with nothing to ship once its digital items are delivered', async () => {
+    withOrder('pending_payment');
+    repository.countPhysicalItems.mockResolvedValue(0);
+
+    const outcome = await applyPaymentUpdate(tx, { provider: 'xendit', state: paid }, now);
+
+    expect(outcome).toBe('paid');
+    expect(repository.updateOrder).toHaveBeenLastCalledWith(tx, 'order-1', {
+      status: 'completed',
+      completedAt: paidAt,
+    });
+    expect(audit.recordAudit).toHaveBeenLastCalledWith(
+      tx,
+      expect.objectContaining({ before: { status: 'paid' }, after: { status: 'completed' } }),
+    );
+  });
+
+  it('keeps a digital-only order paid while it is short of license keys', async () => {
+    withOrder('pending_payment');
+    repository.countPhysicalItems.mockResolvedValue(0);
+    keys.assignLicenseKeys.mockResolvedValue({
+      short: [{ orderItemId: 'item-1', missing: 1 }],
+      low: [],
+    });
+
+    await applyPaymentUpdate(tx, { provider: 'xendit', state: paid }, now);
+
+    expect(repository.updateOrder).toHaveBeenCalledTimes(1);
+    expect(repository.updateOrder).toHaveBeenCalledWith(
+      tx,
+      'order-1',
+      expect.objectContaining({ status: 'paid' }),
+    );
   });
 
   it('changes nothing for an order already paid', async () => {

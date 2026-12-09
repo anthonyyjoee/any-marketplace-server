@@ -94,6 +94,7 @@ type RequestedVariant = {
   variant: VariantInput;
   optionValues: OptionValues;
   sort: number;
+  isActive: boolean;
   /** Its position in the request, and its path there for errors. */
   index: number;
   path: string;
@@ -103,7 +104,8 @@ type RequestedVariant = {
 function requestedVariants(input: CreateProductInput): RequestedVariant[] {
   if (input.options.length === 0) {
     if (!input.variant) throw invalid('body.variant', 'Required for a product without options');
-    return [{ variant: input.variant, optionValues: {}, sort: 0, index: 0, path: 'body.variant' }];
+    const { variant } = input;
+    return [{ variant, optionValues: {}, sort: 0, isActive: true, index: 0, path: 'body.variant' }];
   }
   const matched = matchCombinations(input.options, input.variants ?? []);
   if ('issue' in matched) throw invalid(matched.issue.path, matched.issue.message);
@@ -111,6 +113,7 @@ function requestedVariants(input: CreateProductInput): RequestedVariant[] {
     variant,
     optionValues: variant.optionValues,
     sort,
+    isActive: variant.isActive,
     index,
     path: `body.variants.${index}`,
   }));
@@ -190,10 +193,11 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
         seoDescriptionEn: input.seo.description.en,
         options: input.options,
       },
-      variants.map(({ variant, optionValues, sort }) => ({
+      variants.map(({ variant, optionValues, sort, isActive }) => ({
         ...variantData(input.type, variant),
         optionValues,
         sort,
+        isActive,
         pool: stockKey(input.options, optionValues),
       })),
     ),

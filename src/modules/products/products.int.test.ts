@@ -51,15 +51,16 @@ function newProduct(overrides: Record<string, unknown> = {}): Record<string, unk
 }
 
 describe('admin products', () => {
-  it('creates a product with its options and one variant per combination', async () => {
+  it('creates a product with its options and one variant per combination, some off sale', async () => {
     const suffix = randomUUID().slice(0, 8);
     const label = (text: string) => ({ id: text, en: text });
-    const variant = (size: string, price: number) => ({
+    const variant = (size: string, price: number, isActive?: boolean) => ({
       sku: `test-${suffix}-${size}`,
       price,
       stock: 3,
       weightG: 250,
       optionValues: { size },
+      ...(isActive !== undefined && { isActive }),
     });
 
     const created = await asAdmin(request(app).post(PATH)).send(
@@ -75,7 +76,7 @@ describe('admin products', () => {
             ],
           },
         ],
-        variants: [variant('500g', 150_000), variant('250g', 85_000)],
+        variants: [variant('500g', 150_000, false), variant('250g', 85_000)],
       }),
     );
     const both = await asAdmin(request(app).post(PATH)).send(
@@ -89,9 +90,11 @@ describe('admin products', () => {
     expect(created.status).toBe(201);
     const product = (created.body as Body<AdminProductResponse>).data;
     expect(product.options.map(({ key }) => key)).toEqual(['size']);
-    expect(product.variants.map(({ optionValues, price }) => [optionValues, price])).toEqual([
-      [{ size: '250g' }, 85_000],
-      [{ size: '500g' }, 150_000],
+    expect(
+      product.variants.map(({ optionValues, price, isActive }) => [optionValues, price, isActive]),
+    ).toEqual([
+      [{ size: '250g' }, 85_000, true],
+      [{ size: '500g' }, 150_000, false],
     ]);
     expect(both.status).toBe(400);
     expect((both.body as ErrorBody).error.details?.map(({ path }) => path)).toEqual([

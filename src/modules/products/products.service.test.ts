@@ -64,8 +64,14 @@ const withOptions: CreateProductInput = {
   variant: undefined,
   options: [sizes],
   variants: [
-    { ...firstVariant, sku: 'GAYO-500', price: 150_000, optionValues: { size: '500g' } },
-    { ...firstVariant, optionValues: { size: '250g' } },
+    {
+      ...firstVariant,
+      sku: 'GAYO-500',
+      price: 150_000,
+      optionValues: { size: '500g' },
+      isActive: false,
+    },
+    { ...firstVariant, optionValues: { size: '250g' }, isActive: true },
   ],
 };
 
@@ -94,24 +100,31 @@ describe('createProduct', () => {
         widthCm: null,
         heightCm: null,
         optionValues: {},
+        isActive: true,
         sort: 0,
         pool: '[]',
       },
     ]);
   });
 
-  it('stores the options and one variant per combination, in option order', async () => {
+  it('stores the options and one variant per combination, in option order, some off sale', async () => {
     await createProduct(withOptions);
 
     const [data, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
     expect(data.options).toEqual([sizes]);
     expect(variants).toEqual([
-      expect.objectContaining({ sku: 'GAYO-250', optionValues: { size: '250g' }, sort: 0 }),
+      expect.objectContaining({
+        sku: 'GAYO-250',
+        optionValues: { size: '250g' },
+        sort: 0,
+        isActive: true,
+      }),
       expect.objectContaining({
         sku: 'GAYO-500',
         price: 150_000n,
         optionValues: { size: '500g' },
         sort: 1,
+        isActive: false,
       }),
     ]);
   });
@@ -122,7 +135,7 @@ describe('createProduct', () => {
       'a variant is not a combination',
       [
         ...(withOptions.variants ?? []),
-        { ...firstVariant, sku: 'X', optionValues: { size: '1kg' } },
+        { ...firstVariant, sku: 'X', optionValues: { size: '1kg' }, isActive: true },
       ],
       'body.variants.2.optionValues',
     ],
@@ -170,8 +183,8 @@ describe('createProduct', () => {
       ...withOptions,
       options: [grinds],
       variants: [
-        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' } },
-        { ...firstVariant, sku: 'GAYO-B', optionValues: { grind: 'ground' } },
+        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' }, isActive: true },
+        { ...firstVariant, sku: 'GAYO-B', optionValues: { grind: 'ground' }, isActive: true },
       ],
     });
 
@@ -196,8 +209,14 @@ describe('createProduct', () => {
       ...withOptions,
       options: [grinds],
       variants: [
-        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' } },
-        { ...firstVariant, sku: 'GAYO-B', stock: 3, optionValues: { grind: 'ground' } },
+        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' }, isActive: true },
+        {
+          ...firstVariant,
+          sku: 'GAYO-B',
+          stock: 3,
+          optionValues: { grind: 'ground' },
+          isActive: true,
+        },
       ],
     };
 

@@ -1,9 +1,16 @@
 import { createApp } from '@/app';
 import { env } from '@/config/env';
+import { jobs } from '@/jobs';
+import { createBoss } from '@/jobs/boss';
+import { startJobs, stopJobs } from '@/jobs/runner';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+const boss = createBoss();
+// Without the job runner, reservations never expire and payments aren't reconciled: don't serve.
+await startJobs(boss, jobs);
 
 const server = createApp().listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'server listening');
@@ -12,7 +19,10 @@ const server = createApp().listen(env.PORT, () => {
 function shutdown(signal: NodeJS.Signals): void {
   logger.info({ signal }, 'shutting down');
   server.close(() => {
-    void prisma.$disconnect().finally(() => process.exit(0));
+    void stopJobs(boss)
+      .catch((error: unknown) => logger.error({ err: error }, 'job runner did not stop cleanly'))
+      .finally(() => prisma.$disconnect())
+      .finally(() => process.exit(0));
   });
   // Don't hang forever on keep-alive connections.
   setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();

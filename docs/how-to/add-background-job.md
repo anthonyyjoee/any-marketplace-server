@@ -2,16 +2,16 @@
 
 Jobs run on pg-boss (stored in Postgres, schema `pgboss`). Examples: release expired stock reservations, complete shipped orders after 7 days, send emails, reconcile pending invoices with Xendit, daily database backup to R2.
 
-1. Create `src/jobs/<domain>.<action>.job.ts` exporting:
-   - `name` (for example `orders.complete-shipped`),
-   - a zod schema for the payload,
+1. Create `src/jobs/<domain>.<action>.job.ts` exporting the job from `defineJob` (`src/jobs/job.ts`):
+   - `name` (for example `orders.complete-shipped`), which is also its queue's name,
+   - `payload`, a zod schema for the job's data (`z.object({})` for a scheduled job),
    - `handler(payload)` that calls a **service** function. No business logic in the job file.
 2. Make the handler idempotent: running it twice must give the same result (check the current state before changing it).
-3. Register it in `src/jobs/index.ts`. First create its queue with `boss.createQueue(name)` (pg-boss 10 and later require it), then:
-   - one-off work: `boss.send(name, payload)` from the service that triggers it;
-   - scheduled work: `boss.schedule(name, '0 2 * * *', {}, { tz: 'Asia/Jakarta' })`.
-4. Set `retryLimit` and `retryBackoff` for anything that calls an outside service.
-5. Log start/finish with counts (`completed 12 orders`), never personal data.
+3. Add it to the list in `src/jobs/index.ts`. On start-up the runner creates its queue and a worker, so:
+   - one-off work: send it from the service that triggers it (`boss.send(name, payload)`);
+   - scheduled work: set `cron` (for example `'0 2 * * *'`). It runs in Asia/Jakarta time, and a run missed while the API was down happens once when it's back. Removing `cron` removes the schedule.
+4. Set `retry` (`{ limit, backoff }`) for anything that calls an outside service.
+5. The runner logs each job's name and duration, and the error when it fails. Log counts from the service (`completed 12 orders`), never personal data.
 6. Add a unit test for the service function the job calls.
 
 Note: the API on Render's free plan sleeps without traffic. The keep-alive ping keeps scheduled jobs running; if a job is missed, it must catch up on the next run (query by time, not "since last run").

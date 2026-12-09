@@ -57,6 +57,36 @@ describe('parseEnv', () => {
     );
   });
 
+  it('uses fake outside services unless a real provider is chosen', () => {
+    expect(parseEnv(validSource)).toMatchObject({
+      PAYMENT_PROVIDER: 'fake',
+      SHIPPING_PROVIDER: 'fake',
+      EMAIL_PROVIDER: 'fake',
+    });
+  });
+
+  it('requires the keys of each real provider', () => {
+    const real = {
+      PAYMENT_PROVIDER: 'xendit',
+      SHIPPING_PROVIDER: 'rajaongkir',
+      EMAIL_PROVIDER: 'resend',
+    };
+    const keys = {
+      XENDIT_SECRET_KEY: 'xnd_development_test',
+      XENDIT_CALLBACK_TOKEN: 'token',
+      RAJAONGKIR_API_KEY: 'key',
+      RESEND_API_KEY: 're_test',
+    };
+
+    expect(parseEnv({ ...validSource, ...real, ...keys })).toMatchObject({ ...real, ...keys });
+    expect(() => parseEnv({ ...validSource, ...real, XENDIT_SECRET_KEY: '' })).toThrow(
+      /XENDIT_SECRET_KEY: Required when PAYMENT_PROVIDER=xendit[\s\S]*XENDIT_CALLBACK_TOKEN[\s\S]*RAJAONGKIR_API_KEY[\s\S]*RESEND_API_KEY/,
+    );
+    expect(() => parseEnv({ ...validSource, XENDIT_SECRET_KEY: 'sk_live_wrong' })).toThrow(
+      'XENDIT_SECRET_KEY',
+    );
+  });
+
   it('splits CORS_ORIGINS into a list of origins', () => {
     const env = parseEnv({ ...validSource, CORS_ORIGINS: 'https://a.example, https://b.example' });
 

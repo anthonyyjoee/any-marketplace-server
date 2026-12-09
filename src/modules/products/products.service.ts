@@ -22,7 +22,7 @@ import type {
   UpdateProductInput,
   VariantInput,
 } from './products.schemas';
-import { matchCombinations } from './products.variants';
+import { matchCombinations, stockKey } from './products.variants';
 import type { OptionValues } from './products.variants';
 
 /** The unique indexes a product write can hit. */
@@ -132,6 +132,23 @@ async function assertSkusFree(variants: RequestedVariant[]): Promise<void> {
 }
 
 /**
+ * VALIDATION_ERROR when two variants of a physical product that draw from one stock pool (they
+ * differ only in options that don't split stock) are given different stock.
+ */
+function assertSharedStockAgrees(input: CreateProductInput, variants: RequestedVariant[]): void {
+  if (input.type !== 'physical') return;
+  const stocks = new Map<string, number>();
+  for (const { variant, optionValues, path } of [...variants].sort((a, b) => a.index - b.index)) {
+    const key = stockKey(input.options, optionValues);
+    const stock = stocks.get(key);
+    if (stock !== undefined && stock !== variant.stock) {
+      throw invalid(`${path}.stock`, 'Variants that share stock need the same stock');
+    }
+    stocks.set(key, variant.stock);
+  }
+}
+
+/**
  * Creates a product with its variant, or with its options and one variant per combination.
  * Digital products need a delivery method and physical ones a weight; slugs and SKUs must be
  * unused.
@@ -148,6 +165,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
     const [problem] = variantProblems(input.type, variant, path);
     if (problem) throw invalid(problem.path, problem.message);
   }
+  assertSharedStockAgrees(input, variants);
   await assertCategoryExists(input.categoryId);
   await assertSlugsFree(input.slug);
   await assertSkusFree(variants);
@@ -176,6 +194,7 @@ export async function createProduct(input: CreateProductInput): Promise<ProductD
         ...variantData(input.type, variant),
         optionValues,
         sort,
+        pool: stockKey(input.options, optionValues),
       })),
     ),
   );

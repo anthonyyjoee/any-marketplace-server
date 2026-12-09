@@ -56,6 +56,7 @@ const sizes = {
     { key: '250g', label: label('250 g', '250 g') },
     { key: '500g', label: label('500 g', '500 g') },
   ],
+  splitsStock: true,
 };
 /** With a size option: the 500 g variant first, to show they're stored in option order. */
 const withOptions: CreateProductInput = {
@@ -94,6 +95,7 @@ describe('createProduct', () => {
         heightCm: null,
         optionValues: {},
         sort: 0,
+        pool: '[]',
       },
     ]);
   });
@@ -152,6 +154,58 @@ describe('createProduct', () => {
     await expect(createProduct({ ...physical, variant: undefined })).rejects.toMatchObject({
       details: [{ path: 'body.variant' }],
     });
+  });
+
+  it('gives variants that differ only in an option that doesn’t split stock one pool', async () => {
+    const grinds = {
+      key: 'grind',
+      name: label('Gilingan', 'Grind'),
+      values: [
+        { key: 'whole', label: label('Biji utuh', 'Whole beans') },
+        { key: 'ground', label: label('Bubuk', 'Ground') },
+      ],
+      splitsStock: false,
+    };
+    await createProduct({
+      ...withOptions,
+      options: [grinds],
+      variants: [
+        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' } },
+        { ...firstVariant, sku: 'GAYO-B', optionValues: { grind: 'ground' } },
+      ],
+    });
+
+    const [, variants] = repository.insertProduct.mock.calls[0] as [NewProduct, NewVariant[]];
+    expect(variants.map(({ pool, stock }) => [pool, stock])).toEqual([
+      ['[]', 10],
+      ['[]', 10],
+    ]);
+  });
+
+  it('refuses different stock for variants that share a pool', async () => {
+    const grinds = {
+      key: 'grind',
+      name: label('Gilingan', 'Grind'),
+      values: [
+        { key: 'whole', label: label('Biji utuh', 'Whole beans') },
+        { key: 'ground', label: label('Bubuk', 'Ground') },
+      ],
+      splitsStock: false,
+    };
+    const input = {
+      ...withOptions,
+      options: [grinds],
+      variants: [
+        { ...firstVariant, sku: 'GAYO-A', optionValues: { grind: 'whole' } },
+        { ...firstVariant, sku: 'GAYO-B', stock: 3, optionValues: { grind: 'ground' } },
+      ],
+    };
+
+    await expect(createProduct(input)).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [{ path: 'body.variants.1.stock' }],
+    });
+    expect(repository.insertProduct).not.toHaveBeenCalled();
   });
 
   it('drops weight and size from a digital product', async () => {

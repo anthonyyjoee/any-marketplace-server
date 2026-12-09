@@ -2,7 +2,13 @@ import type { Localized } from '@/lib/localized';
 import type { ValidationIssue } from '@/lib/validate';
 
 export type OptionValue = { key: string; label: Localized };
-export type ProductOption = { key: string; name: Localized; values: OptionValue[] };
+export type ProductOption = {
+  key: string;
+  name: Localized;
+  values: OptionValue[];
+  /** False when every value draws from the same stock (a grind); unset counts as true. */
+  splitsStock?: boolean;
+};
 /** One value key per option key, e.g. `{ size: '500g', grind: 'whole' }`; `{}` without options. */
 export type OptionValues = Record<string, string>;
 
@@ -143,4 +149,54 @@ export function matchCombinations<V extends { optionValues: OptionValues }>(
     return { issue: { path: 'body.variants', message } };
   }
   return { variants: matched.sort((a, b) => a.sort - b.sort) };
+}
+
+/** Whether each value of the option has its own stock; options saved before the choice do. */
+export function splitsStock(option: Pick<ProductOption, 'splitsStock'>): boolean {
+  return option.splitsStock !== false;
+}
+
+/**
+ * The stock pool a combination draws from, as a key: its values of the options that split stock.
+ * Combinations that differ only in options that don't (a grind, gift wrap) get the same key.
+ */
+export function stockKey(options: ProductOption[], optionValues: OptionValues): string {
+  return JSON.stringify(
+    options
+      .filter(splitsStock)
+      .map((option) => (Object.hasOwn(optionValues, option.key) ? optionValues[option.key] : null)),
+  );
+}
+
+export type PoolChoice = {
+  /** The existing pool the key keeps, or null for a new pool with no stock. */
+  keep: string | null;
+  /** Other existing pools whose stock is added to it; they are left empty. */
+  merge: string[];
+};
+
+/**
+ * Which pool each stock key draws from after an options change, given every combination (in
+ * order) with its key and the pool its variant has now (null for a new one). A key keeps the first
+ * of its variants' pools that no earlier key took and folds the others into it, adding up their
+ * stock: an option stopped splitting stock. A key whose pools were all taken gets a new, empty
+ * one: an option started splitting stock, and its first value keeps what there was.
+ */
+export function planPools(
+  combos: { key: string; stockPoolId: string | null }[],
+): Map<string, PoolChoice> {
+  const poolsByKey = new Map<string, string[]>();
+  for (const { key, stockPoolId } of combos) {
+    const pools = poolsByKey.get(key) ?? [];
+    if (stockPoolId !== null && !pools.includes(stockPoolId)) pools.push(stockPoolId);
+    poolsByKey.set(key, pools);
+  }
+  const taken = new Set<string>();
+  const plan = new Map<string, PoolChoice>();
+  for (const [key, pools] of poolsByKey) {
+    const [keep = null, ...merge] = pools.filter((pool) => !taken.has(pool));
+    for (const pool of [...(keep === null ? [] : [keep]), ...merge]) taken.add(pool);
+    plan.set(key, { keep, merge });
+  }
+  return plan;
 }

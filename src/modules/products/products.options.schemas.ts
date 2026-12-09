@@ -36,6 +36,13 @@ const optionInput = z
       .min(1)
       .max(MAX_OPTION_VALUES)
       .refine(hasUniqueKeys, 'Each value needs its own key'),
+    splitsStock: z
+      .boolean()
+      .default(true)
+      .describe(
+        'Whether each value has its own stock (a size), or every value draws from the same ' +
+          'stock (a grind, gift wrap). Only physical products count stock.',
+      ),
   })
   .strict();
 

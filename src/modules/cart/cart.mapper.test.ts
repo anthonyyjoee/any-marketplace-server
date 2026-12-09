@@ -66,6 +66,39 @@ function cart(...lines: [Variant, number][]): CartWithLines {
   };
 }
 
+describe('lines that share a stock pool', () => {
+  const shared = { id: 'pool', stock: 5 };
+  const whole = variant({ id: '00000000-0000-4000-8000-000000000021', sku: 'WHOLE' });
+  const ground = variant({ id: '00000000-0000-4000-8000-000000000022', sku: 'GROUND' });
+  const withPool = (line: Variant, stock = shared.stock) => ({
+    ...line,
+    stockPool: { ...shared, stock },
+  });
+
+  it('lets each line hold what the pool has less what the others take', () => {
+    const response = toCartResponse(cart([withPool(whole), 2], [withPool(ground), 1]), 'id');
+
+    expect(response.items.map(({ maxQuantity, issue }) => [maxQuantity, issue])).toEqual([
+      [4, null],
+      [3, null],
+    ]);
+    expect(response.canCheckout).toBe(true);
+  });
+
+  it('marks every line over it when together they want more than the pool has', () => {
+    const response = toCartResponse(cart([withPool(whole), 4], [withPool(ground), 3]), 'id');
+
+    expect(response.items.map(({ issue }) => issue)).toEqual(['exceedsStock', 'exceedsStock']);
+    expect(response.canCheckout).toBe(false);
+  });
+
+  it('calls a line sold out only when the pool itself is empty', () => {
+    expect(lineIssue(withPool(whole), 1, 5)).toBe('exceedsStock');
+    expect(lineIssue(withPool(whole, 0), 1)).toBe('soldOut');
+    expect(maxQuantity(withPool(whole), 5)).toBe(0);
+  });
+});
+
 describe('cart lines', () => {
   it('holds as many as are in stock, unused keys, or the line limit for a file', () => {
     expect(maxQuantity(variant({ stock: 3 }))).toBe(3);

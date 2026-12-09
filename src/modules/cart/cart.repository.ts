@@ -81,6 +81,23 @@ export async function findLine(
   });
 }
 
+/**
+ * How many units the cart's other lines (not `variantId`'s) take from a stock pool: variants that
+ * differ only in an option that doesn't split stock share one.
+ */
+export async function countInPool(
+  db: Client,
+  cartId: string,
+  stockPoolId: string,
+  variantId: string,
+): Promise<number> {
+  const { _sum } = await db.cartItem.aggregate({
+    where: { cartId, variantId: { not: variantId }, variant: { stockPoolId } },
+    _sum: { quantity: true },
+  });
+  return _sum.quantity ?? 0;
+}
+
 export async function countLines(db: Client, cartId: string): Promise<number> {
   return db.cartItem.count({ where: { cartId } });
 }

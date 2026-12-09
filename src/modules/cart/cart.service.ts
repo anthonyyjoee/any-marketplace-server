@@ -5,6 +5,7 @@ import type { Locale } from '@/lib/localized';
 import { MAX_CART_LINES } from './cart.constants';
 import { maxQuantity, toCartResponse } from './cart.mapper';
 import {
+  countInPool,
   countLines,
   createLine,
   deleteCart,
@@ -16,7 +17,7 @@ import {
   setLineQuantity,
   upsertCart,
 } from './cart.repository';
-import type { CartOwner } from './cart.repository';
+import type { CartLineRow, CartOwner } from './cart.repository';
 import type { AddItemBody, CartResponse } from './cart.schemas';
 
 /** The owner's cart in one language; empty when they have none yet. */
@@ -25,6 +26,17 @@ export async function getCart(owner: CartOwner | null, locale: Locale): Promise<
 }
 
 const notInCart = () => new AppError('NOT_FOUND', 404, 'This line is not in the cart');
+
+type Client = Parameters<typeof countLines>[0];
+
+/** The most a line of `variant` in the cart can hold, given the cart's other lines. */
+async function available(db: Client, cartId: string, variant: CartLineRow['variant']) {
+  const others =
+    variant.product.type === 'physical'
+      ? await countInPool(db, cartId, variant.stockPool.id, variant.id)
+      : 0;
+  return maxQuantity(variant, others);
+}
 
 /** More than can be bought: `available` is the most the line can hold, `inCart` what it has. */
 function outOfStock(available: number, inCart: number): AppError {
@@ -45,12 +57,12 @@ export async function addItem(
   if (!variant || variant.product.status !== 'active' || !variant.isActive) {
     throw new AppError('NOT_FOUND', 404, 'This product is not on sale');
   }
-  const available = maxQuantity(variant);
   await prisma.$transaction(async (tx) => {
     const cart = await upsertCart(tx, owner);
     const line = await findLine(tx, cart.id, variantId);
     const inCart = line?.quantity ?? 0;
-    if (inCart + quantity > available) throw outOfStock(available, inCart);
+    const max = await available(tx, cart.id, variant);
+    if (inCart + quantity > max) throw outOfStock(max, inCart);
     if (line) {
       await setLineQuantity(tx, line.id, inCart + quantity);
       return;
@@ -72,8 +84,8 @@ export async function updateItem(
 ): Promise<CartResponse> {
   const line = owner ? await findOwnedLine(owner, lineId) : null;
   if (!owner || !line) throw notInCart();
-  const available = maxQuantity(line.variant);
-  if (quantity > available) throw outOfStock(available, line.quantity);
+  const max = await available(prisma, line.cartId, line.variant);
+  if (quantity > max) throw outOfStock(max, line.quantity);
   await setLineQuantity(prisma, line.id, quantity);
   return getCart(owner, locale);
 }
@@ -108,8 +120,8 @@ export async function mergeGuestCart(
       const line = await findLine(tx, cart.id, item.variantId);
       const total = (line?.quantity ?? 0) + item.quantity;
       // A sold-out line keeps its quantity, so the cart can say it's sold out.
-      const available = maxQuantity(item.variant);
-      const quantity = available > 0 ? Math.min(total, available) : total;
+      const max = await available(tx, cart.id, item.variant);
+      const quantity = max > 0 ? Math.min(total, max) : total;
       if (line) {
         await setLineQuantity(tx, line.id, quantity);
       } else if (lines < MAX_CART_LINES) {

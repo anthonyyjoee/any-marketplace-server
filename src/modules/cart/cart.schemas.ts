@@ -57,7 +57,10 @@ export const cartLine = registry.register(
       .int()
       .min(0)
       .max(MAX_LINE_QUANTITY)
-      .describe('The most this line can hold now: stock, unused keys or the line limit'),
+      .describe(
+        'The most this line can hold now: stock (less what other lines take from the same ' +
+          'stock pool), unused keys or the line limit',
+      ),
     lineTotal: amount.describe('price × quantity'),
     issue: z
       .enum(LINE_ISSUES)
@@ -118,7 +121,7 @@ registry.registerPath({
   tags: ['Cart'],
   summary: 'Add to the cart',
   description:
-    `Adds a variant on sale, or more of one already in the cart, up to what is in stock (CART-2): 409 \`OUT_OF_STOCK\` with \`details: { available, inCart }\` beyond that, 409 \`CART_FULL\` past ${MAX_CART_LINES} lines. A guest without a cart gets one and the \`cart_token\` cookie. ` +
+    `Adds a variant on sale, or more of one already in the cart, up to what is in stock (CART-2), counting other lines that draw from the same stock pool: 409 \`OUT_OF_STOCK\` with \`details: { available, inCart }\` beyond that, 409 \`CART_FULL\` past ${MAX_CART_LINES} lines. A guest without a cart gets one and the \`cart_token\` cookie. ` +
     mutationErrors,
   security: cartSecurity,
   request: {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { revalidateStore } from '@/lib/revalidate';
-import { buildProduct, buildVariant } from '@test/factories/products';
+import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
 import type { OptionsChange } from './products.repository';
@@ -84,7 +84,20 @@ describe('setProductOptions', () => {
         ['["250g"]', { keep: product.variants[0]?.stockPoolId, merge: [] }],
         ['["500g"]', { keep: null, merge: [] }],
       ]),
+      unlinkImages: [],
     });
+  });
+
+  it('unlinks the images of option values that are gone', async () => {
+    const dark = buildImage({ id: 'dark', optionKey: 'roast', optionValue: 'dark' });
+    const light = buildImage({ id: 'light', optionKey: 'roast', optionValue: 'light' });
+    const plain = buildImage({ id: 'plain' });
+    const product = buildProduct({ images: [dark, light, plain] });
+    repository.findProductById.mockResolvedValue(product);
+
+    await setProductOptions(product.id, { options: [option('roast', ['dark', 'medium'])] });
+
+    expect(savedChange().unlinkImages).toEqual(['light']);
   });
 
   it('gives values of an option that doesn’t split stock one pool, adding up their stock', async () => {

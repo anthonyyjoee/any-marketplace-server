@@ -182,15 +182,19 @@ model StockPool {
 }
 
 model ProductImage {
-  id        String   @id @default(uuid()) @db.Uuid
-  productId String   @map("product_id") @db.Uuid
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   /// Base URL without size; files are <url>-<width>.webp for 320, 640, 960 and 1280 px.
-  url       String
-  altId     String   @default("") @map("alt_id")
-  altEn     String   @default("") @map("alt_en")
-  sort      Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  url         String
+  altId       String   @default("") @map("alt_id")
+  altEn       String   @default("") @map("alt_en")
+  /// With optionValue: the gallery shows this image when the buyer picks that value, e.g. roast
+  /// `dark`. Both are set or neither is (a check constraint enforces it).
+  optionKey   String?  @map("option_key")
+  optionValue String?  @map("option_value")
+  sort        Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([productId, sort])
   @@map("product_images")

@@ -43,6 +43,8 @@ export function buildImage(overrides: Partial<ProductImage> = {}): ProductImage 
     url: 'https://images.example.test/uploads/7c9e6679-7425-40de-944b-e07fc1f90ae7',
     altId: 'Biji kopi Gayo',
     altEn: 'Gayo coffee beans',
+    optionKey: null,
+    optionValue: null,
     sort: 0,
     createdAt: CREATED_AT,
     ...overrides,

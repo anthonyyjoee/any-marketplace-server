@@ -24,7 +24,7 @@ vi.mock('@/lib/revalidate', async (importOriginal) => ({
 const options = [{ key: 'size', name: { id: 'Ukuran', en: 'Size' }, values: [] }];
 const original = buildProduct({
   options,
-  images: [buildImage()],
+  images: [buildImage({ optionKey: 'size', optionValue: '250g' })],
   variants: [
     buildVariant({ sku: 'gayo-250', optionValues: { size: '250g' }, stock: 10 }),
     buildVariant({ id: 'second', sku: 'GAYO-500', optionValues: { size: '500g' }, sort: 1 }),
@@ -75,7 +75,17 @@ describe('duplicateProduct', () => {
       slugId: 'kopi-gayo-salinan',
       slugEn: 'gayo-coffee-copy',
       options,
-      images: { create: [{ url: original.images[0]?.url, altId: 'Biji kopi Gayo', sort: 0 }] },
+      images: {
+        create: [
+          {
+            url: original.images[0]?.url,
+            altId: 'Biji kopi Gayo',
+            optionKey: 'size',
+            optionValue: '250g',
+            sort: 0,
+          },
+        ],
+      },
     });
     // Each copied variant names its original's pool, so variants that shared one still do.
     expect(insertedVariants()).toEqual([

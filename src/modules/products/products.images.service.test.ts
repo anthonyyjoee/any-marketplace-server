@@ -90,6 +90,36 @@ describe('updateProductImage', () => {
     });
   });
 
+  it('links an image to an option value, and unlinks it with null', async () => {
+    const roast = {
+      key: 'roast',
+      name: { id: 'Sangrai', en: 'Roast' },
+      values: [{ key: 'dark', label: { id: 'Gelap', en: 'Dark' } }],
+    };
+    repository.findProductById.mockResolvedValue(
+      buildProduct({ options: [roast], images: [first, second] }),
+    );
+
+    await updateProductImage('id', first.id, { option: { key: 'roast', value: 'dark' } });
+    await updateProductImage('id', first.id, { option: null });
+
+    expect(images.updateImageById).toHaveBeenNthCalledWith(1, 'id', first.id, {
+      optionKey: 'roast',
+      optionValue: 'dark',
+    });
+    expect(images.updateImageById).toHaveBeenNthCalledWith(2, 'id', first.id, {
+      optionKey: null,
+      optionValue: null,
+    });
+  });
+
+  it('refuses a value the product’s options don’t have', async () => {
+    await expect(
+      updateProductImage('id', first.id, { option: { key: 'roast', value: 'dark' } }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    expect(images.updateImageById).not.toHaveBeenCalled();
+  });
+
   it('throws NOT_FOUND for an image of another product', async () => {
     await expect(updateProductImage('id', UPLOAD_ID, { alt: noAlt })).rejects.toMatchObject({
       code: 'NOT_FOUND',

@@ -34,11 +34,22 @@ export function toAdminVariant(variant: DetailVariant): AdminVariantResponse {
   };
 }
 
+/** The option value an image is shown for, if any. */
+export function imageOption(image: {
+  optionKey: string | null;
+  optionValue: string | null;
+}): { key: string; value: string } | null {
+  return image.optionKey === null || image.optionValue === null
+    ? null
+    : { key: image.optionKey, value: image.optionValue };
+}
+
 export function toAdminImage(image: ProductImage): AdminProductImageResponse {
   return {
     id: image.id,
     url: image.url,
     alt: { id: image.altId, en: image.altEn },
+    option: imageOption(image),
     sort: image.sort,
   };
 }

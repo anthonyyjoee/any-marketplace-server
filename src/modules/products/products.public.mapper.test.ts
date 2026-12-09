@@ -101,8 +101,20 @@ function page(overrides: Partial<StoreProductRow> = {}): StoreProductRow {
       options: [SIZE, GRIND],
     }),
     images: [
-      { url: 'https://images.example.test/uploads/a', altId: 'Biji kopi', altEn: '' },
-      { url: 'https://images.example.test/uploads/b', altId: '', altEn: 'A cup' },
+      {
+        url: 'https://images.example.test/uploads/a',
+        altId: 'Biji kopi',
+        altEn: '',
+        optionKey: null,
+        optionValue: null,
+      },
+      {
+        url: 'https://images.example.test/uploads/b',
+        altId: '',
+        altEn: 'A cup',
+        optionKey: 'size',
+        optionValue: '1kg',
+      },
     ],
     variants: [
       {
@@ -138,8 +150,12 @@ describe('toPublicProduct', () => {
       description: 'Coffee from Gayo.',
       seo: { title: 'Gayo Coffee Beans', description: null },
       images: [
-        { url: 'https://images.example.test/uploads/a', alt: 'Gayo Coffee' },
-        { url: 'https://images.example.test/uploads/b', alt: 'A cup' },
+        { url: 'https://images.example.test/uploads/a', alt: 'Gayo Coffee', option: null },
+        {
+          url: 'https://images.example.test/uploads/b',
+          alt: 'A cup',
+          option: { key: 'size', value: '1kg' },
+        },
       ],
       options: [
         {

@@ -12,6 +12,7 @@ import {
   PUBLIC_PRODUCT_SORTS,
   SEARCH_MAX_LENGTH,
 } from './products.constants';
+import { imageOptionResponse } from './products.schemas';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const UUID_LIST = new RegExp(`^${UUID}(,${UUID}){0,${MAX_PRODUCT_IDS - 1}}$`);
@@ -49,6 +50,15 @@ export const storeImageResponse = registry.register(
   z.object({
     url: z.url().describe('Base URL (API contract)'),
     alt: z.string().describe("Falls back to the product's name"),
+  }),
+);
+
+export const storeGalleryImageResponse = registry.register(
+  'StoreGalleryImage',
+  z.object({
+    url: z.url().describe('Base URL (API contract)'),
+    alt: z.string().describe("Falls back to the product's name"),
+    option: imageOptionResponse,
   }),
 );
 
@@ -121,7 +131,9 @@ export const publicProductResponse = registry.register(
     seo: z
       .object({ title: z.string().nullable(), description: z.string().nullable() })
       .describe('Set by the admin; null means use the name or the description'),
-    images: z.array(storeImageResponse).describe('In gallery order'),
+    images: z
+      .array(storeGalleryImageResponse)
+      .describe('In gallery order; show the first with `option` when the buyer picks that value'),
     options: z.array(storeOptionResponse),
     variants: z.array(storeVariantResponse).describe('The variants on sale'),
     ...priceSummary,

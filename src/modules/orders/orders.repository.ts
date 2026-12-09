@@ -91,3 +91,23 @@ export async function markReservationsReleased(
 ): Promise<void> {
   await tx.stockReservation.updateMany({ where: { id: { in: ids } }, data: { releasedAt: at } });
 }
+
+/** Orders still waiting for payment that were placed before `before`, oldest first. */
+export async function findUnpaidOrdersBefore(
+  before: Date,
+  limit: number,
+): Promise<OrderWithLatestPayment[]> {
+  return prisma.order.findMany({
+    where: { status: 'pending_payment', createdAt: { lte: before } },
+    include: withLatestPayment,
+    orderBy: { createdAt: 'asc' },
+    take: limit,
+  });
+}
+
+export async function updatePaymentStatus(
+  id: string,
+  status: 'pending' | 'paid' | 'expired' | 'failed',
+): Promise<void> {
+  await prisma.payment.update({ where: { id }, data: { status } });
+}

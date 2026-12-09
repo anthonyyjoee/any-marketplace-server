@@ -17,12 +17,14 @@ const repository = vi.hoisted(() => ({
 const cancel = vi.hoisted(() => ({ cancelUnpaidOrderIn: vi.fn() }));
 const stock = vi.hoisted(() => ({ takeStock: vi.fn() }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
+const downloads = vi.hoisted(() => ({ createDownloads: vi.fn() }));
 const tx = vi.hoisted(() => ({ tx: true }) as never);
 
 vi.mock('./orders.repository', () => repository);
 vi.mock('./orders.cancel.service', () => cancel);
 vi.mock('@/modules/products/products.stock.service', () => stock);
 vi.mock('@/modules/audit/audit.service', () => audit);
+vi.mock('@/modules/downloads/downloads.service', () => downloads);
 
 const now = new Date('2026-12-10T10:30:00Z');
 const paidAt = new Date('2026-12-10T10:20:00Z');
@@ -88,6 +90,7 @@ describe('applyPaymentUpdate when paid', () => {
       before: { status: 'pending_payment' },
       after: { status: 'paid' },
     });
+    expect(downloads.createDownloads).toHaveBeenCalledWith(tx, 'order-1');
   });
 
   it('changes nothing for an order already paid', async () => {
@@ -124,6 +127,7 @@ describe('applyPaymentUpdate when paid', () => {
         after: { status: 'paid', reason: 'late payment' },
       }),
     );
+    expect(downloads.createDownloads).toHaveBeenCalledWith(tx, 'order-1');
   });
 
   it('keeps a cancelled order cancelled, payment recorded, when its stock is gone', async () => {
@@ -140,6 +144,7 @@ describe('applyPaymentUpdate when paid', () => {
     );
     expect(repository.updateOrder).not.toHaveBeenCalled();
     expect(repository.markReservationsHeld).not.toHaveBeenCalled();
+    expect(downloads.createDownloads).not.toHaveBeenCalled();
   });
 
   it('ignores a payment whose amount differs', async () => {

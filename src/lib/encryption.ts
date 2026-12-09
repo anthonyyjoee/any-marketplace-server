@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 
 import { env } from '@/config/env';
 
@@ -7,8 +14,10 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 /** Leads every stored value, so a later key or algorithm can be told apart. */
 const FORMAT = 'v1';
+/** 128 bits of HMAC-SHA256: short enough for a URL, far beyond guessing. */
+const SIGNATURE_BYTES = 16;
 
-type Keys = { encryption: Buffer; fingerprint: Buffer };
+type Keys = { encryption: Buffer; fingerprint: Buffer; signing: Buffer };
 let keys: Keys | undefined;
 
 /** One key per purpose, derived from ENCRYPTION_KEY, so neither use weakens the other. */
@@ -17,7 +26,11 @@ function derivedKeys(): Keys {
     const secret = Buffer.from(env.ENCRYPTION_KEY, 'base64');
     const derive = (purpose: string): Buffer =>
       Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), purpose, 32));
-    keys = { encryption: derive('encryption'), fingerprint: derive('fingerprint') };
+    keys = {
+      encryption: derive('encryption'),
+      fingerprint: derive('fingerprint'),
+      signing: derive('signing'),
+    };
   }
   return keys;
 }
@@ -59,4 +72,29 @@ export function decryptSecret(stored: string): string {
  */
 export function fingerprintSecret(plain: string): string {
   return createHmac('sha256', derivedKeys().fingerprint).update(plain, 'utf8').digest('hex');
+}
+
+function signatureOf(value: string): Buffer {
+  return createHmac('sha256', derivedKeys().signing)
+    .update(value, 'utf8')
+    .digest()
+    .subarray(0, SIGNATURE_BYTES);
+}
+
+/**
+ * Signs text handed out in a link, so it can be trusted when it comes back: `<text>.<signature>`.
+ * The text itself stays readable; sign only what may be seen.
+ */
+export function signValue(value: string): string {
+  return `${value}.${signatureOf(value).toString('base64url')}`;
+}
+
+/** The text `signValue` signed; null when the signature is missing or doesn't match. */
+export function readSignedValue(signed: string): string | null {
+  const dot = signed.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const value = signed.slice(0, dot);
+  const given = Buffer.from(signed.slice(dot + 1), 'base64url');
+  const expected = signatureOf(value);
+  return given.length === expected.length && timingSafeEqual(given, expected) ? value : null;
 }

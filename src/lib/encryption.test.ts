@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { decryptSecret, encryptSecret, fingerprintSecret } from './encryption';
+import {
+  decryptSecret,
+  encryptSecret,
+  fingerprintSecret,
+  readSignedValue,
+  signValue,
+} from './encryption';
 
 const KEY = 'ABCD-EFGH-1234-5678';
 
@@ -36,5 +42,28 @@ describe('fingerprintSecret', () => {
     expect(fingerprintSecret(KEY)).toBe(fingerprintSecret(KEY));
     expect(fingerprintSecret(KEY)).not.toBe(fingerprintSecret(`${KEY}9`));
     expect(fingerprintSecret(KEY)).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('signValue', () => {
+  it('round-trips through readSignedValue, always signing the same way', () => {
+    const signed = signValue('download.a1');
+
+    expect(signed).toMatch(/^download\.a1\.[\w-]{22}$/);
+    expect(signValue('download.a1')).toBe(signed);
+    expect(readSignedValue(signed)).toBe('download.a1');
+  });
+
+  it.each([
+    ['a changed value', (signed: string) => signed.replace('a1', 'a2')],
+    [
+      'a changed signature',
+      (signed: string) => `${signed.slice(0, -1)}${signed.endsWith('A') ? 'B' : 'A'}`,
+    ],
+    ['a cut signature', (signed: string) => signed.slice(0, -4)],
+    ['no signature', () => 'download.a1'],
+    ['nothing', () => ''],
+  ])('refuses %s', (_case, change) => {
+    expect(readSignedValue(change(signValue('download.a1')))).toBeNull();
   });
 });

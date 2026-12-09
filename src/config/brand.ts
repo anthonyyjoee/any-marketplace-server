@@ -1,6 +1,7 @@
 /**
  * What identifies the store in emails and invoices. Keep it in step with the store's own
- * `src/config/brand.ts` (name, colour, contact) and its public/brand/ files.
+ * `src/config/brand.ts` (name, colour, contact) and its public/brand/ files, and with the auth
+ * email templates in supabase/templates/.
  */
 export const brand = {
   name: 'Any Marketplace',

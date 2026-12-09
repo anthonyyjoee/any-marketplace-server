@@ -6,10 +6,15 @@ import { RESERVATION_MINUTES } from './orders.constants';
 import { nextOrderNumber, orderNumberPrefix } from './orders.numbers';
 import {
   findLastOrderNumber,
+  findOrderByIdempotencyKey,
   insertOrder,
+  insertPayment,
   insertReservations,
   lockOrderNumbering,
 } from './orders.repository';
+import type { OrderWithLatestPayment } from './orders.repository';
+
+export type { OrderWithLatestPayment };
 
 /** A line as the order keeps it: what was bought, copied so catalog edits never change it. */
 export type OrderLineDraft = {
@@ -38,6 +43,8 @@ export type ShippingAddressSnapshot = {
 
 export type OrderDraft = {
   userId: string | null;
+  /** The checkout request's Idempotency-Key. */
+  idempotencyKey: string | null;
   contact: { email: string; name: string; phone: string };
   locale: Locale;
   lines: OrderLineDraft[];
@@ -89,6 +96,7 @@ export async function createOrder(
   const order = await insertOrder(tx, {
     number,
     userId: draft.userId,
+    idempotencyKey: draft.idempotencyKey,
     ...draft.contact,
     locale: draft.locale,
     subtotal,
@@ -112,4 +120,23 @@ export async function createOrder(
       })),
   );
   return { ...order, subtotal, shippingCost, total: subtotal + shippingCost, reservedUntil };
+}
+
+/** The order a checkout with this Idempotency-Key created, with its latest payment. */
+export async function findOrderForIdempotencyKey(
+  key: string,
+): Promise<OrderWithLatestPayment | null> {
+  return findOrderByIdempotencyKey(key);
+}
+
+/** Records the payment started for an order at its provider. */
+export async function recordPayment(payment: {
+  orderId: string;
+  provider: 'xendit' | 'fake';
+  providerRef: string;
+  amount: bigint;
+  checkoutUrl: string;
+  expiresAt: Date;
+}): Promise<void> {
+  await insertPayment(payment);
 }

@@ -10,6 +10,7 @@ import {
   countLines,
   createLine,
   deleteCart,
+  deleteCartOf,
   deleteOwnedLine,
   findCart,
   findLine,
@@ -39,6 +40,11 @@ export async function readCartForCheckout(
 ): Promise<{ rows: CartLineRow[]; cart: CartResponse }> {
   const found = await findCart(owner, tx);
   return { rows: found?.items ?? [], cart: toCartResponse(found, locale) };
+}
+
+/** Empties the owner's cart once its lines became an order. */
+export async function emptyCart(owner: CartOwner): Promise<void> {
+  await deleteCartOf(owner);
 }
 
 const notInCart = () => new AppError('NOT_FOUND', 404, 'This line is not in the cart');

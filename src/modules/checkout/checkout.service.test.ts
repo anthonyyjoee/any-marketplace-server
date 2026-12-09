@@ -75,6 +75,7 @@ const shippingInput: CheckoutShipping = {
 const input: PlaceOrderInput = {
   owner: { userId: 'user-1' },
   userId: 'user-1',
+  idempotencyKey: null,
   locale: 'id',
   contact: { email: 'budi@example.com', name: 'Budi', phone: '+6281234567890' },
   shipping: shippingInput,

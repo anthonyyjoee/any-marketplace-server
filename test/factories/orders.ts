@@ -45,9 +45,16 @@ export async function createOrder(
   });
 }
 
-/** Deletes factory orders with their items, payments and refunds. */
+/** Deletes factory orders with their items, payments, refunds and audit records. */
 export async function deleteTestOrders(): Promise<void> {
   const where = { order: { email: { endsWith: TEST_EMAIL_DOMAIN } } };
+  const orders = await prisma.order.findMany({
+    where: where.order,
+    select: { id: true },
+  });
+  await prisma.auditLog.deleteMany({
+    where: { entity: 'order', entityId: { in: orders.map(({ id }) => id) } },
+  });
   await prisma.refund.deleteMany({ where: { payment: where } });
   await prisma.payment.deleteMany({ where });
   await prisma.licenseKey.deleteMany({ where: { orderItem: where } });

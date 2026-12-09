@@ -304,6 +304,8 @@ model Order {
   trackingNo      String?            @map("tracking_no")
   /// Internal notes from the admin; never shown to the customer.
   notes           String?
+  /// The checkout request's Idempotency-Key, so a repeated submit returns this order.
+  idempotencyKey  String?            @unique @map("idempotency_key")
   paidAt          DateTime?          @map("paid_at") @db.Timestamptz
   shippedAt       DateTime?          @map("shipped_at") @db.Timestamptz
   completedAt     DateTime?          @map("completed_at") @db.Timestamptz
@@ -351,6 +353,8 @@ model OrderItem {
 
 enum PaymentProvider {
   xendit
+  /// PAYMENT_PROVIDER=fake: development and tests only.
+  fake
 
   @@map("payment_provider")
 }

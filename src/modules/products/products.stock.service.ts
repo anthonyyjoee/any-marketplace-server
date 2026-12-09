@@ -2,7 +2,7 @@ import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { recordAudit } from '@/modules/audit/audit.service';
 
-import { takeFromPool } from './products.stock.repository';
+import { giveBackToPool, takeFromPool } from './products.stock.repository';
 
 /** Units of a variant an order takes from (or gives back to) the variant's stock pool. */
 export type StockLine = { variantId: string; poolId: string; quantity: number };
@@ -41,6 +41,28 @@ export async function takeStock(
       action: 'stock.update',
       before: { stock: left + quantity },
       after: { stock: left, orderNumber: context.orderNumber },
+    });
+  }
+}
+
+/**
+ * Gives an order's stock back (it was cancelled or its reservation expired): each pool once, with
+ * an audit record. The caller makes sure it happens once per reservation.
+ */
+export async function returnStock(
+  tx: Transaction,
+  lines: StockLine[],
+  context: StockContext,
+): Promise<void> {
+  for (const { variantId, poolId, quantity } of byPool(lines)) {
+    const stock = await giveBackToPool(tx, poolId, quantity);
+    await recordAudit(tx, {
+      actorId: context.actorId,
+      entity: 'product_variant',
+      entityId: variantId,
+      action: 'stock.update',
+      before: { stock: stock - quantity },
+      after: { stock, orderNumber: context.orderNumber },
     });
   }
 }

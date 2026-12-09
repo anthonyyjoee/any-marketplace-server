@@ -10,3 +10,15 @@ export const RESERVATION_MINUTES = 30;
 
 /** Postgres advisory lock taken while numbering an order, so two orders never get one number. */
 export const ORDER_NUMBER_LOCK = 724_001;
+
+/** Every order status, in the order an order moves through them. */
+export const ORDER_STATUSES = [
+  'pending_payment',
+  'paid',
+  'processing',
+  'shipped',
+  'delivered',
+  'completed',
+  'cancelled',
+  'refunded',
+] as const;

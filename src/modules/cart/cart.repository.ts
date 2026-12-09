@@ -129,3 +129,8 @@ export async function deleteOwnedLine(owner: CartOwner, id: string): Promise<boo
 export async function deleteCart(db: Client, id: string): Promise<void> {
   await db.cart.delete({ where: { id } });
 }
+
+/** Deletes the owner's cart with its lines, if they have one. */
+export async function deleteCartOf(owner: CartOwner): Promise<void> {
+  await prisma.cart.deleteMany({ where: owner });
+}

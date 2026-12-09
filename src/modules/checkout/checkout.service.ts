@@ -19,6 +19,8 @@ export type PlaceOrderInput = {
   contact: CheckoutContact;
   /** Required when the cart has a physical item; ignored otherwise. */
   shipping: CheckoutShipping | null;
+  /** The request's Idempotency-Key, saved on the order; null when placed some other way. */
+  idempotencyKey: string | null;
 };
 
 export type PlacedOrder = CreatedOrder & { lines: OrderLineDraft[] };
@@ -88,6 +90,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlacedOrder> {
     const lines = current.rows.map(toOrderLine);
     const order = await createOrder(tx, {
       userId: input.userId,
+      idempotencyKey: input.idempotencyKey,
       contact: input.contact,
       locale: input.locale,
       lines,

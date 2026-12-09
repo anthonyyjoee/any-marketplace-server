@@ -14,7 +14,7 @@ describe('orders.release-expired', () => {
   });
 
   it('releases expired orders', async () => {
-    await releaseExpiredOrdersJob.handler({});
+    await releaseExpiredOrdersJob.handler({}, { jobId: 'job-1' });
 
     expect(expiry.releaseExpiredOrders).toHaveBeenCalled();
   });

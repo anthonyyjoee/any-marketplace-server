@@ -43,7 +43,7 @@ async function registerJob(boss: JobBoss, job: JobDefinition): Promise<void> {
   }
   await boss.work(job.name, async (batch) => {
     for (const item of batch) {
-      await runJob(job, item.data);
+      await runJob(job, item.data, item.id);
     }
   });
   if (job.cron) {
@@ -53,10 +53,10 @@ async function registerJob(boss: JobBoss, job: JobDefinition): Promise<void> {
 }
 
 /** Runs one job; a thrown error fails it, and pg-boss retries it if its queue allows. */
-export async function runJob(job: JobDefinition, data: unknown): Promise<void> {
+export async function runJob(job: JobDefinition, data: unknown, jobId: string): Promise<void> {
   const startedAt = Date.now();
   try {
-    await job.handler(job.payload.parse(data));
+    await job.handler(job.payload.parse(data), { jobId });
   } catch (error) {
     logger.error({ err: error, job: job.name }, 'job failed');
     throw error;

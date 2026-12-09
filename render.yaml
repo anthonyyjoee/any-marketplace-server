@@ -64,6 +64,10 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: STORE_URL
+        sync: false
 
   - type: web
     name: any-marketplace-api-production
@@ -120,4 +124,8 @@ services:
       - key: EMAIL_PROVIDER
         sync: false
       - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: STORE_URL
         sync: false

@@ -6,7 +6,7 @@ import { defineJob } from './job';
 import type { JobBoss } from './runner';
 import { runJob, startJobs, stopJobs } from './runner';
 
-type Worker = (batch: { data: unknown }[]) => Promise<void>;
+type Worker = (batch: { id: string; data: unknown }[]) => Promise<void>;
 
 function fakeBoss(options: { queues?: string[]; schedules?: string[] } = {}) {
   const workers = new Map<string, Worker>();
@@ -89,15 +89,18 @@ describe('startJobs', () => {
     expect(boss.unschedule).toHaveBeenCalledWith('tests.removed', '');
   });
 
-  it('hands every job of a batch to the handler', async () => {
+  it('hands every job of a batch to the handler, with its id', async () => {
     const { asBoss, workers } = fakeBoss();
     const handler = vi.fn(() => Promise.resolve());
     await startJobs(asBoss, [testJob({ handler })]);
 
-    await workers.get('tests.count')?.([{ data: { count: 1 } }, { data: { count: 2 } }]);
+    await workers.get('tests.count')?.([
+      { id: 'job-1', data: { count: 1 } },
+      { id: 'job-2', data: { count: 2 } },
+    ]);
 
     expect(handler).toHaveBeenCalledTimes(2);
-    expect(handler).toHaveBeenLastCalledWith({ count: 2 });
+    expect(handler).toHaveBeenLastCalledWith({ count: 2 }, { jobId: 'job-2' });
   });
 });
 
@@ -105,7 +108,7 @@ describe('runJob', () => {
   it('fails a job whose payload is invalid without running the handler', async () => {
     const handler = vi.fn(() => Promise.resolve());
 
-    await expect(runJob(testJob({ handler }), { count: 'one' })).rejects.toThrow();
+    await expect(runJob(testJob({ handler }), { count: 'one' }, 'job-1')).rejects.toThrow();
 
     expect(handler).not.toHaveBeenCalled();
   });
@@ -113,7 +116,7 @@ describe('runJob', () => {
   it('fails the job when the handler throws, so pg-boss can retry it', async () => {
     const job = testJob({ handler: () => Promise.reject(new Error('provider down')) });
 
-    await expect(runJob(job, { count: 1 })).rejects.toThrow('provider down');
+    await expect(runJob(job, { count: 1 }, 'job-1')).rejects.toThrow('provider down');
   });
 });
 

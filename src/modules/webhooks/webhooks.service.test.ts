@@ -12,9 +12,11 @@ const repository = vi.hoisted(() => ({
   claimWebhookEvent: vi.fn(),
   markWebhookEventProcessed: vi.fn(),
 }));
+const orders = vi.hoisted(() => ({ applyPaymentUpdate: vi.fn() }));
 const tx = vi.hoisted(() => ({ tx: true }));
 
 vi.mock('./webhooks.repository', () => repository);
+vi.mock('@/modules/orders/orders.payment.service', () => orders);
 vi.mock('@/lib/db', () => ({
   prisma: { $transaction: (work: (client: object) => unknown) => work(tx) },
 }));
@@ -51,7 +53,7 @@ afterEach(() => {
 });
 
 describe('receivePaymentCallback', () => {
-  it('records a new event and marks it processed', async () => {
+  it('records a new event, applies it and marks it processed', async () => {
     xenditReading(() => callback);
 
     const outcome = await receivePaymentCallback('xendit', request, now);
@@ -62,6 +64,11 @@ describe('receivePaymentCallback', () => {
       eventId: 'invoice:inv-1:PAID',
       type: 'invoice.paid',
     });
+    expect(orders.applyPaymentUpdate).toHaveBeenCalledWith(
+      tx,
+      { provider: 'xendit', state: callback.payment, raw: callback.raw },
+      now,
+    );
     expect(repository.markWebhookEventProcessed).toHaveBeenCalledWith(tx, 'event-1', now);
   });
 
@@ -72,6 +79,15 @@ describe('receivePaymentCallback', () => {
     const outcome = await receivePaymentCallback('xendit', request, now);
 
     expect(outcome).toBe('duplicate');
+    expect(orders.applyPaymentUpdate).not.toHaveBeenCalled();
+    expect(repository.markWebhookEventProcessed).not.toHaveBeenCalled();
+  });
+
+  it('leaves the event unprocessed when applying it fails, so a retry applies it', async () => {
+    xenditReading(() => callback);
+    orders.applyPaymentUpdate.mockRejectedValue(new Error('database down'));
+
+    await expect(receivePaymentCallback('xendit', request, now)).rejects.toThrow('database down');
     expect(repository.markWebhookEventProcessed).not.toHaveBeenCalled();
   });
 

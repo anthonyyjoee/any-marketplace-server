@@ -9,6 +9,7 @@ import { meRouter } from '@/modules/profiles/profiles.routes';
 import { adminSettingsRouter } from '@/modules/settings/settings.routes';
 import { shippingRouter } from '@/modules/shipping/shipping.routes';
 import { adminUploadsRouter } from '@/modules/uploads/uploads.routes';
+import { webhooksRouter } from '@/modules/webhooks/webhooks.routes';
 
 /** Every versioned endpoint, mounted at `/api/v1` by createApp. */
 export const apiRouter = Router();
@@ -20,6 +21,7 @@ apiRouter.use('/content', contentRouter);
 apiRouter.use('/cart', cartRouter);
 apiRouter.use('/shipping', shippingRouter);
 apiRouter.use('/checkout', checkoutRouter);
+apiRouter.use('/webhooks', webhooksRouter);
 apiRouter.use('/admin/uploads', adminUploadsRouter);
 apiRouter.use('/admin/categories', adminCategoriesRouter);
 apiRouter.use('/admin/products', adminProductsRouter);

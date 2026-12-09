@@ -103,6 +103,25 @@
           "totalPages"
         ]
       },
+      "WebhookReceipt": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "True when this event was handled before; nothing changed"
+          }
+        },
+        "required": [
+          "received",
+          "duplicate"
+        ]
+      },
       "UploadedImage": {
         "type": "object",
         "properties": {
@@ -2039,6 +2058,124 @@
     "parameters": {}
   },
   "paths": {
+    "/api/v1/webhooks/xendit": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Receive a Xendit invoice callback",
+        "description": "Called by Xendit, not by the store. The `x-callback-token` header must be the account’s webhook verification token (401 otherwise). Each event is handled once: a repeat answers 200 with `duplicate: true` and changes nothing (CHK-4). 404 while the API doesn’t take payments through Xendit.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "x-callback-token",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The invoice id"
+                  },
+                  "external_id": {
+                    "type": "string",
+                    "description": "Our order number"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "PAID",
+                      "SETTLED",
+                      "EXPIRED"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "payment_method": {
+                    "type": "string"
+                  },
+                  "payment_channel": {
+                    "type": "string"
+                  },
+                  "paid_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "id",
+                  "external_id",
+                  "status",
+                  "amount"
+                ],
+                "additionalProperties": {},
+                "description": "Xendit’s invoice callback; other fields are kept as sent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The callback was handled, now or before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WebhookReceipt"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/uploads": {
       "post": {
         "tags": [

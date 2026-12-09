@@ -1,20 +1,29 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import type {
+  CallbackRequest,
   CreatePaymentRequest,
+  PaymentCallback,
   PaymentProvider,
   PaymentState,
   PaymentStatus,
 } from '../payment.provider';
-import { PaymentProviderError } from '../payment.provider';
-import { errorSchema, invoiceSchema } from './xendit.schemas';
-import type { XenditInvoice } from './xendit.schemas';
+import { PaymentCallbackError, PaymentProviderError } from '../payment.provider';
+import { errorSchema, invoiceCallbackSchema, invoiceSchema } from './xendit.schemas';
+import type { XenditInvoice, XenditInvoiceCallback } from './xendit.schemas';
 
 export const XENDIT_BASE_URL = 'https://api.xendit.co';
 
 /** Long enough for Xendit on a slow day, short enough that checkout doesn't hang. */
 const TIMEOUT_MS = 15_000;
 
+/** The header Xendit sends the account's webhook verification token in. */
+export const XENDIT_CALLBACK_TOKEN_HEADER = 'x-callback-token';
+
 export type XenditConfig = {
   secretKey: string;
+  /** The webhook verification token from the Xendit dashboard; without it, callbacks are refused. */
+  callbackToken?: string;
   baseUrl?: string;
   /** For tests; defaults to the global fetch. */
   fetch?: typeof fetch;
@@ -28,12 +37,12 @@ const STATUSES: Record<XenditInvoice['status'], PaymentStatus> = {
 };
 
 /** Xendit returns payment channels in capitals (`BCA`, `QRIS`); the method only when it differs. */
-function methodOf(invoice: XenditInvoice): string | null {
+function methodOf(invoice: XenditInvoiceCallback): string | null {
   const parts = [invoice.payment_method, invoice.payment_channel].filter(Boolean);
   return parts.length > 0 ? [...new Set(parts)].join(' ') : null;
 }
 
-function toPaymentState(invoice: XenditInvoice): PaymentState {
+function toPaymentState(invoice: XenditInvoice | XenditInvoiceCallback): PaymentState {
   return {
     providerRef: invoice.id,
     orderNumber: invoice.external_id,
@@ -63,6 +72,36 @@ function invoiceBody(request: CreatePaymentRequest) {
     success_redirect_url: request.returnUrl,
     failure_redirect_url: request.returnUrl,
     locale: request.locale,
+  };
+}
+
+/** Compares in constant time, so the token can't be guessed from how long a refusal takes. */
+function sameToken(given: string, expected: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value).digest();
+  return timingSafeEqual(digest(given), digest(expected));
+}
+
+/**
+ * Reads an invoice callback once its token matches. One invoice reaches each status once, and
+ * Xendit repeats a callback with the same body, so the invoice and status name the event.
+ */
+function parseInvoiceCallback(
+  request: CallbackRequest,
+  token: string | undefined,
+): PaymentCallback {
+  const given = request.headers[XENDIT_CALLBACK_TOKEN_HEADER];
+  if (!token || typeof given !== 'string' || !sameToken(given, token)) {
+    throw new PaymentCallbackError('unauthenticated', 'Xendit callback token missing or wrong');
+  }
+  const invoice = invoiceCallbackSchema.safeParse(request.body);
+  if (!invoice.success) {
+    throw new PaymentCallbackError('invalid', 'Not a Xendit invoice callback');
+  }
+  return {
+    eventId: `invoice:${invoice.data.id}:${invoice.data.status}`,
+    type: `invoice.${invoice.data.status.toLowerCase()}`,
+    payment: toPaymentState(invoice.data),
+    raw: invoice.data,
   };
 }
 
@@ -111,6 +150,9 @@ export function createXenditPayment(config: XenditConfig): PaymentProvider {
       return toPaymentState(
         await request('GET', `/v2/invoices/${encodeURIComponent(providerRef)}`),
       );
+    },
+    parseCallback(callbackRequest) {
+      return parseInvoiceCallback(callbackRequest, config.callbackToken);
     },
   };
 }

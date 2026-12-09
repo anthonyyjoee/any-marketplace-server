@@ -5,6 +5,7 @@ import { ok } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
 import {
+  cartOwner,
   clearCartCookie,
   hashCartToken,
   newCartToken,
@@ -23,13 +24,6 @@ type UpdateRequest = ValidatedRequest<{
   query: typeof cartQuery;
   body: typeof updateItemBody;
 }>;
-
-/** A signed-in customer's cart; otherwise the guest's by their cookie, if they have one. */
-export function cartOwner(req: Request): CartOwner | null {
-  if (req.user) return { userId: req.user.id };
-  const token = readCartToken(req);
-  return token ? { guestTokenHash: hashCartToken(token) } : null;
-}
 
 /**
  * The cart a change goes to. A guest gets a cookie for 30 more days, and a new token when they

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Transaction } from '@/lib/db';
 
-import { takeStock } from './products.stock.service';
+import { returnStock, takeStock } from './products.stock.service';
 
-const repository = vi.hoisted(() => ({ takeFromPool: vi.fn() }));
+const repository = vi.hoisted(() => ({ takeFromPool: vi.fn(), giveBackToPool: vi.fn() }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 
 vi.mock('./products.stock.repository', () => repository);
@@ -65,5 +65,30 @@ describe('takeStock', () => {
         context,
       ),
     ).rejects.toMatchObject({ code: 'OUT_OF_STOCK', status: 409, details: { variantId: 'v2' } });
+  });
+});
+
+describe('returnStock', () => {
+  it('gives each pool back what its lines took, with an audit record', async () => {
+    repository.giveBackToPool.mockResolvedValue(7);
+
+    await returnStock(
+      tx,
+      [
+        { variantId: 'v1', poolId: 'pool-a', quantity: 2 },
+        { variantId: 'v2', poolId: 'pool-a', quantity: 1 },
+      ],
+      context,
+    );
+
+    expect(repository.giveBackToPool).toHaveBeenCalledExactlyOnceWith(tx, 'pool-a', 3);
+    expect(audit.recordAudit).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        entityId: 'v1',
+        before: { stock: 4 },
+        after: { stock: 7, orderNumber: 'INV-20261210-0001' },
+      }),
+    );
   });
 });

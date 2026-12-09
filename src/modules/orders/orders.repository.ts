@@ -1,4 +1,5 @@
-import type { Prisma } from '@/generated/prisma/client';
+import type { OrderStatus, Prisma } from '@/generated/prisma/client';
+import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 
 import { ORDER_NUMBER_LOCK } from './orders.constants';
@@ -28,4 +29,65 @@ export async function insertReservations(
   rows: Prisma.StockReservationCreateManyInput[],
 ): Promise<void> {
   if (rows.length > 0) await tx.stockReservation.createMany({ data: rows });
+}
+
+const withLatestPayment = {
+  payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+} as const satisfies Prisma.OrderInclude;
+
+export type OrderWithLatestPayment = Prisma.OrderGetPayload<{ include: typeof withLatestPayment }>;
+
+export async function findOrderByIdempotencyKey(
+  key: string,
+): Promise<OrderWithLatestPayment | null> {
+  return prisma.order.findUnique({ where: { idempotencyKey: key }, include: withLatestPayment });
+}
+
+export async function insertPayment(data: Prisma.PaymentUncheckedCreateInput): Promise<void> {
+  await prisma.payment.create({ data });
+}
+
+/** Locks the order row until the transaction ends; null when there is none. */
+export async function lockOrder(
+  tx: Transaction,
+  id: string,
+): Promise<{ number: string; status: OrderStatus } | null> {
+  const [row] = await tx.$queryRaw<{ number: string; status: OrderStatus }[]>`
+    SELECT number, status FROM orders WHERE id = ${id}::uuid FOR UPDATE`;
+  return row ?? null;
+}
+
+export async function updateOrder(
+  tx: Transaction,
+  id: string,
+  data: Prisma.OrderUncheckedUpdateInput,
+): Promise<void> {
+  await tx.order.update({ where: { id }, data });
+}
+
+export type HeldReservation = { id: string; variantId: string; quantity: number; poolId: string };
+
+/** The order's reservations not yet released, with the pool each variant draws from now. */
+export async function findHeldReservations(
+  tx: Transaction,
+  orderId: string,
+): Promise<HeldReservation[]> {
+  const rows = await tx.stockReservation.findMany({
+    where: { orderId, releasedAt: null },
+    select: {
+      id: true,
+      variantId: true,
+      quantity: true,
+      variant: { select: { stockPoolId: true } },
+    },
+  });
+  return rows.map(({ variant, ...row }) => ({ ...row, poolId: variant.stockPoolId }));
+}
+
+export async function markReservationsReleased(
+  tx: Transaction,
+  ids: string[],
+  at: Date,
+): Promise<void> {
+  await tx.stockReservation.updateMany({ where: { id: { in: ids } }, data: { releasedAt: at } });
 }

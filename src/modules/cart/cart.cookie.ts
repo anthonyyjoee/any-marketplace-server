@@ -5,6 +5,7 @@ import type { Request, Response } from 'express';
 import { env } from '@/config/env';
 
 import { CART_COOKIE, CART_COOKIE_MAX_AGE_MS, CART_COOKIE_PATH } from './cart.constants';
+import type { CartOwner } from './cart.repository';
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[\w-]{43}$/;
@@ -48,4 +49,11 @@ export function setCartCookie(res: Response, token: string): void {
 /** Removes the guest cart cookie, once its cart is merged into an account. */
 export function clearCartCookie(res: Response): void {
   res.clearCookie(CART_COOKIE, cookieOptions());
+}
+
+/** A signed-in customer's cart; otherwise the guest's by their cookie, if they have one. */
+export function cartOwner(req: Request): CartOwner | null {
+  if (req.user) return { userId: req.user.id };
+  const token = readCartToken(req);
+  return token ? { guestTokenHash: hashCartToken(token) } : null;
 }

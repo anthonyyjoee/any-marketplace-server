@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import { cartRouter } from '@/modules/cart/cart.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/categories.routes';
+import { checkoutRouter } from '@/modules/checkout/checkout.routes';
 import { adminContentRouter, contentRouter } from '@/modules/content/content.routes';
 import { adminProductsRouter, productsRouter } from '@/modules/products/products.routes';
 import { meRouter } from '@/modules/profiles/profiles.routes';
@@ -18,6 +19,7 @@ apiRouter.use('/products', productsRouter);
 apiRouter.use('/content', contentRouter);
 apiRouter.use('/cart', cartRouter);
 apiRouter.use('/shipping', shippingRouter);
+apiRouter.use('/checkout', checkoutRouter);
 apiRouter.use('/admin/uploads', adminUploadsRouter);
 apiRouter.use('/admin/categories', adminCategoriesRouter);
 apiRouter.use('/admin/products', adminProductsRouter);

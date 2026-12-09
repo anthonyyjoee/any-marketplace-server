@@ -52,8 +52,11 @@
                   "CART_NOT_READY",
                   "CART_CHANGED",
                   "SHIPPING_RATE_CHANGED",
+                  "IDEMPOTENCY_KEY_REUSED",
+                  "CHECKOUT_IN_PROGRESS",
                   "RATE_LIMITED",
                   "SHIPPING_PROVIDER_ERROR",
+                  "PAYMENT_PROVIDER_ERROR",
                   "INTERNAL_ERROR"
                 ]
               },
@@ -1554,6 +1557,190 @@
           "en"
         ],
         "description": "The content in each language; null until it is first saved"
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "contact": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "maxLength": 254,
+                "format": "email"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+62[1-9]\\d{7,12}$",
+                "description": "E.164, e.g. +6281234567890"
+              }
+            },
+            "required": [
+              "email",
+              "name",
+              "phone"
+            ],
+            "additionalProperties": false,
+            "description": "Who the order is for; guests give it at checkout (CHK-1)"
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "recipient": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "phone": {
+                "type": "string",
+                "pattern": "^\\+62[1-9]\\d{7,12}$",
+                "description": "E.164, e.g. +6281234567890"
+              },
+              "line": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Street, number, RT/RW and other details"
+              },
+              "destination": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "province": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "district": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "subdistrict": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "postalCode": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "province",
+                  "city",
+                  "district",
+                  "subdistrict",
+                  "postalCode"
+                ],
+                "additionalProperties": false,
+                "description": "The destination picked from `GET /api/v1/shipping/destinations`"
+              },
+              "courier": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "`courier` of the rate picked from `POST /api/v1/shipping/rates`"
+              },
+              "service": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50,
+                "description": "`service` of that rate"
+              }
+            },
+            "required": [
+              "recipient",
+              "phone",
+              "line",
+              "destination",
+              "courier",
+              "service"
+            ],
+            "additionalProperties": false,
+            "description": "Required when the cart has a physical item; null for a digital-only cart"
+          },
+          "returnUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri",
+            "description": "The store page the payment page sends the customer back to; `order` is added"
+          }
+        },
+        "required": [
+          "contact",
+          "shipping",
+          "returnUrl"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutResult": {
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string",
+            "description": "Also the invoice number, e.g. INV-20261210-0001"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah, shipping included"
+          },
+          "checkoutUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The payment page to send the customer to; null only while a repeat is placed"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the payment and the held stock expire"
+          }
+        },
+        "required": [
+          "orderNumber",
+          "status",
+          "total",
+          "checkoutUrl",
+          "expiresAt"
+        ]
       },
       "AdminCategory": {
         "type": "object",
@@ -5560,6 +5747,134 @@
           },
           "403": {
             "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checkout": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Place an order and start its payment",
+        "description": "Turns the signed-in customer’s cart (or the guest cart of the `cart_token` cookie) into an order waiting for payment, holds its stock for 30 minutes and starts a Xendit invoice that expires with it (CHK-1–3). Send the customer to `checkoutUrl`; the order is marked paid only by Xendit’s callback. 201 for a new order; 200 with the same order for a repeated `Idempotency-Key`. 409: `CART_EMPTY`, `CART_NOT_READY` (`details.lines`), `CART_CHANGED`, `OUT_OF_STOCK`, `SHIPPING_RATE_CHANGED` (pick a service again), `IDEMPOTENCY_KEY_REUSED`, `CHECKOUT_IN_PROGRESS`. 502 `PAYMENT_PROVIDER_ERROR`: nothing was ordered, the cart is kept.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{8,100}$",
+              "description": "One per checkout attempt; repeating it returns the same order"
+            },
+            "required": true,
+            "description": "One per checkout attempt; repeating it returns the same order",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order a previous submit with this key placed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The order, waiting for payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CheckoutResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service failed",
             "content": {
               "application/json": {
                 "schema": {

@@ -42,6 +42,7 @@ function orderInput(owner: PlaceOrderInput['owner'], withShipping = true): Place
   return {
     owner,
     userId: null,
+    idempotencyKey: null,
     locale: 'en',
     contact: { email: `guest${TEST_EMAIL_DOMAIN}`, name: 'Budi', phone: '+6281234567890' },
     shipping: withShipping

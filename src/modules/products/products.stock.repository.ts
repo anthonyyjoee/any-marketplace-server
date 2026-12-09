@@ -16,3 +16,17 @@ export async function takeFromPool(
   });
   return pool?.stock ?? null;
 }
+
+/** Puts `quantity` back into a stock pool; the stock it then holds. */
+export async function giveBackToPool(
+  tx: Transaction,
+  poolId: string,
+  quantity: number,
+): Promise<number> {
+  const pool = await tx.stockPool.update({
+    where: { id: poolId },
+    data: { stock: { increment: quantity } },
+    select: { stock: true },
+  });
+  return pool.stock;
+}

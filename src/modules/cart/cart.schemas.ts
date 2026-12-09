@@ -164,3 +164,19 @@ registry.registerPath({
     ...errorResponses(400, 401, 403, 404),
   },
 });
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/cart/merge',
+  tags: ['Cart'],
+  summary: 'Merge the guest cart after sign-in',
+  description:
+    'Call it right after sign-in, with the access token and the `cart_token` cookie: the guest cart joins the account’s (a variant in both gets the quantities added, up to the stock), is deleted, and the cookie is cleared (CART-1). Without a guest cart it returns the account’s cart. ' +
+    mutationErrors,
+  security: [{ [bearerAuth.name]: [], [cartCookieAuth.name]: [] }],
+  request: { query: cartQuery },
+  responses: {
+    200: dataResponse('The account’s cart', cartResponse),
+    ...errorResponses(400, 401, 403),
+  },
+});

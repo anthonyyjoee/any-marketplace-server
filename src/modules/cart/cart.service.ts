@@ -7,6 +7,7 @@ import { maxQuantity, toCartResponse } from './cart.mapper';
 import {
   countLines,
   createLine,
+  deleteCart,
   deleteOwnedLine,
   findCart,
   findLine,
@@ -83,5 +84,40 @@ export async function removeItem(
   locale: Locale,
 ): Promise<CartResponse> {
   if (!owner || !(await deleteOwnedLine(owner, lineId))) throw notInCart();
+  return getCart(owner, locale);
+}
+
+/**
+ * Moves a guest's cart into the account they just signed in to (CART-1): a variant in both gets
+ * the quantities added, up to what is in stock, and lines past the cart's limit are dropped. The
+ * guest cart is then deleted. Without one, this is the account's cart as it is.
+ */
+export async function mergeGuestCart(
+  userId: string,
+  guestTokenHash: string | null,
+  locale: Locale,
+): Promise<CartResponse> {
+  const owner = { userId };
+  if (!guestTokenHash) return getCart(owner, locale);
+  await prisma.$transaction(async (tx) => {
+    const guest = await findCart({ guestTokenHash }, tx);
+    if (!guest) return;
+    const cart = await upsertCart(tx, owner);
+    let lines = await countLines(tx, cart.id);
+    for (const item of guest.items) {
+      const line = await findLine(tx, cart.id, item.variantId);
+      const total = (line?.quantity ?? 0) + item.quantity;
+      // A sold-out line keeps its quantity, so the cart can say it's sold out.
+      const available = maxQuantity(item.variant);
+      const quantity = available > 0 ? Math.min(total, available) : total;
+      if (line) {
+        await setLineQuantity(tx, line.id, quantity);
+      } else if (lines < MAX_CART_LINES) {
+        await createLine(tx, cart.id, item.variantId, quantity);
+        lines += 1;
+      }
+    }
+    await deleteCart(tx, guest.id);
+  });
   return getCart(owner, locale);
 }

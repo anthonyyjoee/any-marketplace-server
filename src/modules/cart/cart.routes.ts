@@ -1,9 +1,9 @@
 import { Router } from 'express';
 
-import { optionalAuth } from '@/lib/auth/middleware';
+import { optionalAuth, requireAuth } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
-import { add, get, remove, update } from './cart.controller';
+import { add, get, merge, remove, update } from './cart.controller';
 import { requireStoreOrigin } from './cart.origin';
 import { addItemBody, cartLineParams, cartQuery, updateItemBody } from './cart.schemas';
 
@@ -19,3 +19,4 @@ cartRouter.patch(
   update,
 );
 cartRouter.delete('/items/:id', validate({ params: cartLineParams, query: cartQuery }), remove);
+cartRouter.post('/merge', requireAuth, validate({ query: cartQuery }), merge);

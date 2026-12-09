@@ -296,8 +296,8 @@ model Order {
   currency        String             @default("IDR")
   /// Language of the customer's emails and invoice.
   locale          Locale
-  /// Snapshot of the address at checkout (recipient, phone, province, city, district, postal code,
-  /// line, rajaOngkirCityId); null when the order has no physical items.
+  /// Snapshot of the address at checkout (recipient, phone, province, city, district, subdistrict,
+  /// postal code, line, rajaongkirDestinationId); null when the order has no physical items.
   shippingAddress Json?              @map("shipping_address")
   courier         String?
   courierService  String?            @map("courier_service")
@@ -446,26 +446,29 @@ model Download {
 
 /// A customer's saved shipping address.
 model Address {
-  id               String   @id @default(uuid()) @db.Uuid
-  userId           String   @map("user_id") @db.Uuid
-  user             Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  recipient        String
+  id                      String   @id @default(uuid()) @db.Uuid
+  userId                  String   @map("user_id") @db.Uuid
+  user                    Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipient               String
   /// E.164.
-  phone            String
-  province         String
+  phone                   String
+  province                String
   /// City or regency.
-  city             String
-  /// Kecamatan; collected for the shipping label (rates are city to city).
-  district         String
-  postalCode       String   @map("postal_code")
+  city                    String
+  /// Kecamatan.
+  district                String
+  /// Kelurahan or desa; null when the destination RajaOngkir returned has none.
+  subdistrict             String?
+  postalCode              String   @map("postal_code")
   /// Street, number, RT/RW and other details.
-  line             String
-  /// RajaOngkir's id for the city, used to calculate rates.
-  rajaongkirCityId Int      @map("rajaongkir_city_id")
+  line                    String
+  /// RajaOngkir's id for the destination the customer searched for and picked; rates are
+  /// calculated to it.
+  rajaongkirDestinationId Int      @map("rajaongkir_destination_id")
   /// At most one per user (a partial unique index enforces it).
-  isDefault        Boolean  @default(false) @map("is_default")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  isDefault               Boolean  @default(false) @map("is_default")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@index([userId])
   @@map("addresses")

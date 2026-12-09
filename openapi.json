@@ -49,6 +49,7 @@
                   "OUT_OF_STOCK",
                   "CART_FULL",
                   "RATE_LIMITED",
+                  "SHIPPING_PROVIDER_ERROR",
                   "INTERNAL_ERROR"
                 ]
               },
@@ -151,6 +152,152 @@
           "filename",
           "sizeBytes",
           "contentType"
+        ]
+      },
+      "ShippingRatesRequest": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "province": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "id",
+              "province",
+              "city"
+            ],
+            "additionalProperties": false,
+            "description": "The destination the customer picked from the search"
+          },
+          "weightG": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "description": "Total weight in grams: the cart’s `weightG`"
+          }
+        },
+        "required": [
+          "destination",
+          "weightG"
+        ],
+        "additionalProperties": false
+      },
+      "ShippingDestination": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "RajaOngkir destination id; send it back for rates and orders"
+          },
+          "label": {
+            "type": "string",
+            "description": "The whole place in one line, for the search results"
+          },
+          "province": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string",
+            "description": "Kecamatan"
+          },
+          "subdistrict": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kelurahan or desa, when there is one"
+          },
+          "postalCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "province",
+          "city",
+          "district",
+          "subdistrict",
+          "postalCode"
+        ]
+      },
+      "ShippingRate": {
+        "type": "object",
+        "properties": {
+          "courier": {
+            "type": "string",
+            "description": "Courier code, or `flat` for the store’s flat rate"
+          },
+          "courierName": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string",
+            "description": "The courier’s service code, e.g. `REG`"
+          },
+          "description": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "etd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Estimated delivery time as the courier words it"
+          }
+        },
+        "required": [
+          "courier",
+          "courierName",
+          "service",
+          "description",
+          "cost",
+          "etd"
+        ]
+      },
+      "ShippingRates": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "live",
+              "flat"
+            ],
+            "description": "`flat` when live rates were unavailable and the flat rate for the zone applies"
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingRate"
+            },
+            "description": "Cheapest first"
+          }
+        },
+        "required": [
+          "source",
+          "rates"
         ]
       },
       "ShippingOrigin": {
@@ -1815,6 +1962,120 @@
           },
           "415": {
             "description": "Uploaded file is not an accepted type (`UNSUPPORTED_MEDIA_TYPE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/destinations": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Search shipping destinations",
+        "description": "Kelurahan matching the search, for the address form. Debounce it: each new search uses the shipping provider’s daily quota.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "description": "Part of a kelurahan, kecamatan or city name, or a postal code"
+            },
+            "required": true,
+            "description": "Part of a kelurahan, kecamatan or city name, or a postal code",
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching destinations, at most 10",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ShippingDestination"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipping/rates": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Get shipping rates",
+        "description": "Services of the couriers the store offers, from its origin to the destination (SHP-1). When they are unavailable, the store’s flat rate for the zone instead.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShippingRatesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ShippingRates"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
             "content": {
               "application/json": {
                 "schema": {

@@ -7,6 +7,8 @@ import { findSettingValue, saveSettingValue } from './settings.repository';
 import { shippingSettings } from './settings.schemas';
 import type { AdminShippingSettings, ShippingSettings } from './settings.schemas';
 
+export type { ShippingSettings };
+
 /** The store's shipping settings, or the defaults until the admin saves them. */
 export async function getShippingSettings(): Promise<ShippingSettings> {
   const stored = await findSettingValue('shipping');

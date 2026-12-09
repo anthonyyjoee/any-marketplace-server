@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   'OUT_OF_STOCK',
   'CART_FULL',
   'RATE_LIMITED',
+  'SHIPPING_PROVIDER_ERROR',
   'INTERNAL_ERROR',
 ] as const;
 

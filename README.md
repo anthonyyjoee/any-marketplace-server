@@ -82,6 +82,9 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `STORAGE_PUBLIC_URL` | API | `http://127.0.0.1:54321/storage/v1/object/public/images` | The public bucket's custom domain, `https://images.<domain>` |
 | `ENCRYPTION_KEY` | API | Any `openssl rand -base64 32` | A new `openssl rand -base64 32` per environment; never change it once license keys are stored |
 | `STORE_REVALIDATE_URL`, `REVALIDATE_SECRET` | API | Empty, unless the store runs too | The site's `https://<domain>/api/revalidate`, and the same secret the store has (`openssl rand -base64 32`) |
+| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | API | `fake`, or `xendit` with test-mode keys | `xendit`; the secret key and webhook verification token from **Xendit → Settings → Developers** (test mode until the business is approved) |
+| `SHIPPING_PROVIDER`, `RAJAONGKIR_API_KEY` | API | `fake`, or `rajaongkir` with a key | `rajaongkir`; the key from the RajaOngkir dashboard (collaborator.komerce.id) |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY` | API | `fake`, or `resend` with a key | `resend`; a key from **Resend → API Keys**, with the store's domain verified |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |

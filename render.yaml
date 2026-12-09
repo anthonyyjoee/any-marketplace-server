@@ -50,6 +50,20 @@ services:
         sync: false
       - key: REVALIDATE_SECRET
         sync: false
+      - key: PAYMENT_PROVIDER
+        sync: false
+      - key: XENDIT_SECRET_KEY
+        sync: false
+      - key: XENDIT_CALLBACK_TOKEN
+        sync: false
+      - key: SHIPPING_PROVIDER
+        sync: false
+      - key: RAJAONGKIR_API_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
 
   - type: web
     name: any-marketplace-api-production
@@ -92,4 +106,18 @@ services:
       - key: STORE_REVALIDATE_URL
         sync: false
       - key: REVALIDATE_SECRET
+        sync: false
+      - key: PAYMENT_PROVIDER
+        sync: false
+      - key: XENDIT_SECRET_KEY
+        sync: false
+      - key: XENDIT_CALLBACK_TOKEN
+        sync: false
+      - key: SHIPPING_PROVIDER
+        sync: false
+      - key: RAJAONGKIR_API_KEY
+        sync: false
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: RESEND_API_KEY
         sync: false

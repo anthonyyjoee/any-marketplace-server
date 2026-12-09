@@ -15,6 +15,13 @@ function optional<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 }
 
+/** The keys each real outside-service provider needs. */
+const providerKeys = [
+  ['PAYMENT_PROVIDER', 'xendit', ['XENDIT_SECRET_KEY', 'XENDIT_CALLBACK_TOKEN']],
+  ['SHIPPING_PROVIDER', 'rajaongkir', ['RAJAONGKIR_API_KEY']],
+  ['EMAIL_PROVIDER', 'resend', ['RESEND_API_KEY']],
+] as const;
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -57,10 +64,37 @@ const envSchema = z
      */
     STORE_REVALIDATE_URL: optional(z.url({ protocol: /^https?$/ })),
     REVALIDATE_SECRET: optional(z.string().min(32)),
+    /**
+     * Outside services. `fake` (the default) answers in-process, for development and tests; a real
+     * provider needs its keys, checked below.
+     */
+    PAYMENT_PROVIDER: z.enum(['xendit', 'fake']).default('fake'),
+    /** Xendit secret API key: xnd_development_… in test mode, xnd_production_… live. */
+    XENDIT_SECRET_KEY: optional(z.string().startsWith('xnd_')),
+    /** Xendit's webhook verification token, sent with every callback as `x-callback-token`. */
+    XENDIT_CALLBACK_TOKEN: optional(z.string().min(1)),
+    SHIPPING_PROVIDER: z.enum(['rajaongkir', 'fake']).default('fake'),
+    /** RajaOngkir shipping cost API key. */
+    RAJAONGKIR_API_KEY: optional(z.string().min(1)),
+    EMAIL_PROVIDER: z.enum(['resend', 'fake']).default('fake'),
+    /** Resend API key (re_…). */
+    RESEND_API_KEY: optional(z.string().startsWith('re_')),
   })
   .refine((env) => !env.STORE_REVALIDATE_URL === !env.REVALIDATE_SECRET, {
     message: 'Set both STORE_REVALIDATE_URL and REVALIDATE_SECRET, or neither',
     path: ['REVALIDATE_SECRET'],
+  })
+  .superRefine((env, ctx) => {
+    for (const [selector, provider, keys] of providerKeys) {
+      if (env[selector] !== provider) continue;
+      for (const key of keys.filter((name) => !env[name])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `Required when ${selector}=${provider}`,
+        });
+      }
+    }
   });
 
 export type Env = z.infer<typeof envSchema>;

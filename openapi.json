@@ -18,6 +18,12 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "description": "A Supabase access token."
+      },
+      "cartCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "cart_token",
+        "description": "The guest cart, set by the API on the first item added"
       }
     },
     "schemas": {
@@ -1237,6 +1243,179 @@
           "name",
           "slug",
           "sort"
+        ]
+      },
+      "CartLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "digital"
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "description": "The product page’s slug in the requested language"
+          },
+          "name": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ]
+            },
+            "description": "The chosen value of each option, e.g. Size: 250 g; empty without options"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "alt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "alt"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "description": "Whole rupiah per unit, as it is now"
+          },
+          "compareAtPrice": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Whole rupiah"
+          },
+          "weightG": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Grams per unit; null for digital items"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99,
+            "description": "The most this line can hold now: stock, unused keys or the line limit"
+          },
+          "lineTotal": {
+            "type": "integer",
+            "description": "price × quantity"
+          },
+          "issue": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "unavailable",
+              "soldOut",
+              "exceedsStock",
+              null
+            ],
+            "description": "Why the line can’t be bought as it is: no longer on sale, sold out, or more than is in stock"
+          }
+        },
+        "required": [
+          "id",
+          "variantId",
+          "productId",
+          "type",
+          "slug",
+          "name",
+          "options",
+          "sku",
+          "image",
+          "price",
+          "compareAtPrice",
+          "weightG",
+          "quantity",
+          "maxQuantity",
+          "lineTotal",
+          "issue"
+        ]
+      },
+      "Cart": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Units over every line, for the cart badge"
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Lines without an issue only"
+          },
+          "weightG": {
+            "type": "integer",
+            "description": "Grams of the physical lines without an issue"
+          },
+          "hasPhysical": {
+            "type": "boolean",
+            "description": "Whether checkout needs an address and a courier"
+          },
+          "canCheckout": {
+            "type": "boolean",
+            "description": "Some lines, none with an issue"
+          }
+        },
+        "required": [
+          "items",
+          "itemCount",
+          "subtotal",
+          "weightG",
+          "hasPhysical",
+          "canCheckout"
         ]
       }
     },
@@ -5341,6 +5520,78 @@
           },
           "400": {
             "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Get the cart",
+        "description": "The signed-in customer’s cart, or the guest cart of the `cart_token` cookie, with prices and stock as they are now (CART-1). Empty when there is none yet.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cartCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Cart"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
             "content": {
               "application/json": {
                 "schema": {

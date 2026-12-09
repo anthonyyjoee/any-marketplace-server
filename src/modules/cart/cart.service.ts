@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import type { Locale } from '@/lib/localized';
 
@@ -20,9 +21,24 @@ import {
 import type { CartLineRow, CartOwner } from './cart.repository';
 import type { AddItemBody, CartResponse } from './cart.schemas';
 
+export type { CartLineRow, CartOwner };
+
 /** The owner's cart in one language; empty when they have none yet. */
 export async function getCart(owner: CartOwner | null, locale: Locale): Promise<CartResponse> {
   return toCartResponse(owner ? await findCart(owner) : null, locale);
+}
+
+/**
+ * The cart as checkout reads it, in checkout's transaction when given one: its rows, and the
+ * cart as the store shows it (totals, and any line that can't be bought).
+ */
+export async function readCartForCheckout(
+  owner: CartOwner,
+  locale: Locale,
+  tx?: Transaction,
+): Promise<{ rows: CartLineRow[]; cart: CartResponse }> {
+  const found = await findCart(owner, tx);
+  return { rows: found?.items ?? [], cart: toCartResponse(found, locale) };
 }
 
 const notInCart = () => new AppError('NOT_FOUND', 404, 'This line is not in the cart');

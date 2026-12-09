@@ -48,6 +48,10 @@
                   "STOCK_CHANGED",
                   "OUT_OF_STOCK",
                   "CART_FULL",
+                  "CART_EMPTY",
+                  "CART_NOT_READY",
+                  "CART_CHANGED",
+                  "SHIPPING_RATE_CHANGED",
                   "RATE_LIMITED",
                   "SHIPPING_PROVIDER_ERROR",
                   "INTERNAL_ERROR"
@@ -185,9 +189,9 @@
           },
           "weightG": {
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 1000000,
-            "description": "Total weight in grams: the cart’s `weightG`"
+            "description": "Total weight in grams: the cart’s `weightG` (0 is quoted as 1 g)"
           }
         },
         "required": [

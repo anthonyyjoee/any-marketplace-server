@@ -6,7 +6,7 @@ import { setShipping } from '@/providers/shipping/shipping';
 import { ShippingProviderError } from '@/providers/shipping/shipping.provider';
 import type { ShippingProvider } from '@/providers/shipping/shipping.provider';
 
-import { getShippingRates, searchDestinations } from './shipping.service';
+import { getShippingRates, quoteShipping, searchDestinations } from './shipping.service';
 
 const settingsService = vi.hoisted(() => ({ getShippingSettings: vi.fn() }));
 
@@ -137,5 +137,35 @@ describe('getShippingRates', () => {
     vi.spyOn(provider, 'getRates').mockRejectedValue(new TypeError('bug'));
 
     await expect(getShippingRates({ destination: jakarta, weightG })).rejects.toThrow('bug');
+  });
+});
+
+describe('quoteShipping', () => {
+  const jakarta = { id: 17544, province: 'DKI JAKARTA', city: 'JAKARTA SELATAN' };
+
+  it('prices the picked service as it is offered now', async () => {
+    const cost = await quoteShipping(
+      { destination: jakarta, weightG },
+      { courier: 'jne', service: 'YES' },
+    );
+
+    expect(cost).toBe(BigInt(20_000 * Math.ceil(weightG / 1000)));
+  });
+
+  it('is null when the service is no longer offered', async () => {
+    const cost = await quoteShipping(
+      { destination: jakarta, weightG },
+      { courier: 'tiki', service: 'REG' },
+    );
+
+    expect(cost).toBeNull();
+  });
+
+  it('quotes a weight of 0 as 1 g', async () => {
+    const getRates = vi.spyOn(provider, 'getRates');
+
+    await quoteShipping({ destination: jakarta, weightG: 0 }, { courier: 'jne', service: 'REG' });
+
+    expect(getRates).toHaveBeenCalledWith(expect.objectContaining({ weightG: 1 }));
   });
 });

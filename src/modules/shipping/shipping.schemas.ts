@@ -28,9 +28,9 @@ export const ratesBody = registry.register(
       weightG: z
         .number()
         .int()
-        .positive()
+        .min(0)
         .max(MAX_WEIGHT_G)
-        .describe('Total weight in grams: the cart’s `weightG`'),
+        .describe('Total weight in grams: the cart’s `weightG` (0 is quoted as 1 g)'),
     })
     .strict(),
 );

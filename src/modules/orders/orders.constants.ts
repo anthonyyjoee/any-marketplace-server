@@ -1,0 +1,12 @@
+/** Order numbers, which are also invoice numbers: INV-<Jakarta date>-<sequence of the day>. */
+export const ORDER_NUMBER_PREFIX = 'INV';
+export const ORDER_SEQUENCE_DIGITS = 4;
+
+/** Orders are numbered by the store's date, not the server's (UTC on Render). */
+export const STORE_TIME_ZONE = 'Asia/Jakarta';
+
+/** How long stock is held for an unpaid order; its invoice expires at the same time (CHK-3). */
+export const RESERVATION_MINUTES = 30;
+
+/** Postgres advisory lock taken while numbering an order, so two orders never get one number. */
+export const ORDER_NUMBER_LOCK = 724_001;

@@ -1389,7 +1389,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 99,
-            "description": "The most this line can hold now: stock, unused keys or the line limit"
+            "description": "The most this line can hold now: stock (less what other lines take from the same stock pool), unused keys or the line limit"
           },
           "lineTotal": {
             "type": "integer",
@@ -5668,7 +5668,7 @@
           "Cart"
         ],
         "summary": "Add to the cart",
-        "description": "Adds a variant on sale, or more of one already in the cart, up to what is in stock (CART-2): 409 `OUT_OF_STOCK` with `details: { available, inCart }` beyond that, 409 `CART_FULL` past 50 lines. A guest without a cart gets one and the `cart_token` cookie. Changing a guest cart needs an `Origin` header from the store (403 otherwise).",
+        "description": "Adds a variant on sale, or more of one already in the cart, up to what is in stock (CART-2), counting other lines that draw from the same stock pool: 409 `OUT_OF_STOCK` with `details: { available, inCart }` beyond that, 409 `CART_FULL` past 50 lines. A guest without a cart gets one and the `cart_token` cookie. Changing a guest cart needs an `Origin` header from the store (403 otherwise).",
         "security": [
           {
             "bearerAuth": []

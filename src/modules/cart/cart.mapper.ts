@@ -13,25 +13,34 @@ type LineVariant = CartLineRow['variant'];
 const inLocale = <T>(locale: Locale, id: T, en: T): T => (locale === 'id' ? id : en);
 
 /**
- * How many of a variant one line can hold now: what's in stock for a physical one, unused keys
- * for a license-key one, and up to the line limit for a file. Zero when it isn't on sale.
+ * How many of a variant one line can hold now: what's in stock for a physical one, less what
+ * `otherLines` of the cart take from the same stock pool; unused keys for a license-key one; up to
+ * the line limit for a file. Zero when it isn't on sale.
  */
-export function maxQuantity(variant: LineVariant): number {
+export function maxQuantity(variant: LineVariant, otherLines = 0): number {
   const { product } = variant;
   if (product.status !== 'active' || !variant.isActive) return 0;
-  if (product.type === 'physical') return Math.min(variant.stockPool.stock, MAX_LINE_QUANTITY);
+  if (product.type === 'physical') {
+    return Math.max(0, Math.min(variant.stockPool.stock - otherLines, MAX_LINE_QUANTITY));
+  }
   if (product.digitalDelivery === 'license_key') {
     return Math.min(product._count.licenseKeys, MAX_LINE_QUANTITY);
   }
   return MAX_LINE_QUANTITY;
 }
 
-/** Why a line can't be bought as it is, or null when it can. */
-export function lineIssue(variant: LineVariant, quantity: number): LineIssue | null {
+/**
+ * Why a line can't be bought as it is, or null when it can. Lines sharing a stock pool together
+ * can't hold more than it has (`otherLines` is what the others take): each is then over it.
+ */
+export function lineIssue(
+  variant: LineVariant,
+  quantity: number,
+  otherLines = 0,
+): LineIssue | null {
   if (variant.product.status !== 'active' || !variant.isActive) return 'unavailable';
-  const max = maxQuantity(variant);
-  if (max === 0) return 'soldOut';
-  return quantity > max ? 'exceedsStock' : null;
+  if (maxQuantity(variant) === 0) return 'soldOut';
+  return quantity > maxQuantity(variant, otherLines) ? 'exceedsStock' : null;
 }
 
 /** The chosen value of each option, in the product's option order, e.g. Size: 250 g. */
@@ -44,7 +53,8 @@ function chosenOptions(variant: LineVariant, locale: Locale) {
   });
 }
 
-function toCartLine(row: CartLineRow, locale: Locale): CartLine {
+/** `otherLines`: what the cart's other lines take from this line's stock pool. */
+function toCartLine(row: CartLineRow, locale: Locale, otherLines: number): CartLine {
   const { variant } = row;
   const { product } = variant;
   const name = inLocale(locale, product.nameId, product.nameEn);
@@ -66,9 +76,9 @@ function toCartLine(row: CartLineRow, locale: Locale): CartLine {
     compareAtPrice: variant.compareAtPrice === null ? null : toApiAmount(variant.compareAtPrice),
     weightG: product.type === 'physical' ? variant.weightG : null,
     quantity: row.quantity,
-    maxQuantity: maxQuantity(variant),
+    maxQuantity: maxQuantity(variant, otherLines),
     lineTotal: price * row.quantity,
-    issue: lineIssue(variant, row.quantity),
+    issue: lineIssue(variant, row.quantity, otherLines),
   };
 }
 
@@ -87,7 +97,18 @@ const EMPTY_CART: CartResponse = {
  */
 export function toCartResponse(cart: CartWithLines | null, locale: Locale): CartResponse {
   if (!cart || cart.items.length === 0) return EMPTY_CART;
-  const items = cart.items.map((row) => toCartLine(row, locale));
+  // Units each stock pool gives the cart's physical lines.
+  const inPool = new Map<string, number>();
+  for (const { variant, quantity } of cart.items) {
+    if (variant.product.type !== 'physical') continue;
+    const pool = variant.stockPool.id;
+    inPool.set(pool, (inPool.get(pool) ?? 0) + quantity);
+  }
+  const items = cart.items.map((row) => {
+    const pooled = row.variant.product.type === 'physical';
+    const others = pooled ? (inPool.get(row.variant.stockPool.id) ?? 0) - row.quantity : 0;
+    return toCartLine(row, locale, others);
+  });
   const buyable = items.filter((line) => line.issue === null);
   return {
     items,

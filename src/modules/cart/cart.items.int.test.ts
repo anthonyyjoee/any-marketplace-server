@@ -7,6 +7,7 @@ import { prisma } from '@/lib/db';
 import { createSignedInUser, deleteUser } from '@test/factories/auth';
 import type { SignedInUser } from '@test/factories/auth';
 import {
+  addVariant,
   createDigitalProduct,
   createPhysicalProduct,
   deleteTestCatalog,
@@ -66,6 +67,37 @@ async function newGuestCart(variantId = coffee, quantity = 1) {
   const res = await request(app).post(ITEMS).send({ variantId, quantity }).expect(200);
   return { token: cartToken(res), cart: (res.body as Body<CartResponse>).data };
 }
+
+describe('variants that share a stock pool', () => {
+  it('can’t together go past the pool’s stock', async () => {
+    const product = await createPhysicalProduct({}, { stock: 5 });
+    const [whole] = product.variants;
+    if (!whole) throw new Error('expected a variant');
+    const ground = await addVariant(product.id, {
+      sku: `${whole.sku}-GROUND`,
+      price: 85_000n,
+      weightG: 250,
+      stockPoolId: whole.stockPoolId,
+    });
+    const { token } = await newGuestCart(whole.id, 3);
+
+    const over = await asGuest(request(app).post(ITEMS), token)
+      .send({ variantId: ground.id, quantity: 3 })
+      .expect(409);
+    const fits = await asGuest(request(app).post(ITEMS), token)
+      .send({ variantId: ground.id, quantity: 2 })
+      .expect(200);
+
+    expect((over.body as ErrorBody).error).toMatchObject({
+      code: 'OUT_OF_STOCK',
+      details: { available: 2, inCart: 0 },
+    });
+    expect((fits.body as Body<CartResponse>).data.items).toMatchObject([
+      { variantId: whole.id, quantity: 3, maxQuantity: 3, issue: null },
+      { variantId: ground.id, quantity: 2, maxQuantity: 2, issue: null },
+    ]);
+  });
+});
 
 describe('POST /api/v1/cart/items', () => {
   it('starts a guest cart with a cookie, then adds to the same line', async () => {

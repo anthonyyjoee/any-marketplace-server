@@ -223,12 +223,14 @@ model LicenseKey {
   keyEncrypted String     @map("key_encrypted")
   /// HMAC-SHA256 of the plain key (src/lib/encryption.ts), so the same key can't be imported twice.
   keyHash      String     @unique @map("key_hash")
-  orderItemId  String?    @unique @map("order_item_id") @db.Uuid
+  /// The order item it was sold with; an item gets one key per unit bought.
+  orderItemId  String?    @map("order_item_id") @db.Uuid
   orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
   assignedAt   DateTime?  @map("assigned_at") @db.Timestamptz
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([productId, orderItemId])
+  @@index([orderItemId])
   @@map("license_keys")
 }
 

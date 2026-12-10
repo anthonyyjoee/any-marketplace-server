@@ -5,7 +5,7 @@ import { cartRouter } from '@/modules/cart/cart.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/categories.routes';
 import { checkoutRouter } from '@/modules/checkout/checkout.routes';
 import { adminContentRouter, contentRouter } from '@/modules/content/content.routes';
-import { downloadsRouter } from '@/modules/downloads/downloads.routes';
+import { downloadsRouter, myLibraryRouter } from '@/modules/downloads/downloads.routes';
 import { myInvoicesRouter } from '@/modules/invoices/invoices.routes';
 import { myOrdersRouter } from '@/modules/orders/orders.routes';
 import { adminProductsRouter, productsRouter } from '@/modules/products/products.routes';
@@ -20,6 +20,7 @@ export const apiRouter = Router();
 
 apiRouter.use('/me/orders', myOrdersRouter, myInvoicesRouter);
 apiRouter.use('/me/addresses', myAddressesRouter);
+apiRouter.use('/me/library', myLibraryRouter);
 apiRouter.use('/me', meRouter);
 apiRouter.use('/categories', categoriesRouter);
 apiRouter.use('/products', productsRouter);

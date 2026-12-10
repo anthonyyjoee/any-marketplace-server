@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
+import type { z } from 'zod';
+
 import type {
   CallbackRequest,
   CreatePaymentRequest,
@@ -7,8 +9,11 @@ import type {
   PaymentProvider,
   PaymentState,
   PaymentStatus,
+  RefundCallback,
 } from '../payment.provider';
 import { PaymentCallbackError, PaymentProviderError } from '../payment.provider';
+import { createRefund, readRefundCallback } from './xendit.refunds';
+import type { XenditCall } from './xendit.refunds';
 import { errorSchema, invoiceCallbackSchema, invoiceSchema } from './xendit.schemas';
 import type { XenditInvoice, XenditInvoiceCallback } from './xendit.schemas';
 
@@ -106,18 +111,11 @@ function sameToken(given: string, expected: string): boolean {
 }
 
 /**
- * Reads an invoice callback once its token matches. One invoice reaches each status once, and
- * Xendit repeats a callback with the same body, so the invoice and status name the event.
+ * Reads an invoice callback. One invoice reaches each status once, and Xendit repeats a callback
+ * with the same body, so the invoice and status name the event.
  */
-function parseInvoiceCallback(
-  request: CallbackRequest,
-  token: string | undefined,
-): PaymentCallback {
-  const given = request.headers[XENDIT_CALLBACK_TOKEN_HEADER];
-  if (!token || typeof given !== 'string' || !sameToken(given, token)) {
-    throw new PaymentCallbackError('unauthenticated', 'Xendit callback token missing or wrong');
-  }
-  const invoice = invoiceCallbackSchema.safeParse(request.body);
+function readInvoiceCallback(body: unknown): PaymentCallback {
+  const invoice = invoiceCallbackSchema.safeParse(body);
   if (!invoice.success) {
     throw new PaymentCallbackError('invalid', 'Not a Xendit invoice callback');
   }
@@ -129,19 +127,33 @@ function parseInvoiceCallback(
   };
 }
 
+/** Reads a callback once its token matches: a refund's (it has an `event`) or an invoice's. */
+function parseCallback(
+  request: CallbackRequest,
+  token: string | undefined,
+): PaymentCallback | RefundCallback {
+  const given = request.headers[XENDIT_CALLBACK_TOKEN_HEADER];
+  if (!token || typeof given !== 'string' || !sameToken(given, token)) {
+    throw new PaymentCallbackError('unauthenticated', 'Xendit callback token missing or wrong');
+  }
+  const isRefund =
+    typeof request.body === 'object' && request.body !== null && 'event' in request.body;
+  return isRefund ? readRefundCallback(request.body) : readInvoiceCallback(request.body);
+}
+
 /** Payments through Xendit invoices and their hosted payment page (ADR 0004). */
 export function createXenditPayment(config: XenditConfig): PaymentProvider {
   const fetchFn = config.fetch ?? fetch;
   const baseUrl = config.baseUrl ?? XENDIT_BASE_URL;
   const authorization = `Basic ${Buffer.from(`${config.secretKey}:`).toString('base64')}`;
 
-  async function request(method: 'GET' | 'POST', path: string, body?: unknown) {
+  async function request<T extends z.ZodType>(call: XenditCall<T>): Promise<z.output<T>> {
     let response: Response;
     try {
-      response = await fetchFn(`${baseUrl}${path}`, {
-        method,
-        headers: { authorization, 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
+      response = await fetchFn(`${baseUrl}${call.path}`, {
+        method: call.method,
+        headers: { authorization, 'content-type': 'application/json', ...call.headers },
+        body: call.body === undefined ? undefined : JSON.stringify(call.body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
@@ -151,19 +163,35 @@ export function createXenditPayment(config: XenditConfig): PaymentProvider {
     if (!response.ok) {
       const error = errorSchema.safeParse(json).data;
       const reason = error ? `${error.error_code}: ${error.message}` : 'no message';
-      throw new PaymentProviderError(`Xendit ${response.status} ${reason}`, response.status);
+      throw new PaymentProviderError(
+        `Xendit ${response.status} ${reason}`,
+        response.status,
+        error?.error_code,
+      );
     }
-    const invoice = invoiceSchema.safeParse(json);
-    if (!invoice.success) {
-      throw new PaymentProviderError(`Xendit ${path}: unexpected response`, response.status);
+    const parsed = call.schema.safeParse(json);
+    if (!parsed.success) {
+      throw new PaymentProviderError(`Xendit ${call.path}: unexpected response`, response.status);
     }
-    return invoice.data;
+    return parsed.data;
   }
+
+  const getInvoice = (id: string) =>
+    request({
+      method: 'GET',
+      path: `/v2/invoices/${encodeURIComponent(id)}`,
+      schema: invoiceSchema,
+    });
 
   return {
     name: 'xendit',
     async createPayment(paymentRequest) {
-      const invoice = await request('POST', '/v2/invoices', invoiceBody(paymentRequest));
+      const invoice = await request({
+        method: 'POST',
+        path: '/v2/invoices',
+        body: invoiceBody(paymentRequest),
+        schema: invoiceSchema,
+      });
       return {
         providerRef: invoice.id,
         checkoutUrl: invoice.invoice_url,
@@ -171,12 +199,14 @@ export function createXenditPayment(config: XenditConfig): PaymentProvider {
       };
     },
     async getPayment(providerRef) {
-      return toPaymentState(
-        await request('GET', `/v2/invoices/${encodeURIComponent(providerRef)}`),
-      );
+      return toPaymentState(await getInvoice(providerRef));
     },
     parseCallback(callbackRequest) {
-      return parseInvoiceCallback(callbackRequest, config.callbackToken);
+      return parseCallback(callbackRequest, config.callbackToken);
+    },
+    async refund(refundRequest) {
+      const invoice = await getInvoice(refundRequest.providerRef);
+      return createRefund(request, invoice, refundRequest);
     },
   };
 }

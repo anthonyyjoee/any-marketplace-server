@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import type { CreatePaymentRequest, PaymentProvider, PaymentState } from '../payment.provider';
+import type {
+  CreatePaymentRequest,
+  PaymentProvider,
+  PaymentState,
+  RefundRequest,
+} from '../payment.provider';
 import { PaymentProviderError } from '../payment.provider';
 
 export type FakePayment = PaymentProvider & {
@@ -8,6 +13,8 @@ export type FakePayment = PaymentProvider & {
   payments: Map<string, PaymentState & { request: CreatePaymentRequest }>;
   /** Marks a payment paid, as if the customer paid on the payment page. */
   pay(providerRef: string, method?: string): void;
+  /** Every refund asked for; each goes through at once. */
+  refunds: RefundRequest[];
 };
 
 /**
@@ -16,6 +23,7 @@ export type FakePayment = PaymentProvider & {
  */
 export function createFakePayment(): FakePayment {
   const payments: FakePayment['payments'] = new Map();
+  const refunds: RefundRequest[] = [];
   const find = (providerRef: string) => {
     const payment = payments.get(providerRef);
     if (!payment) throw new PaymentProviderError(`No fake payment ${providerRef}`, 404);
@@ -25,6 +33,7 @@ export function createFakePayment(): FakePayment {
   return {
     name: 'fake',
     payments,
+    refunds,
     createPayment(request) {
       const providerRef = `fake-${randomUUID()}`;
       const expiresAt = new Date(Date.now() + request.expiresInSeconds * 1000);
@@ -49,6 +58,15 @@ export function createFakePayment(): FakePayment {
     },
     pay(providerRef, method = 'QRIS') {
       Object.assign(find(providerRef), { status: 'paid', method, paidAt: new Date() });
+    },
+    refund(request) {
+      refunds.push(request);
+      return Promise.resolve({
+        reference: request.reference,
+        providerRef: `fake-refund-${randomUUID()}`,
+        status: 'succeeded',
+        failureCode: null,
+      });
     },
   };
 }

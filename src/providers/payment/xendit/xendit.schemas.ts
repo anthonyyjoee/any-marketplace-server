@@ -13,6 +13,8 @@ export const invoiceSchema = z.object({
   payment_method: z.string().optional(),
   payment_channel: z.string().optional(),
   paid_at: z.iso.datetime({ offset: true }).optional(),
+  /** The payment behind a paid invoice (`qrpy_…`, `ewc_…`), which refunds name. */
+  payment_id: z.string().optional(),
 });
 
 export type XenditInvoice = z.infer<typeof invoiceSchema>;
@@ -25,3 +27,21 @@ export const invoiceCallbackSchema = invoiceSchema
 export type XenditInvoiceCallback = z.infer<typeof invoiceCallbackSchema>;
 
 export const errorSchema = z.object({ error_code: z.string(), message: z.string() });
+
+export const REFUND_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED'] as const;
+
+/** A refund (Payments API v3), as creating or reading one returns it. */
+export const refundSchema = z.object({
+  refund_id: z.string().min(1),
+  reference_id: z.string(),
+  status: z.enum(REFUND_STATUSES),
+  failure_code: z.string().nullish(),
+});
+
+/** The refund callback: `refund.succeeded` or `refund.failed`, with the refund as `data`. */
+export const refundCallbackSchema = z
+  .object({
+    event: z.enum(['refund.succeeded', 'refund.failed']),
+    data: refundSchema.loose(),
+  })
+  .loose();

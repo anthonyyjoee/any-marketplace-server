@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CreatePaymentRequest } from '../payment.provider';
-import { PaymentCallbackError, PaymentProviderError } from '../payment.provider';
+import { PaymentCallbackError } from '../payment.provider';
 import { createXenditPayment } from './xendit.payment';
 
 /** An invoice as Xendit's test mode returned it (2026-12-10), without the payment-channel lists. */
@@ -87,9 +87,11 @@ describe('Xendit createPayment', () => {
   it('throws a provider error with Xendit error code', async () => {
     const fetchFn = answer(400, { error_code: 'API_VALIDATION_ERROR', message: 'Invalid amount' });
 
-    await expect(xenditWith(fetchFn).createPayment(request)).rejects.toThrow(
-      new PaymentProviderError('Xendit 400 API_VALIDATION_ERROR: Invalid amount', 400),
-    );
+    await expect(xenditWith(fetchFn).createPayment(request)).rejects.toMatchObject({
+      message: 'Xendit 400 API_VALIDATION_ERROR: Invalid amount',
+      status: 400,
+      code: 'API_VALIDATION_ERROR',
+    });
   });
 
   it('throws a provider error when Xendit cannot be reached', async () => {

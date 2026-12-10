@@ -48,6 +48,9 @@
                   "STOCK_CHANGED",
                   "OUT_OF_STOCK",
                   "INVALID_STATUS_TRANSITION",
+                  "REFUND_NOT_SUPPORTED",
+                  "PARTIAL_REFUND_NOT_SUPPORTED",
+                  "REFUND_TOO_LARGE",
                   "CART_FULL",
                   "CART_EMPTY",
                   "CART_NOT_READY",
@@ -2186,6 +2189,84 @@
             "type": "boolean",
             "description": "Whether `POST …/cancel` accepts this order now"
           },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "amount": {
+                  "type": "integer",
+                  "description": "Whole rupiah"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "enum": [
+                    "provider",
+                    "manual_bank_transfer"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "succeeded",
+                    "failed"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "createdBy": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "amount",
+                "reason",
+                "method",
+                "status",
+                "createdAt",
+                "createdBy"
+              ]
+            },
+            "description": "Oldest first"
+          },
+          "refundable": {
+            "type": "integer",
+            "description": "What is left to refund: paid, less refunds not failed"
+          },
+          "canRefund": {
+            "type": "boolean",
+            "description": "Whether `POST …/refunds` accepts this order now"
+          },
           "history": {
             "type": "array",
             "items": {
@@ -2268,6 +2349,9 @@
           "nextStatuses",
           "canShip",
           "canCancel",
+          "refunds",
+          "refundable",
+          "canRefund",
           "history"
         ]
       },
@@ -2473,6 +2557,34 @@
           "totalWeightG",
           "notes"
         ]
+      },
+      "RefundOrderRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Whole rupiah; up to the order’s `refundable`"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "provider"
+            ],
+            "description": "`provider`: back the way the customer paid, through the payment provider"
+          }
+        },
+        "required": [
+          "amount",
+          "reason",
+          "method"
+        ],
+        "additionalProperties": false
       },
       "LibraryItem": {
         "type": "object",
@@ -8081,6 +8193,123 @@
           },
           "409": {
             "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/refunds": {
+      "post": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Refund an order",
+        "description": "Gives all or part of a paid order’s payment back. Through the provider, the refund may stay pending until its callback; once refunds give back the whole payment, the order is refunded, and an order not sent yet gives its stock back. 409 `REFUND_TOO_LARGE` above `refundable`, `REFUND_NOT_SUPPORTED` or `PARTIAL_REFUND_NOT_SUPPORTED` when the payment can’t be refunded that way (virtual accounts and retail outlets can’t), `INVALID_STATUS_TRANSITION` when `canRefund` is false; 502 when the provider failed.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order, with the refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An outside service failed",
             "content": {
               "application/json": {
                 "schema": {

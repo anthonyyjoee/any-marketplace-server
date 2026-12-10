@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/lib/errors/app-error';
 import { createFakePayment } from '@/providers/payment/fake/fake.payment';
 import { setPayments } from '@/providers/payment/payment';
-import type { PaymentCallback } from '@/providers/payment/payment.provider';
+import type { PaymentCallback, RefundCallback } from '@/providers/payment/payment.provider';
 import { PaymentCallbackError } from '@/providers/payment/payment.provider';
 
 import { receivePaymentCallback } from './webhooks.service';
@@ -13,10 +13,12 @@ const repository = vi.hoisted(() => ({
   markWebhookEventProcessed: vi.fn(),
 }));
 const orders = vi.hoisted(() => ({ applyPaymentUpdate: vi.fn() }));
+const refunds = vi.hoisted(() => ({ applyRefundUpdate: vi.fn() }));
 const tx = vi.hoisted(() => ({ tx: true }));
 
 vi.mock('./webhooks.repository', () => repository);
 vi.mock('@/modules/orders/orders.payment.service', () => orders);
+vi.mock('@/modules/orders/orders.refunds.service', () => refunds);
 vi.mock('@/lib/db', () => ({
   prisma: { $transaction: (work: (client: object) => unknown) => work(tx) },
 }));
@@ -39,7 +41,7 @@ const callback: PaymentCallback = {
 };
 
 /** A Xendit-named provider whose callbacks read as `parse` says. */
-function xenditReading(parse: () => PaymentCallback): void {
+function xenditReading(parse: () => PaymentCallback | RefundCallback): void {
   setPayments({ ...createFakePayment(), name: 'xendit', parseCallback: parse });
 }
 
@@ -70,6 +72,31 @@ describe('receivePaymentCallback', () => {
       now,
     );
     expect(repository.markWebhookEventProcessed).toHaveBeenCalledWith(tx, 'event-1', now);
+  });
+
+  it('applies a refund callback to the refund it names', async () => {
+    const refundCallback: RefundCallback = {
+      eventId: 'refund:rfd-1:SUCCEEDED',
+      type: 'refund.succeeded',
+      refund: {
+        reference: 'refund-1',
+        providerRef: 'rfd-1',
+        status: 'succeeded',
+        failureCode: null,
+      },
+    };
+    xenditReading(() => refundCallback);
+
+    const outcome = await receivePaymentCallback('xendit', request, now);
+
+    expect(outcome).toBe('processed');
+    expect(refunds.applyRefundUpdate).toHaveBeenCalledWith(
+      tx,
+      'xendit',
+      refundCallback.refund,
+      now,
+    );
+    expect(orders.applyPaymentUpdate).not.toHaveBeenCalled();
   });
 
   it('changes nothing for an event processed before', async () => {

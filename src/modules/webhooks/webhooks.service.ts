@@ -2,8 +2,13 @@ import { prisma } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
 import { applyPaymentUpdate } from '@/modules/orders/orders.payment.service';
+import { applyRefundUpdate } from '@/modules/orders/orders.refunds.service';
 import { getPayments } from '@/providers/payment/payment';
-import type { CallbackRequest, PaymentCallback } from '@/providers/payment/payment.provider';
+import type {
+  CallbackRequest,
+  PaymentCallback,
+  RefundCallback,
+} from '@/providers/payment/payment.provider';
 import { PaymentCallbackError } from '@/providers/payment/payment.provider';
 
 import { claimWebhookEvent, markWebhookEventProcessed } from './webhooks.repository';
@@ -14,7 +19,10 @@ export type CallbackProvider = 'xendit';
 export type CallbackOutcome = 'processed' | 'duplicate';
 
 /** The callback, checked by the provider it claims to come from (CHK-4). */
-function readCallback(provider: CallbackProvider, request: CallbackRequest): PaymentCallback {
+function readCallback(
+  provider: CallbackProvider,
+  request: CallbackRequest,
+): PaymentCallback | RefundCallback {
   const payments = getPayments();
   // Callbacks for a provider the API isn't using now are refused like an unknown route.
   if (payments.name !== provider || !payments.parseCallback) {
@@ -32,7 +40,7 @@ function readCallback(provider: CallbackProvider, request: CallbackRequest): Pay
 }
 
 /**
- * Handles a payment callback once however often it is delivered (CHK-4): it is verified, its
+ * Handles a payment or refund callback once however often it is delivered (CHK-4): it is verified, its
  * event recorded in `webhook_events`, and applied in the same transaction that marks the event
  * processed. If applying fails, nothing is kept and the provider's retry tries again.
  */
@@ -49,15 +57,20 @@ export async function receivePaymentCallback(
       type: callback.type,
     });
     if (event.processedAt) return 'duplicate';
-    const outcome = await applyPaymentUpdate(
-      tx,
-      { provider, state: callback.payment, raw: callback.raw },
-      now,
-    );
-    logger.info(
-      { eventId: callback.eventId, order: callback.payment.orderNumber, outcome },
-      'payment callback applied',
-    );
+    if ('refund' in callback) {
+      const outcome = await applyRefundUpdate(tx, provider, callback.refund, now);
+      logger.info({ eventId: callback.eventId, outcome }, 'refund callback applied');
+    } else {
+      const outcome = await applyPaymentUpdate(
+        tx,
+        { provider, state: callback.payment, raw: callback.raw },
+        now,
+      );
+      logger.info(
+        { eventId: callback.eventId, order: callback.payment.orderNumber, outcome },
+        'payment callback applied',
+      );
+    }
     await markWebhookEventProcessed(tx, event.id, now);
     return 'processed';
   });

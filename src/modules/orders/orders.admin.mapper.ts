@@ -6,9 +6,10 @@ import type { PackingSlip } from './orders.admin.actions.schemas';
 import type { AdminOrderListRow } from './orders.admin.repository';
 import type { AdminOrder, AdminOrderListItem } from './orders.admin.schemas';
 import type { OrderContents } from './orders.constants';
+import type { RefundRow } from './orders.refunds.repository';
 import type { OrderWithItems } from './orders.repository';
 import type { ShippingAddressSnapshot } from './orders.service';
-import { adminNextStatuses, canShipOrder } from './orders.status';
+import { adminNextStatuses, canMoveOrder, canShipOrder } from './orders.status';
 import type { OrderSummaryItem } from './orders.summary';
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
@@ -60,8 +61,28 @@ function toPayment(order: OrderWithItems): AdminOrder['payment'] {
   };
 }
 
+function toRefunds(order: OrderWithItems, refunds: RefundRow[]) {
+  const [payment] = order.payments;
+  const paid = payment?.status === 'paid' ? payment.amount : 0n;
+  const counted = refunds.filter((refund) => refund.status !== 'failed');
+  const refundable = paid - counted.reduce((sum, refund) => sum + refund.amount, 0n);
+  return {
+    refunds: refunds.map((refund) => ({
+      ...refund,
+      amount: toApiAmount(refund.amount),
+      createdAt: refund.createdAt.toISOString(),
+    })),
+    refundable: toApiAmount(refundable),
+    canRefund: refundable > 0n && canMoveOrder(order.status, 'refunded'),
+  };
+}
+
 /** The order as the admin sees it: everything, in both languages, with its history. */
-export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]): AdminOrder {
+export function toAdminOrder(
+  order: OrderWithItems,
+  history: AuditTrailEntry[],
+  refunds: RefundRow[],
+): AdminOrder {
   const hasSomethingToShip = order.items.some((item) => item.type === 'physical');
   return {
     number: order.number,
@@ -95,6 +116,7 @@ export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]):
     nextStatuses: adminNextStatuses(order.status, hasSomethingToShip),
     canShip: canShipOrder(order.status, hasSomethingToShip),
     canCancel: order.status === 'pending_payment',
+    ...toRefunds(order, refunds),
     history: history.map((entry) => ({ ...entry, at: entry.at.toISOString() })),
   };
 }

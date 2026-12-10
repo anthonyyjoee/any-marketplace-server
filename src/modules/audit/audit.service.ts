@@ -4,13 +4,16 @@ import type { Transaction } from '@/lib/db';
 import { findAuditTrail, insertAuditLog } from './audit.repository';
 import type { AuditTrailRow } from './audit.repository';
 
-/** A change to a price, stock or order status: who made it, and the values before and after. */
+/**
+ * A change to a price, stock or order status, or a refund: who made it, and the values before and
+ * after.
+ */
 export type AuditEntry = {
   /** Null for changes made by the system (jobs, payment callbacks). */
   actorId: string | null;
   entity: 'product_variant' | 'order';
   entityId: string;
-  action: 'price.update' | 'stock.update' | 'status.update';
+  action: 'price.update' | 'stock.update' | 'status.update' | 'refund.create';
   before: Prisma.InputJsonObject;
   after: Prisma.InputJsonObject;
 };

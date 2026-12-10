@@ -4,7 +4,7 @@ import { requireAuth } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/rate-limit';
 import { validate } from '@/lib/validate';
 
-import { getMine, listMine, lookup } from './orders.customer.controller';
+import { getMine, listMine, lookup, status } from './orders.customer.controller';
 import {
   LOOKUP_LIMIT,
   myOrderQuery,
@@ -12,6 +12,7 @@ import {
   orderLookupBody,
   orderLookupQuery,
   orderNumberParams,
+  orderStatusParams,
 } from './orders.customer.schemas';
 
 /** `/api/v1/me/orders`: the signed-in customer's orders (ACC-2). */
@@ -34,3 +35,4 @@ ordersRouter.post(
   validate({ query: orderLookupQuery, body: orderLookupBody }),
   lookup,
 );
+ordersRouter.get('/status/:token', validate({ params: orderStatusParams }), status);

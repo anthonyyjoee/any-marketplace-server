@@ -28,6 +28,27 @@ export const orderLookupBody = registry.register(
 /** Lookups one client may try per window (ACC-3). */
 export const LOOKUP_LIMIT = { max: 10, windowMs: 15 * 60 * 1000 };
 
+export const orderStatusParams = z.object({
+  token: z.string().min(1).max(200).describe('`statusToken` from checkout'),
+});
+
+export const orderStatus = registry.register(
+  'OrderStatus',
+  z.object({
+    number: z.string(),
+    status: z.enum(ORDER_STATUSES),
+    total: z.number().int().describe('Whole rupiah, shipping included'),
+    paidAt: z.iso.datetime().nullable(),
+    checkoutUrl: z.string().nullable().describe('The payment page; only while unpaid'),
+    expiresAt: z.iso
+      .datetime()
+      .nullable()
+      .describe('When an unpaid order is cancelled; only while unpaid'),
+  }),
+);
+
+export type OrderStatus = z.infer<typeof orderStatus>;
+
 export const orderNumberParams = z.object({
   number: z.string().min(1).max(60).describe('The order number, e.g. INV-20261210-0001'),
 });
@@ -153,5 +174,21 @@ registry.registerPath({
   responses: {
     200: dataResponse('The order', customerOrder),
     ...errorResponses(400, 404, 429),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/orders/status/{token}',
+  tags,
+  summary: 'Follow an order’s status',
+  description:
+    'For the payment return page, which has the token from checkout or the return URL: whether ' +
+    'the order is paid yet, still waiting (with its payment page) or cancelled because it expired ' +
+    '(CHK-4, CHK-5). 404 for a token that isn’t valid.',
+  request: { params: orderStatusParams },
+  responses: {
+    200: dataResponse('The status', orderStatus),
+    ...errorResponses(404),
   },
 });

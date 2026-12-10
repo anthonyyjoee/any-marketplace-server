@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { orderStatusToken, readOrderStatusToken } from '@/modules/orders/orders.status-token';
 import { createFakePayment } from '@/providers/payment/fake/fake.payment';
 import type { FakePayment } from '@/providers/payment/fake/fake.payment';
 import { setPayments } from '@/providers/payment/payment';
@@ -7,6 +8,8 @@ import { PaymentProviderError } from '@/providers/payment/payment.provider';
 
 import type { CheckoutInput } from './checkout.payment.service';
 import { storeReturnUrl, submitCheckout } from './checkout.payment.service';
+
+const token = orderStatusToken('INV-20261210-0007');
 
 const checkout = vi.hoisted(() => ({ placeOrder: vi.fn() }));
 const orders = vi.hoisted(() => ({ findOrderForIdempotencyKey: vi.fn(), recordPayment: vi.fn() }));
@@ -72,7 +75,7 @@ describe('submitCheckout', () => {
       description: 'Order INV-20261210-0007',
       items: [{ name: 'Gayo Coffee (250 g)', quantity: 2, price: 55_000n }],
       shippingCost: 15_000n,
-      returnUrl: 'http://localhost:3000/en/checkout/return?order=INV-20261210-0007',
+      returnUrl: `http://localhost:3000/en/checkout/return?order=INV-20261210-0007&token=${encodeURIComponent(token)}`,
     });
     expect(payment?.request.expiresInSeconds).toBeGreaterThan(29 * 60);
     expect(orders.recordPayment).toHaveBeenCalledWith(
@@ -83,6 +86,7 @@ describe('submitCheckout', () => {
     expect(isNew).toBe(true);
     expect(result).toMatchObject({
       orderNumber: 'INV-20261210-0007',
+      statusToken: token,
       status: 'pending_payment',
       total: 125_000,
     });
@@ -106,6 +110,7 @@ describe('submitCheckout', () => {
     expect(checkout.placeOrder).not.toHaveBeenCalled();
     expect(result).toEqual({
       orderNumber: 'INV-20261210-0007',
+      statusToken: token,
       status: 'pending_payment',
       total: 125_000,
       checkoutUrl: 'https://pay.example/1',
@@ -146,10 +151,13 @@ describe('submitCheckout', () => {
 });
 
 describe('storeReturnUrl', () => {
-  it('adds the order number to a store page', () => {
-    expect(storeReturnUrl('http://localhost:3000/id/checkout/return?x=1', 'INV-1')).toBe(
-      'http://localhost:3000/id/checkout/return?x=1&order=INV-1',
-    );
+  it('adds the order number and its status token to a store page', () => {
+    const url = new URL(storeReturnUrl('http://localhost:3000/id/checkout/return?x=1', 'INV-1'));
+
+    expect(url.origin + url.pathname).toBe('http://localhost:3000/id/checkout/return');
+    expect(url.searchParams.get('x')).toBe('1');
+    expect(url.searchParams.get('order')).toBe('INV-1');
+    expect(readOrderStatusToken(url.searchParams.get('token') ?? '')).toBe('INV-1');
   });
 
   it('refuses a page outside the store', () => {

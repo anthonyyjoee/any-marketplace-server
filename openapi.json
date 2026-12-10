@@ -1402,6 +1402,61 @@
         ],
         "additionalProperties": false
       },
+      "OrderStatus": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah, shipping included"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "checkoutUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The payment page; only while unpaid"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When an unpaid order is cancelled; only while unpaid"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "total",
+          "paidAt",
+          "checkoutUrl",
+          "expiresAt"
+        ]
+      },
       "CustomerOrderListItem": {
         "type": "object",
         "properties": {
@@ -2124,7 +2179,7 @@
             "type": "string",
             "maxLength": 500,
             "format": "uri",
-            "description": "The store page the payment page sends the customer back to; `order` is added"
+            "description": "The store page the payment page sends the customer back to; `order` and `token` are added"
           }
         },
         "required": [
@@ -2140,6 +2195,10 @@
           "orderNumber": {
             "type": "string",
             "description": "Also the invoice number, e.g. INV-20261210-0001"
+          },
+          "statusToken": {
+            "type": "string",
+            "description": "For `GET /api/v1/orders/status/{token}`; also added to the return URL as `token`"
           },
           "status": {
             "type": "string",
@@ -2176,6 +2235,7 @@
         },
         "required": [
           "orderNumber",
+          "statusToken",
           "status",
           "total",
           "checkoutUrl",
@@ -6511,6 +6571,59 @@
           },
           "429": {
             "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/status/{token}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Follow an order’s status",
+        "description": "For the payment return page, which has the token from checkout or the return URL: whether the order is paid yet, still waiting (with its payment page) or cancelled because it expired (CHK-4, CHK-5). 404 for a token that isn’t valid.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "`statusToken` from checkout"
+            },
+            "required": true,
+            "description": "`statusToken` from checkout",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { STORE_PROFILE as store } from '@test/factories/store';
+
 import { escapeHtml, renderEmail } from './emails.layout';
 
 describe('escapeHtml', () => {
@@ -17,13 +19,15 @@ describe('renderEmail', () => {
     heading: 'Terima kasih, Budi & Ani',
     body: '<p>Isi</p>',
     action: { label: 'Lihat pesanan', url: 'https://toko.example/id/orders?n=1&x=2' },
+    store,
   });
 
   it('frames the content with the store’s name, logo and contact', () => {
     expect(email).toContain('<html lang="id">');
-    expect(email).toContain('Any Marketplace');
+    expect(email).toContain('Toko Kopi Nusantara');
+    expect(email).toContain('Bandung, Indonesia');
     expect(email).toContain('http://localhost:3000/brand/icon.png');
-    expect(email).toContain('mailto:halo@example.com');
+    expect(email).toContain('mailto:halo@toko.example');
     expect(email).toContain('<p>Isi</p>');
     expect(email).toContain('Ada pertanyaan?');
   });
@@ -35,7 +39,7 @@ describe('renderEmail', () => {
   });
 
   it('leaves the button out without an action, and speaks English for en', () => {
-    const english = renderEmail({ locale: 'en', preview: 'p', heading: 'h', body: '' });
+    const english = renderEmail({ locale: 'en', preview: 'p', heading: 'h', body: '', store });
 
     expect(english).not.toContain('<a href="https://');
     expect(english).toContain('Questions?');

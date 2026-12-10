@@ -1,8 +1,8 @@
-import { brand } from '@/config/brand';
 import { enqueue } from '@/jobs/queue';
 import type { Transaction } from '@/lib/db';
 import { logger } from '@/lib/logger';
 import { getOrderSummary } from '@/modules/orders/orders.summary';
+import { getStoreSettings } from '@/modules/settings/settings.service';
 import { getEmail } from '@/providers/email/email';
 
 import { ORDER_EMAIL_BUILDERS } from './emails.orders';
@@ -29,15 +29,18 @@ export async function sendQueuedEmail(
   { template, orderId }: QueuedEmail,
   jobId: string,
 ): Promise<void> {
-  const order = await getOrderSummary(orderId);
-  const emails = order ? await ORDER_EMAIL_BUILDERS[template](order) : [];
+  const [order, { profile, emailSender }] = await Promise.all([
+    getOrderSummary(orderId),
+    getStoreSettings(),
+  ]);
+  const emails = order ? await ORDER_EMAIL_BUILDERS[template](order, profile) : [];
   if (emails.length === 0) {
     logger.info({ template, order: order?.number }, 'email no longer applies: not sent');
     return;
   }
   for (const { key, message } of emails) {
     const { id } = await getEmail().send(
-      { replyTo: brand.contact.email, ...message },
+      { replyTo: emailSender.replyTo ?? profile.email, fromName: emailSender.name, ...message },
       { idempotencyKey: `email-${jobId}-${key}` },
     );
     logger.info({ emailId: id, template, order: order?.number }, 'email sent');

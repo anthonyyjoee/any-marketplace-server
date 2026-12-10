@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { EmailMessage } from '../email.provider';
 import { EmailProviderError } from '../email.provider';
-import { createResendEmail } from './resend.email';
+import { addressOf, createResendEmail } from './resend.email';
 
 /** What Resend answered on 2026-12-10, sending and refusing an unverified sender. */
 const RECORDED_SENT = { id: '01a25bfb-3af8-7163-9d38-f6bf289ed535' };
@@ -72,6 +72,18 @@ describe('Resend send', () => {
     });
   });
 
+  it('sends from the store’s name at the configured address', async () => {
+    const fetchFn = answer(200, RECORDED_SENT);
+    const resend = resendWith(fetchFn);
+
+    await resend.send({ ...message, fromName: 'Kopi Nusantara' }, { idempotencyKey: 'job-1' });
+
+    expect(resend.senderAddress).toBe('orders@toko.example');
+    expect(JSON.parse(fetchFn.mock.calls[0]?.[1]?.body as string)).toMatchObject({
+      from: '"Kopi Nusantara" <orders@toko.example>',
+    });
+  });
+
   it('throws a provider error with what Resend said', async () => {
     const fetchFn = answer(403, RECORDED_UNVERIFIED);
 
@@ -92,5 +104,12 @@ describe('Resend send', () => {
     await expect(
       resendWith(answer(200, { ok: true })).send(message, { idempotencyKey: 'k' }),
     ).rejects.toThrow('unexpected response');
+  });
+});
+
+describe('addressOf', () => {
+  it('takes the address out of a From with a name, or keeps a bare one', () => {
+    expect(addressOf('Toko <orders@toko.example>')).toBe('orders@toko.example');
+    expect(addressOf('orders@toko.example')).toBe('orders@toko.example');
   });
 });

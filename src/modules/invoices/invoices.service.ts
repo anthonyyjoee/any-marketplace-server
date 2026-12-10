@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors/app-error';
 import { getOrderSummaryByNumber } from '@/modules/orders/orders.summary';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
+import { getStoreSettings } from '@/modules/settings/settings.service';
 
 import { renderInvoice } from './invoices.pdf';
 
@@ -21,5 +22,6 @@ export async function getCustomerInvoice(
   if (!order || order.userId !== userId || !hasInvoice(order)) {
     throw new AppError('NOT_FOUND', 404, 'Invoice not found');
   }
-  return { filename: `${order.number}.pdf`, pdf: await renderInvoice(order) };
+  const { profile } = await getStoreSettings();
+  return { filename: `${order.number}.pdf`, pdf: await renderInvoice(order, profile) };
 }

@@ -15,9 +15,14 @@ export type ResendConfig = {
   fetch?: typeof fetch;
 };
 
+/** `orders@domain` out of `Store <orders@domain>`. */
+export function addressOf(from: string): string {
+  return /<([^<>]+)>$/.exec(from)?.[1] ?? from;
+}
+
 function emailBody(from: string, message: EmailMessage) {
   return {
-    from,
+    from: message.fromName ? `"${message.fromName}" <${addressOf(from)}>` : from,
     to: message.to,
     subject: message.subject,
     html: message.html,
@@ -39,6 +44,7 @@ export function createResendEmail(config: ResendConfig): EmailProvider {
 
   return {
     name: 'resend',
+    senderAddress: addressOf(config.from),
     async send(message, { idempotencyKey }) {
       let response: Response;
       try {

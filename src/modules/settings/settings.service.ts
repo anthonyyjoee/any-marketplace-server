@@ -1,23 +1,44 @@
+import type { z } from 'zod';
+
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
+import { getEmail } from '@/providers/email/email';
 import { getShipping } from '@/providers/shipping/shipping';
 
-import { DEFAULT_SHIPPING_SETTINGS } from './settings.constants';
+import { DEFAULT_SHIPPING_SETTINGS, DEFAULT_STORE_SETTINGS } from './settings.constants';
+import type { SettingKey } from './settings.constants';
 import { findSettingValue, saveSettingValue } from './settings.repository';
-import { shippingSettings } from './settings.schemas';
-import type { AdminShippingSettings, ShippingSettings } from './settings.schemas';
+import { shippingSettings, storeSettings } from './settings.schemas';
+import type {
+  AdminShippingSettings,
+  AdminStoreSettings,
+  ShippingSettings,
+  StoreProfile,
+  StoreSettings,
+} from './settings.schemas';
 
-export type { ShippingSettings };
+export type { ShippingSettings, StoreProfile, StoreSettings };
 
-/** The store's shipping settings, or the defaults until the admin saves them. */
-export async function getShippingSettings(): Promise<ShippingSettings> {
-  const stored = await findSettingValue('shipping');
-  if (stored === null) return DEFAULT_SHIPPING_SETTINGS;
-  const parsed = shippingSettings.safeParse(stored);
+/** A stored setting, or the defaults until the admin saves it. */
+async function readSetting<Schema extends z.ZodType>(
+  key: SettingKey,
+  schema: Schema,
+  defaults: z.infer<Schema>,
+): Promise<z.infer<Schema>> {
+  const stored = await findSettingValue(key);
+  if (stored === null) return defaults;
+  const parsed = schema.safeParse(stored);
   if (parsed.success) return parsed.data;
   // Saved by an older version with other fields; the admin fixes it by saving again.
-  logger.warn({ issues: parsed.error.issues.length }, 'stored shipping settings are invalid');
-  return DEFAULT_SHIPPING_SETTINGS;
+  logger.warn({ key, issues: parsed.error.issues.length }, 'stored settings are invalid');
+  return defaults;
+}
+
+// ── Shipping ────────────────────────────────────────────────────────────────────────────────────
+
+/** The store's shipping settings, or the defaults until the admin saves them. */
+export function getShippingSettings(): Promise<ShippingSettings> {
+  return readSetting('shipping', shippingSettings, DEFAULT_SHIPPING_SETTINGS);
 }
 
 function withAvailableCouriers(settings: ShippingSettings): AdminShippingSettings {
@@ -42,4 +63,26 @@ export async function saveShippingSettings(
   }
   await saveSettingValue('shipping', input);
   return withAvailableCouriers(input);
+}
+
+// ── Store ───────────────────────────────────────────────────────────────────────────────────────
+
+/** The store profile and email sender, or the details in brand.ts until the admin saves them. */
+export function getStoreSettings(): Promise<StoreSettings> {
+  return readSetting('store', storeSettings, DEFAULT_STORE_SETTINGS);
+}
+
+function withSenderAddress(settings: StoreSettings): AdminStoreSettings {
+  return { ...settings, senderAddress: getEmail().senderAddress };
+}
+
+/** The store settings and the address emails go from. */
+export async function getStoreSettingsForAdmin(): Promise<AdminStoreSettings> {
+  return withSenderAddress(await getStoreSettings());
+}
+
+/** Replaces the store settings (ADM-6). */
+export async function saveStoreSettings(input: StoreSettings): Promise<AdminStoreSettings> {
+  await saveSettingValue('store', input);
+  return withSenderAddress(input);
 }

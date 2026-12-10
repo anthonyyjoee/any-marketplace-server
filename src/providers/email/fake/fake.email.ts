@@ -15,6 +15,7 @@ export function createFakeEmail(): FakeEmail {
   const sent: FakeEmail['sent'] = [];
   return {
     name: 'fake',
+    senderAddress: null,
     sent,
     send(message, { idempotencyKey }) {
       const earlier = sent.find((email) => email.idempotencyKey === idempotencyKey);

@@ -1,5 +1,7 @@
+import { brand } from '@/config/brand';
+
 /** Rows of the `settings` table; each holds one JSON document. */
-export const SETTING_KEYS = ['shipping'] as const;
+export const SETTING_KEYS = ['shipping', 'store'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /** Most couriers the store offers at once; each one is a service list in the checkout. */
@@ -14,3 +16,17 @@ export const DEFAULT_SHIPPING_SETTINGS = {
   couriers: ['jne', 'jnt', 'sicepat'],
   flatRates: { sameCity: 10_000, sameProvince: 20_000, elsewhere: 35_000 },
 };
+
+/** Until the admin saves the store settings: the details in src/config/brand.ts. */
+export const DEFAULT_STORE_SETTINGS = {
+  profile: {
+    name: brand.name,
+    email: brand.contact.email,
+    whatsapp: brand.contact.whatsapp,
+    address: brand.contact.address,
+  },
+  emailSender: { name: brand.name, replyTo: null },
+};
+
+/** Characters a sender name can't hold: they would break the email's From header. */
+export const SENDER_NAME_FORBIDDEN = /["<>\\\r\n]/;

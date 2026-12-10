@@ -54,3 +54,7 @@ export type OrderContents = (typeof ORDER_CONTENTS)[number];
  */
 export const ADMIN_SET_STATUSES = ['processing', 'delivered', 'completed'] as const;
 export type AdminSetStatus = (typeof ADMIN_SET_STATUSES)[number];
+
+/** Courier tracking numbers (resi): letters, digits and dashes. */
+export const TRACKING_NO_MAX_LENGTH = 50;
+export const TRACKING_NO_PATTERN = /^[A-Za-z0-9-]+$/;

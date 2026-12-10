@@ -269,3 +269,55 @@ describe('PATCH /api/v1/admin/orders/:number/status', () => {
     expect((await patch(order.number, { status: 'processing' }, customer)).status).toBe(403);
   });
 });
+
+describe('POST /api/v1/admin/orders/:number/ship', () => {
+  const ship = (number: string, body: object) =>
+    request(app)
+      .post(`/api/v1/admin/orders/${number}/ship`)
+      .set('authorization', `Bearer ${admin.accessToken}`)
+      .send(body);
+
+  it('ships a paid order with its tracking number and another courier', async () => {
+    const order = await createOrder([line], {
+      status: 'paid',
+      courier: 'flat',
+      courierService: 'FLAT',
+    });
+
+    const res = await ship(order.number, {
+      trackingNo: ' JNE123 ',
+      courier: 'JNE',
+      service: 'REG',
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      data: {
+        status: 'shipped',
+        canShip: false,
+        nextStatuses: ['delivered'],
+        history: [
+          { before: { status: 'paid' }, after: { status: 'shipped', trackingNo: 'JNE123' } },
+        ],
+      },
+    });
+    const saved = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(saved).toMatchObject({ trackingNo: 'JNE123', courier: 'jne', courierService: 'REG' });
+    expect(saved.shippedAt).toBeInstanceOf(Date);
+  });
+
+  it('refuses an unpaid order, a courier it doesn’t know and a tracking number with spaces', async () => {
+    const order = await createOrder([line]);
+
+    const unpaid = await ship(order.number, { trackingNo: 'JNE123' });
+    const pigeon = await ship(order.number, { trackingNo: 'JNE123', courier: 'pigeon' });
+    const spaced = await ship(order.number, { trackingNo: 'JNE 123' });
+
+    expect(unpaid.status).toBe(409);
+    expect(unpaid.body).toMatchObject({ error: { code: 'INVALID_STATUS_TRANSITION' } });
+    expect(pigeon.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', details: [{ path: 'body.courier' }] },
+    });
+    expect(spaced.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});

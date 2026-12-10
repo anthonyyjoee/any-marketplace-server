@@ -7,7 +7,7 @@ import type { AdminOrder, AdminOrderListItem } from './orders.admin.schemas';
 import type { OrderContents } from './orders.constants';
 import type { OrderWithItems } from './orders.repository';
 import type { ShippingAddressSnapshot } from './orders.service';
-import { adminNextStatuses } from './orders.status';
+import { adminNextStatuses, canShipOrder } from './orders.status';
 import type { OrderSummaryItem } from './orders.summary';
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
@@ -61,6 +61,7 @@ function toPayment(order: OrderWithItems): AdminOrder['payment'] {
 
 /** The order as the admin sees it: everything, in both languages, with its history. */
 export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]): AdminOrder {
+  const hasSomethingToShip = order.items.some((item) => item.type === 'physical');
   return {
     number: order.number,
     status: order.status,
@@ -90,10 +91,8 @@ export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]):
     shipping: toShipping(order),
     payment: toPayment(order),
     notes: order.notes,
-    nextStatuses: adminNextStatuses(
-      order.status,
-      order.items.some((item) => item.type === 'physical'),
-    ),
+    nextStatuses: adminNextStatuses(order.status, hasSomethingToShip),
+    canShip: canShipOrder(order.status, hasSomethingToShip),
     history: history.map((entry) => ({ ...entry, at: entry.at.toISOString() })),
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ORDER_STATUSES } from './orders.constants';
-import { adminNextStatuses, canMoveOrder, ORDER_TRANSITIONS } from './orders.status';
+import { adminNextStatuses, canMoveOrder, canShipOrder, ORDER_TRANSITIONS } from './orders.status';
 
 describe('canMoveOrder', () => {
   it.each([
@@ -9,6 +9,7 @@ describe('canMoveOrder', () => {
     ['pending_payment', 'cancelled'],
     ['paid', 'processing'],
     ['paid', 'completed'],
+    ['paid', 'shipped'],
     ['processing', 'shipped'],
     ['shipped', 'delivered'],
     ['delivered', 'completed'],
@@ -45,5 +46,18 @@ describe('adminNextStatuses', () => {
     ['refunded', false, []],
   ] as const)('offers %s orders (something to ship: %s) %j', (from, hasSomethingToShip, next) => {
     expect(adminNextStatuses(from, hasSomethingToShip)).toEqual(next);
+  });
+});
+
+describe('canShipOrder', () => {
+  it.each([
+    ['paid', true, true],
+    ['processing', true, true],
+    ['paid', false, false],
+    ['pending_payment', true, false],
+    ['shipped', true, false],
+    ['refunded', true, false],
+  ] as const)('ships a %s order (something to ship: %s): %s', (status, hasSomethingToShip, can) => {
+    expect(canShipOrder(status, hasSomethingToShip)).toBe(can);
   });
 });

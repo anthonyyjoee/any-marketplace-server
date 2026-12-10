@@ -1,5 +1,6 @@
-import type { Prisma } from '@/generated/prisma/client';
+import type { OrderStatus, Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
+import type { Transaction } from '@/lib/db';
 
 import type { AdminOrderSort } from './orders.constants';
 
@@ -67,4 +68,16 @@ export async function findAdminOrders(
     prisma.order.count({ where }),
   ]);
   return { rows, total };
+}
+
+export type LockedOrder = { id: string; number: string; status: OrderStatus };
+
+/** The order with this number, locked until the transaction ends; null when there is none. */
+export async function lockOrderByNumber(
+  tx: Transaction,
+  number: string,
+): Promise<LockedOrder | null> {
+  const [row] = await tx.$queryRaw<LockedOrder[]>`
+    SELECT id, number, status FROM orders WHERE number = ${number} FOR UPDATE`;
+  return row ?? null;
 }

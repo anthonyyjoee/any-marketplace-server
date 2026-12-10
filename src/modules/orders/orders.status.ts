@@ -1,5 +1,8 @@
 import type { OrderStatus } from '@/generated/prisma/client';
 
+import { ADMIN_SET_STATUSES } from './orders.constants';
+import type { AdminSetStatus } from './orders.constants';
+
 /**
  * Where an order can go from each status. Paid orders aren't cancelled: their money goes back,
  * so they are refunded. An order with only digital items goes from paid straight to completed
@@ -19,4 +22,18 @@ export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatu
 
 export function canMoveOrder(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);
+}
+
+/**
+ * Where the admin can move an order with `PATCH …/status`: an order with something to ship is
+ * only complete once it has gone out, so not straight from paid.
+ */
+export function adminNextStatuses(
+  from: OrderStatus,
+  hasSomethingToShip: boolean,
+): AdminSetStatus[] {
+  return ADMIN_SET_STATUSES.filter(
+    (to) =>
+      canMoveOrder(from, to) && !(to === 'completed' && from === 'paid' && hasSomethingToShip),
+  );
 }

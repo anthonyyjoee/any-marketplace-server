@@ -47,6 +47,7 @@
                   "SKU_TAKEN",
                   "STOCK_CHANGED",
                   "OUT_OF_STOCK",
+                  "INVALID_STATUS_TRANSITION",
                   "CART_FULL",
                   "CART_EMPTY",
                   "CART_NOT_READY",
@@ -2165,6 +2166,18 @@
             ],
             "description": "Internal notes; never shown to the customer"
           },
+          "nextStatuses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "processing",
+                "delivered",
+                "completed"
+              ]
+            },
+            "description": "What `PATCH …/status` accepts for this order now"
+          },
           "history": {
             "type": "array",
             "items": {
@@ -2244,8 +2257,26 @@
           "shipping",
           "payment",
           "notes",
+          "nextStatuses",
           "history"
         ]
+      },
+      "ChangeOrderStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "delivered",
+              "completed"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
       },
       "LibraryItem": {
         "type": "object",
@@ -7367,6 +7398,113 @@
           },
           "404": {
             "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/status": {
+      "patch": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Change an order’s status",
+        "description": "Moves the order to processing, delivered or completed, as its `nextStatuses` allow, and records who did it. Shipping, cancelling and refunding have their own actions. 409 `INVALID_STATUS_TRANSITION` when the order’s status doesn’t allow the change.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOrderStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order, changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {

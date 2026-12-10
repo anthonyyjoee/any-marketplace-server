@@ -12,6 +12,7 @@ import {
 
 import {
   ADMIN_ORDER_SORTS,
+  ADMIN_SET_STATUSES,
   ORDER_CONTENTS,
   ORDER_SEARCH_MAX_LENGTH,
   ORDER_STATUSES,
@@ -134,6 +135,9 @@ export const adminOrder = registry.register(
       .nullable()
       .describe('The latest payment attempt'),
     notes: z.string().nullable().describe('Internal notes; never shown to the customer'),
+    nextStatuses: z
+      .array(z.enum(ADMIN_SET_STATUSES))
+      .describe('What `PATCH …/status` accepts for this order now'),
     history: z
       .array(
         z.object({
@@ -152,6 +156,11 @@ export const adminOrder = registry.register(
 );
 
 export type AdminOrder = z.infer<typeof adminOrder>;
+
+export const changeOrderStatusBody = registry.register(
+  'ChangeOrderStatusRequest',
+  z.object({ status: z.enum(ADMIN_SET_STATUSES) }).strict(),
+);
 
 const tags = ['Admin orders'];
 const security = [{ [bearerAuth.name]: [] }];
@@ -183,5 +192,25 @@ registry.registerPath({
   responses: {
     200: dataResponse('The order', adminOrder),
     ...errorResponses(401, 403, 404),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/admin/orders/{number}/status',
+  tags,
+  summary: 'Change an order’s status',
+  description:
+    'Moves the order to processing, delivered or completed, as its `nextStatuses` allow, and ' +
+    'records who did it. Shipping, cancelling and refunding have their own actions. 409 ' +
+    '`INVALID_STATUS_TRANSITION` when the order’s status doesn’t allow the change.',
+  security,
+  request: {
+    params: orderNumberParams,
+    body: { content: { 'application/json': { schema: changeOrderStatusBody } } },
+  },
+  responses: {
+    200: dataResponse('The order, changed', adminOrder),
+    ...errorResponses(400, 401, 403, 404, 409),
   },
 });

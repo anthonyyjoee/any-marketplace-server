@@ -76,6 +76,11 @@ export const shippingRatesResponse = registry.register(
 
 export type ShippingRatesResponse = z.infer<typeof shippingRatesResponse>;
 
+/** Searches one client may make per window; the address form searches as the customer types. */
+export const DESTINATIONS_LIMIT = { max: 60, windowMs: 60 * 1000 };
+/** Rate quotes one client may ask for per window. */
+export const RATES_LIMIT = { max: 30, windowMs: 60 * 1000 };
+
 // ── Paths ───────────────────────────────────────────────────────────────────────────────────────
 
 registry.registerPath({
@@ -85,11 +90,12 @@ registry.registerPath({
   summary: 'Search shipping destinations',
   description:
     'Kelurahan matching the search, for the address form. Debounce it: each new search uses ' +
-    'the shipping provider’s daily quota.',
+    'the shipping provider’s daily quota. ' +
+    `${DESTINATIONS_LIMIT.max} searches per minute, then 429 \`RATE_LIMITED\`.`,
   request: { query: destinationsQuery },
   responses: {
     200: dataResponse('Matching destinations, at most 10', z.array(shippingDestination)),
-    ...errorResponses(400, 502),
+    ...errorResponses(400, 429, 502),
   },
 });
 
@@ -100,10 +106,11 @@ registry.registerPath({
   summary: 'Get shipping rates',
   description:
     'Services of the couriers the store offers, from its origin to the destination (SHP-1). ' +
-    'When they are unavailable, the store’s flat rate for the zone instead.',
+    'When they are unavailable, the store’s flat rate for the zone instead. ' +
+    `${RATES_LIMIT.max} quotes per minute, then 429 \`RATE_LIMITED\`.`,
   request: { body: { content: { 'application/json': { schema: ratesBody } } } },
   responses: {
     200: dataResponse('The rates', shippingRatesResponse),
-    ...errorResponses(400),
+    ...errorResponses(400, 429),
   },
 });

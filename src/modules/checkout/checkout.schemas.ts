@@ -72,6 +72,9 @@ export const checkoutResult = registry.register(
 
 export type CheckoutResult = z.infer<typeof checkoutResult>;
 
+/** Orders one client may try to place per window; each starts a payment with Xendit. */
+export const CHECKOUT_LIMIT = { max: 10, windowMs: 10 * 60 * 1000 };
+
 // ── Paths ───────────────────────────────────────────────────────────────────────────────────────
 
 registry.registerPath({
@@ -86,7 +89,9 @@ registry.registerPath({
     'only by Xendit’s callback. 201 for a new order; 200 with the same order for a repeated ' +
     '`Idempotency-Key`. 409: `CART_EMPTY`, `CART_NOT_READY` (`details.lines`), `CART_CHANGED`, ' +
     '`OUT_OF_STOCK`, `SHIPPING_RATE_CHANGED` (pick a service again), `IDEMPOTENCY_KEY_REUSED`, ' +
-    '`CHECKOUT_IN_PROGRESS`. 502 `PAYMENT_PROVIDER_ERROR`: nothing was ordered, the cart is kept.',
+    '`CHECKOUT_IN_PROGRESS`. 502 `PAYMENT_PROVIDER_ERROR`: nothing was ordered, the cart is kept. ' +
+    `${CHECKOUT_LIMIT.max} tries per ${CHECKOUT_LIMIT.windowMs / 60_000} minutes, then 429 ` +
+    '`RATE_LIMITED`.',
   security: [{ [bearerAuth.name]: [] }, {}],
   request: {
     query: checkoutQuery,
@@ -96,6 +101,6 @@ registry.registerPath({
   responses: {
     200: dataResponse('The order a previous submit with this key placed', checkoutResult),
     201: dataResponse('The order, waiting for payment', checkoutResult),
-    ...errorResponses(400, 403, 409, 502),
+    ...errorResponses(400, 403, 409, 429, 502),
   },
 });

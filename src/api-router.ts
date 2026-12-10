@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { myAddressesRouter } from '@/modules/addresses/addresses.routes';
 import { cartRouter } from '@/modules/cart/cart.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/categories.routes';
 import { checkoutRouter } from '@/modules/checkout/checkout.routes';
@@ -18,6 +19,7 @@ import { webhooksRouter } from '@/modules/webhooks/webhooks.routes';
 export const apiRouter = Router();
 
 apiRouter.use('/me/orders', myOrdersRouter, myInvoicesRouter);
+apiRouter.use('/me/addresses', myAddressesRouter);
 apiRouter.use('/me', meRouter);
 apiRouter.use('/categories', categoriesRouter);
 apiRouter.use('/products', productsRouter);

@@ -355,3 +355,23 @@ export async function findSkuOwners(skus: string[]): Promise<Map<string, string>
   });
   return new Map(rows.map(({ id, sku }) => [sku.toUpperCase(), id]));
 }
+
+/** The status of each of these products that exists. */
+export async function findProductStatuses(
+  ids: string[],
+): Promise<Map<string, ProductDetail['status']>> {
+  const rows = await prisma.product.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, status: true },
+  });
+  return new Map(rows.map((row) => [row.id, row.status]));
+}
+
+/** Archives these products, skipping any already archived; returns how many changed. */
+export async function archiveProductsById(ids: string[]): Promise<number> {
+  const { count } = await prisma.product.updateMany({
+    where: { id: { in: ids }, status: { not: 'archived' } },
+    data: { status: 'archived' },
+  });
+  return count;
+}

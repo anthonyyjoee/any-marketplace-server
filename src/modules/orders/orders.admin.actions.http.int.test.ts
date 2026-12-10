@@ -254,3 +254,54 @@ describe('admin order actions', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('POST /api/v1/admin/orders/status', () => {
+  const send = (body: object, user: SignedInUser = admin) =>
+    request(app)
+      .post('/api/v1/admin/orders/status')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .send(body);
+
+  it('moves several orders, each with its own audit record, and reports the rest', async () => {
+    const [first, second, done] = await Promise.all([
+      createOrder([line], { status: 'paid' }),
+      createOrder([line], { status: 'paid' }),
+      createOrder([line], { status: 'completed' }),
+    ]);
+
+    const res = await send({
+      numbers: [first.number, done.number, 'INV-00000000-0000', second.number],
+      status: 'processing',
+    });
+
+    expect(res.status).toBe(200);
+    expect((res.body as { data: { results: unknown[] } }).data.results).toEqual([
+      { number: first.number, result: 'changed' },
+      { number: done.number, result: 'invalid_transition' },
+      { number: 'INV-00000000-0000', result: 'not_found' },
+      { number: second.number, result: 'changed' },
+    ]);
+    const moved = await prisma.order.findMany({
+      where: { id: { in: [first.id, second.id, done.id] } },
+      select: { id: true, status: true },
+    });
+    expect(new Map(moved.map((order) => [order.id, order.status]))).toEqual(
+      new Map([
+        [first.id, 'processing'],
+        [second.id, 'processing'],
+        [done.id, 'completed'],
+      ]),
+    );
+    const audits = await prisma.auditLog.count({
+      where: { entityId: { in: [first.id, second.id] }, action: 'status.update' },
+    });
+    expect(audits).toBe(2);
+  });
+
+  it('rejects a bad body and customers', async () => {
+    expect((await send({ numbers: [], status: 'processing' })).status).toBe(400);
+    expect((await send({ numbers: ['A', 'A'], status: 'processing' })).status).toBe(400);
+    expect((await send({ numbers: ['A'], status: 'shipped' })).status).toBe(400);
+    expect((await send({ numbers: ['A'], status: 'processing' }, customer)).status).toBe(403);
+  });
+});

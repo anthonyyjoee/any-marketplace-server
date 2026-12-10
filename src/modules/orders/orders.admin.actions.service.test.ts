@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   cancelOrder,
+  changeOrdersStatus,
   changeOrderStatus,
   resetItemDownloads,
   saveOrderNotes,
@@ -209,5 +210,37 @@ describe('resetItemDownloads', () => {
       code: 'NOT_FOUND',
     });
     expect(audit.recordAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe('changeOrdersStatus', () => {
+  it('moves each order on its own and reports the ones that cannot move', async () => {
+    adminRepository.lockOrderByNumber.mockImplementation((_tx, number: string) =>
+      Promise.resolve(
+        {
+          'INV-1': { id: 'o1', number, status: 'paid' },
+          'INV-2': { id: 'o2', number, status: 'completed' },
+        }[number] ?? null,
+      ),
+    );
+
+    const results = await changeOrdersStatus(['INV-1', 'INV-2', 'INV-X'], 'processing', 'admin-1');
+
+    expect(results).toEqual([
+      { number: 'INV-1', result: 'changed' },
+      { number: 'INV-2', result: 'invalid_transition' },
+      { number: 'INV-X', result: 'not_found' },
+    ]);
+    expect(repository.updateOrder).toHaveBeenCalledTimes(1);
+    expect(repository.updateOrder).toHaveBeenCalledWith(tx, 'o1', { status: 'processing' });
+    expect(audit.recordAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops on an unexpected failure', async () => {
+    adminRepository.lockOrderByNumber.mockRejectedValue(new Error('connection lost'));
+
+    await expect(changeOrdersStatus(['INV-1'], 'processing', 'admin-1')).rejects.toThrow(
+      'connection lost',
+    );
   });
 });

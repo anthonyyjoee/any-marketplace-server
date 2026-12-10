@@ -7,6 +7,7 @@ import { ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
 import type {
+  changeOrdersStatusBody,
   changeOrderStatusBody,
   orderItemParams,
   orderNotesBody,
@@ -14,6 +15,7 @@ import type {
 } from './orders.admin.actions.schemas';
 import {
   cancelOrder,
+  changeOrdersStatus,
   changeOrderStatus,
   resetItemDownloads,
   saveOrderNotes,
@@ -77,4 +79,12 @@ export async function refund(req: Request, res: Response): Promise<void> {
 export async function resetDownloads(req: Request, res: Response): Promise<void> {
   const { params } = req as unknown as ItemRequest;
   ok(res, await resetItemDownloads(params.number, params.itemId, signedInUser(req).id));
+}
+
+type BulkStatusRequest = ValidatedRequest<{ body: typeof changeOrdersStatusBody }>;
+
+export async function changeManyStatuses(req: Request, res: Response): Promise<void> {
+  const { body } = req as unknown as BulkStatusRequest;
+  const results = await changeOrdersStatus(body.numbers, body.status, signedInUser(req).id);
+  ok(res, { results });
 }

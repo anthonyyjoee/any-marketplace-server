@@ -13,6 +13,7 @@ import {
 } from './orders.admin.schemas';
 import {
   ADMIN_SET_STATUSES,
+  BULK_ORDERS_MAX,
   ORDER_NOTES_MAX_LENGTH,
   TRACKING_NO_MAX_LENGTH,
   TRACKING_NO_PATTERN,
@@ -23,6 +24,33 @@ import {
 export const changeOrderStatusBody = registry.register(
   'ChangeOrderStatusRequest',
   z.object({ status: z.enum(ADMIN_SET_STATUSES) }).strict(),
+);
+
+export const changeOrdersStatusBody = registry.register(
+  'ChangeOrdersStatusRequest',
+  z
+    .object({
+      numbers: z
+        .array(orderNumberParams.shape.number)
+        .min(1)
+        .max(BULK_ORDERS_MAX)
+        .refine((numbers) => new Set(numbers).size === numbers.length, 'Each order once')
+        .describe(`Up to ${BULK_ORDERS_MAX} order numbers`),
+      status: z.enum(ADMIN_SET_STATUSES),
+    })
+    .strict(),
+);
+
+export const changeOrdersStatusResponse = registry.register(
+  'ChangeOrdersStatusResult',
+  z.object({
+    results: z.array(
+      z.object({
+        number: z.string(),
+        result: z.enum(['changed', 'not_found', 'invalid_transition']),
+      }),
+    ),
+  }),
 );
 
 export const shipOrderBody = registry.register(
@@ -197,5 +225,23 @@ registry.registerPath({
   responses: {
     200: dataResponse('The order, with the item’s downloads reset', adminOrder),
     ...errorResponses(401, 403, 404),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/orders/status',
+  tags,
+  summary: 'Change several orders’ status',
+  description:
+    'Moves each order to processing, delivered or completed as its own change, with its own ' +
+    'audit record. An order that is missing or whose status doesn’t allow it is reported as ' +
+    '`not_found` or `invalid_transition` and the rest still go. Results follow the order of ' +
+    '`numbers`.',
+  security,
+  request: { body: { content: { 'application/json': { schema: changeOrdersStatusBody } } } },
+  responses: {
+    200: dataResponse('What happened to each order', changeOrdersStatusResponse),
+    ...errorResponses(400, 401, 403),
   },
 });

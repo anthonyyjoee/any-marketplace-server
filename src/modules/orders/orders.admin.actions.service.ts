@@ -22,16 +22,13 @@ async function lockOrFail(tx: Transaction, number: string): Promise<LockedOrder>
   return order;
 }
 
-/**
- * Moves an order to processing, delivered or completed, with an audit record in the same
- * transaction; 409 INVALID_STATUS_TRANSITION when its status doesn't allow it.
- */
-export async function changeOrderStatus(
+/** The status change itself: checked, saved and audit-logged in one transaction. */
+async function moveOrder(
   number: string,
   to: AdminSetStatus,
   actorId: string,
-  now = new Date(),
-): Promise<AdminOrder> {
+  now: Date,
+): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const order = await lockOrFail(tx, number);
     const hasSomethingToShip = (await countPhysicalItems(tx, order.id)) > 0;
@@ -54,7 +51,52 @@ export async function changeOrderStatus(
       after: { status: to },
     });
   });
+}
+
+/**
+ * Moves an order to processing, delivered or completed, with an audit record in the same
+ * transaction; 409 INVALID_STATUS_TRANSITION when its status doesn't allow it.
+ */
+export async function changeOrderStatus(
+  number: string,
+  to: AdminSetStatus,
+  actorId: string,
+  now = new Date(),
+): Promise<AdminOrder> {
+  await moveOrder(number, to, actorId, now);
   return getAdminOrder(number);
+}
+
+export type BulkStatusResult = {
+  number: string;
+  result: 'changed' | 'not_found' | 'invalid_transition';
+};
+
+/**
+ * Moves several orders to the same status (ADM-4), each in its own transaction with its own audit
+ * record: one that can't move is reported and the rest still go. Results follow the given order.
+ */
+export async function changeOrdersStatus(
+  numbers: string[],
+  to: AdminSetStatus,
+  actorId: string,
+  now = new Date(),
+): Promise<BulkStatusResult[]> {
+  const results: BulkStatusResult[] = [];
+  // One at a time: each locks its order, and a batch stays well within the connection pool.
+  for (const number of numbers) {
+    try {
+      await moveOrder(number, to, actorId, now);
+      results.push({ number, result: 'changed' });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      if (error.code === 'NOT_FOUND') results.push({ number, result: 'not_found' });
+      else if (error.code === 'INVALID_STATUS_TRANSITION') {
+        results.push({ number, result: 'invalid_transition' });
+      } else throw error;
+    }
+  }
+  return results;
 }
 
 function checkCourier(courier: string | undefined): void {

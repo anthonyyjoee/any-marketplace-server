@@ -4,9 +4,18 @@ import { toApiAmount } from '@/lib/money';
 import { toPageMeta, toSkipTake } from '@/lib/pagination';
 import type { PageMeta, Pagination } from '@/lib/pagination';
 
-import { toCustomerOrder, toCustomerOrderListItem } from './orders.customer.mapper';
-import type { CustomerOrder, CustomerOrderListItem, OrderStatus } from './orders.customer.schemas';
-import { findOrdersOfUser } from './orders.repository';
+import {
+  toCustomerOrder,
+  toCustomerOrderListItem,
+  toExportedOrder,
+} from './orders.customer.mapper';
+import type {
+  CustomerOrder,
+  CustomerOrderListItem,
+  ExportedOrder,
+  OrderStatus,
+} from './orders.customer.schemas';
+import { findOrdersOfUser, findOrdersOfUserWithItems } from './orders.repository';
 import { readOrderStatusToken } from './orders.status-token';
 import { getOrderSummaryByNumber } from './orders.summary';
 
@@ -20,6 +29,12 @@ export async function listMyOrders(
     rows: rows.map((row) => toCustomerOrderListItem(row, query.locale)),
     meta: toPageMeta(query, total),
   };
+}
+
+/** Every order of the customer, oldest first, for their data export. */
+export async function exportMyOrders(userId: string, locale: Locale): Promise<ExportedOrder[]> {
+  const orders = await findOrdersOfUserWithItems(userId);
+  return orders.map((order) => toExportedOrder(order, locale));
 }
 
 /** One of the customer's orders; NOT_FOUND for another's, so its existence isn't given away. */

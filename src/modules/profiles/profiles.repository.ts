@@ -18,3 +18,10 @@ export async function findAdminContacts(): Promise<{ email: string; locale: Loca
     WHERE p.role = 'admin' AND u.email IS NOT NULL
     ORDER BY u.email`;
 }
+
+/** When the user accepted the privacy policy at sign-up, as the client recorded it; null if never. */
+export async function findConsentedAt(id: string): Promise<string | null> {
+  const rows = await prisma.$queryRaw<{ consented_at: string | null }[]>`
+    SELECT raw_user_meta_data ->> 'consentedAt' AS consented_at FROM auth.users WHERE id = ${id}::uuid`;
+  return rows[0]?.consented_at ?? null;
+}

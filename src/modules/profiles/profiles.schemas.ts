@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { addressResponse } from '@/modules/addresses/addresses.schemas';
+import { exportedOrder } from '@/modules/orders/orders.customer.schemas';
 import { bearerAuth, dataResponse, errorResponses, registry } from '@/openapi/registry';
 
 const E164 = /^\+[1-9]\d{7,14}$/;
@@ -31,6 +33,26 @@ export const updateProfileBody = z
 
 export type UpdateProfileInput = z.infer<typeof updateProfileBody>;
 
+export const accountExport = registry.register(
+  'AccountExport',
+  z.object({
+    exportedAt: z.iso.datetime(),
+    profile: profileResponse,
+    consent: z.object({
+      acceptedAt: z.iso
+        .datetime()
+        .nullable()
+        .describe(
+          'When the privacy policy was accepted at sign-up; null for older or Google sign-ups',
+        ),
+    }),
+    addresses: z.array(addressResponse),
+    orders: z.array(exportedOrder).describe('Oldest first, item names in the profile language'),
+  }),
+);
+
+export type AccountExport = z.infer<typeof accountExport>;
+
 const security = [{ [bearerAuth.name]: [] }];
 
 registry.registerPath({
@@ -55,5 +77,20 @@ registry.registerPath({
   responses: {
     200: dataResponse('The updated profile', profileResponse),
     ...errorResponses(400, 401),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/export',
+  tags: ['Account'],
+  summary: 'Download everything the store holds about me',
+  description:
+    'The profile, sign-up consent, saved addresses and orders with their items and payments ' +
+    '(UU PDP right of access). Sent as an attachment named `account-data-YYYY-MM-DD.json`.',
+  security,
+  responses: {
+    200: dataResponse('The account data', accountExport),
+    ...errorResponses(401),
   },
 });

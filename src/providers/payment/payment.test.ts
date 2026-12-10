@@ -42,6 +42,16 @@ describe('fake payments', () => {
     expect(after).toMatchObject({ status: 'paid', method: 'QRIS', amount: 70_000n });
   });
 
+  it('sends the customer to its payment page when it has one, and can expire a payment', async () => {
+    const payments = createFakePayment({ pageUrl: (ref) => `http://localhost:4000/pay/${ref}` });
+
+    const created = await payments.createPayment(request);
+    payments.expire(created.providerRef);
+
+    expect(created.checkoutUrl).toBe(`http://localhost:4000/pay/${created.providerRef}`);
+    expect(await payments.getPayment(created.providerRef)).toMatchObject({ status: 'expired' });
+  });
+
   it('fails for a payment it never created', async () => {
     await expect(createFakePayment().getPayment('nope')).rejects.toThrow('No fake payment');
   });

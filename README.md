@@ -83,7 +83,7 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `STORAGE_PUBLIC_URL` | API | `http://127.0.0.1:54321/storage/v1/object/public/images` | The public bucket's custom domain, `https://images.<domain>` |
 | `ENCRYPTION_KEY` | API | Any `openssl rand -base64 32` | A new `openssl rand -base64 32` per environment; never change it once license keys are stored |
 | `STORE_REVALIDATE_URL`, `REVALIDATE_SECRET` | API | Empty, unless the store runs too | The site's `https://<domain>/api/revalidate`, and the same secret the store has (`openssl rand -base64 32`) |
-| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | API | `fake`, or `xendit` with test-mode keys | `xendit`; the secret key and webhook verification token from **Xendit → Settings → Developers** (test mode until the business is approved) |
+| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN` | API | `fake` (checkout opens a test page on the API, `/dev/fake-payments/…`, to pay or expire the order), or `xendit` with test-mode keys | `xendit`; the secret key and webhook verification token from **Xendit → Settings → Developers** (test mode until the business is approved) |
 | `SHIPPING_PROVIDER`, `RAJAONGKIR_API_KEY` | API | `fake`, or `rajaongkir` with a key | `rajaongkir`; the key from the RajaOngkir dashboard (collaborator.komerce.id) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | `fake`, or `resend` with a key and a sender | `resend`; a key from **Resend → API Keys**, and a sender on the store's verified domain, e.g. `Store <orders@domain>` |
 | `STORE_URL` | API | Empty (the first of `CORS_ORIGINS`) | The store's address, for links in emails, e.g. `https://<domain>` |

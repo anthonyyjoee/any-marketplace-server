@@ -94,3 +94,20 @@ registry.registerPath({
     ...errorResponses(401),
   },
 });
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/me',
+  tags: ['Account'],
+  summary: 'Delete my account',
+  description:
+    'Deletes the sign-in, profile, saved addresses and cart (UU PDP right to erasure). Orders are ' +
+    'kept for the books without the account link. 409 `ACCOUNT_HAS_OPEN_ORDERS` while an order is ' +
+    'unpaid, paid, shipping or delivered; 403 `FORBIDDEN` for admins. Sign out afterwards: the ' +
+    'access token stops working when it expires.',
+  security,
+  responses: {
+    204: { description: 'The account is deleted' },
+    ...errorResponses(401, 403, 409),
+  },
+});

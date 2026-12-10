@@ -67,3 +67,12 @@ export const COMPLETION_BATCH_SIZE = 100;
 
 /** The admin's internal notes on an order. */
 export const ORDER_NOTES_MAX_LENGTH = 2000;
+
+/** Orders still in progress: an account that has one can't be deleted yet. */
+export const OPEN_ORDER_STATUSES = [
+  'pending_payment',
+  'paid',
+  'processing',
+  'shipped',
+  'delivered',
+] as const;

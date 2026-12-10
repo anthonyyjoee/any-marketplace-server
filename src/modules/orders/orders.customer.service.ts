@@ -1,3 +1,4 @@
+import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import type { Locale } from '@/lib/localized';
 import { toApiAmount } from '@/lib/money';
@@ -15,7 +16,11 @@ import type {
   ExportedOrder,
   OrderStatus,
 } from './orders.customer.schemas';
-import { findOrdersOfUser, findOrdersOfUserWithItems } from './orders.repository';
+import {
+  countOpenOrdersOfUser,
+  findOrdersOfUser,
+  findOrdersOfUserWithItems,
+} from './orders.repository';
 import { readOrderStatusToken } from './orders.status-token';
 import { getOrderSummaryByNumber } from './orders.summary';
 
@@ -29,6 +34,11 @@ export async function listMyOrders(
     rows: rows.map((row) => toCustomerOrderListItem(row, query.locale)),
     meta: toPageMeta(query, total),
   };
+}
+
+/** Whether the customer has an order still in progress (unpaid, paid, shipping or delivered). */
+export async function hasOpenOrders(tx: Transaction, userId: string): Promise<boolean> {
+  return (await countOpenOrdersOfUser(tx, userId)) > 0;
 }
 
 /** Every order of the customer, oldest first, for their data export. */

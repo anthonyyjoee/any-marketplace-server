@@ -1,14 +1,17 @@
 import type { Profile } from '@/generated/prisma/client';
+import { prisma } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import type { Locale } from '@/lib/localized';
 import { listAddresses } from '@/modules/addresses/addresses.service';
-import { exportMyOrders } from '@/modules/orders/orders.customer.service';
+import { exportMyOrders, hasOpenOrders } from '@/modules/orders/orders.customer.service';
 
 import { toProfileResponse } from './profiles.mapper';
 import {
+  deleteAuthUser,
   findAdminContacts,
   findConsentedAt,
   findProfileById,
+  lockProfile,
   updateProfileById,
 } from './profiles.repository';
 import type { AccountExport, UpdateProfileInput } from './profiles.schemas';
@@ -59,4 +62,24 @@ export async function exportAccount(
     addresses,
     orders,
   };
+}
+
+/**
+ * Deletes the customer's account (UU PDP right to erasure): sign-in, profile, saved addresses and
+ * cart. Orders stay for the books (tax records), no longer linked to anyone. Refused while an order
+ * is still in progress, so it can be paid, shipped or refunded first, and for admins, so the store
+ * is never left without one by accident.
+ */
+export async function deleteAccount(userId: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const profile = await lockProfile(tx, userId);
+    if (!profile) throw new AppError('NOT_FOUND', 404, 'Profile not found');
+    if (profile.role === 'admin') {
+      throw new AppError('FORBIDDEN', 403, 'Admins cannot delete their own account');
+    }
+    if (await hasOpenOrders(tx, userId)) {
+      throw new AppError('ACCOUNT_HAS_OPEN_ORDERS', 409, 'An order is still in progress');
+    }
+    await deleteAuthUser(tx, userId);
+  });
 }

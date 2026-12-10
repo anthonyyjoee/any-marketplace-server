@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildOrderSummary } from '@test/factories/order-summary';
+import { STORE_PROFILE as store } from '@test/factories/store';
 
 import { ORDER_EMAIL_BUILDERS } from './emails.orders';
 import type { OutgoingEmail } from './emails.orders';
@@ -25,7 +26,7 @@ describe('order.received', () => {
   const pending = buildOrderSummary({ status: 'pending_payment', paidAt: null });
 
   it('asks the customer to pay before the invoice expires, in their language', async () => {
-    const email = await only(ORDER_EMAIL_BUILDERS['order.received'](pending));
+    const email = await only(ORDER_EMAIL_BUILDERS['order.received'](pending, store));
 
     expect(email.to).toEqual(['budi@example.com']);
     expect(email.subject).toBe('Selesaikan pembayaran pesanan INV-20261210-0001');
@@ -36,7 +37,9 @@ describe('order.received', () => {
   });
 
   it('speaks English to an English customer', async () => {
-    const email = await only(ORDER_EMAIL_BUILDERS['order.received']({ ...pending, locale: 'en' }));
+    const email = await only(
+      ORDER_EMAIL_BUILDERS['order.received']({ ...pending, locale: 'en' }, store),
+    );
 
     expect(email.subject).toBe('Complete the payment for order INV-20261210-0001');
     expect(email.text).toContain('10 December 2026 at 10:30 WIB');
@@ -44,13 +47,13 @@ describe('order.received', () => {
   });
 
   it('is not sent once the order is no longer waiting for payment', () => {
-    expect(ORDER_EMAIL_BUILDERS['order.received'](buildOrderSummary())).toEqual([]);
+    expect(ORDER_EMAIL_BUILDERS['order.received'](buildOrderSummary(), store)).toEqual([]);
   });
 });
 
 describe('order.paid', () => {
   it('confirms the payment with the items, address, invoice and a link to the order', async () => {
-    const email = await only(ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary()));
+    const email = await only(ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary(), store));
 
     expect(email.attachments?.map((file) => file.filename)).toEqual(['INV-20261210-0001.pdf']);
     expect(email.attachments?.[0]?.content.subarray(0, 5).toString()).toBe('%PDF-');
@@ -67,7 +70,7 @@ describe('order.paid', () => {
 
   it('links a signed-in customer to their account’s order page', async () => {
     const email = await only(
-      ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ userId: 'user-1' })),
+      ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ userId: 'user-1' }), store),
     );
 
     expect(email.html).toContain('http://localhost:3000/id/account/orders/INV-20261210-0001');
@@ -75,7 +78,7 @@ describe('order.paid', () => {
 
   it('escapes what customers typed', async () => {
     const email = await only(
-      ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ name: '<script>x</script>' })),
+      ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ name: '<script>x</script>' }), store),
     );
 
     expect(email.html).not.toContain('<script>');
@@ -84,7 +87,7 @@ describe('order.paid', () => {
 
   it('is not sent for an order that was cancelled', async () => {
     expect(
-      await ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ status: 'cancelled' })),
+      await ORDER_EMAIL_BUILDERS['order.paid'](buildOrderSummary({ status: 'cancelled' }), store),
     ).toEqual([]);
   });
 });
@@ -94,6 +97,7 @@ describe('order.shipped', () => {
     const email = await only(
       ORDER_EMAIL_BUILDERS['order.shipped'](
         buildOrderSummary({ status: 'shipped', trackingNo: 'JNE123', locale: 'en' }),
+        store,
       ),
     );
 
@@ -111,6 +115,7 @@ describe('order.shipped', () => {
           courier: 'flat',
           courierService: 'FLAT',
         }),
+        store,
       ),
     );
 
@@ -119,9 +124,9 @@ describe('order.shipped', () => {
   });
 
   it('is not sent without a tracking number', () => {
-    expect(ORDER_EMAIL_BUILDERS['order.shipped'](buildOrderSummary({ status: 'shipped' }))).toEqual(
-      [],
-    );
+    expect(
+      ORDER_EMAIL_BUILDERS['order.shipped'](buildOrderSummary({ status: 'shipped' }), store),
+    ).toEqual([]);
   });
 });
 
@@ -136,7 +141,7 @@ describe('order.digital', () => {
       },
     ]);
 
-    const email = await only(ORDER_EMAIL_BUILDERS['order.digital'](buildOrderSummary()));
+    const email = await only(ORDER_EMAIL_BUILDERS['order.digital'](buildOrderSummary(), store));
 
     expect(email.subject).toBe('Produk digital pesanan INV-20261210-0001');
     expect(email.html).toContain('href="http://localhost:4000/api/v1/downloads/t"');
@@ -149,7 +154,7 @@ describe('order.digital', () => {
   it('is not sent for an order without digital items', async () => {
     downloads.getDeliveries.mockResolvedValue([]);
 
-    expect(await ORDER_EMAIL_BUILDERS['order.digital'](buildOrderSummary())).toEqual([]);
+    expect(await ORDER_EMAIL_BUILDERS['order.digital'](buildOrderSummary(), store)).toEqual([]);
   });
 });
 
@@ -161,7 +166,7 @@ describe('admin.new-order', () => {
       { email: 'c@toko.example', locale: 'en' },
     ]);
 
-    const emails = await ORDER_EMAIL_BUILDERS['admin.new-order'](buildOrderSummary());
+    const emails = await ORDER_EMAIL_BUILDERS['admin.new-order'](buildOrderSummary(), store);
 
     expect(emails.map((email) => [email.key, email.message.to])).toEqual([
       ['admins-id', ['a@toko.example', 'b@toko.example']],
@@ -176,6 +181,6 @@ describe('admin.new-order', () => {
   it('sends nothing when there is no admin', async () => {
     profiles.getAdminContacts.mockResolvedValue([]);
 
-    expect(await ORDER_EMAIL_BUILDERS['admin.new-order'](buildOrderSummary())).toEqual([]);
+    expect(await ORDER_EMAIL_BUILDERS['admin.new-order'](buildOrderSummary(), store)).toEqual([]);
   });
 });

@@ -1,14 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setEmail } from '@/providers/email/email';
+import { createFakeEmail } from '@/providers/email/fake/fake.email';
 import { createFakeShipping } from '@/providers/shipping/fake/fake.shipping';
 import { setShipping } from '@/providers/shipping/shipping';
 
-import { DEFAULT_SHIPPING_SETTINGS } from './settings.constants';
+import { DEFAULT_SHIPPING_SETTINGS, DEFAULT_STORE_SETTINGS } from './settings.constants';
 import type { ShippingSettings } from './settings.schemas';
 import {
   getShippingSettings,
   getShippingSettingsForAdmin,
+  getStoreSettings,
+  getStoreSettingsForAdmin,
   saveShippingSettings,
+  saveStoreSettings,
 } from './settings.service';
 
 const repository = vi.hoisted(() => ({ findSettingValue: vi.fn(), saveSettingValue: vi.fn() }));
@@ -29,10 +34,12 @@ const saved: ShippingSettings = {
 beforeEach(() => {
   vi.resetAllMocks();
   setShipping(createFakeShipping());
+  setEmail(createFakeEmail());
 });
 
 afterEach(() => {
   setShipping(undefined);
+  setEmail(undefined);
 });
 
 describe('getShippingSettings', () => {
@@ -86,5 +93,28 @@ describe('saveShippingSettings', () => {
       details: [{ path: 'body.couriers.1', message: 'Unknown courier' }],
     });
     expect(repository.saveSettingValue).not.toHaveBeenCalled();
+  });
+});
+
+describe('store settings', () => {
+  const store = {
+    profile: { name: 'Toko', email: 'halo@toko.example', whatsapp: null, address: 'Bandung' },
+    emailSender: { name: 'Toko', replyTo: null },
+  };
+
+  it('is the brand details until the admin saves them, or when the stored ones are invalid', async () => {
+    repository.findSettingValue.mockResolvedValueOnce(null).mockResolvedValueOnce({ old: true });
+
+    expect(await getStoreSettings()).toEqual(DEFAULT_STORE_SETTINGS);
+    expect(await getStoreSettings()).toEqual(DEFAULT_STORE_SETTINGS);
+    expect(repository.findSettingValue).toHaveBeenCalledWith('store');
+  });
+
+  it('saves them, and tells the admin no address sends emails while they are faked', async () => {
+    repository.findSettingValue.mockResolvedValue(store);
+
+    expect(await saveStoreSettings(store)).toEqual({ ...store, senderAddress: null });
+    expect(repository.saveSettingValue).toHaveBeenCalledWith('store', store);
+    expect(await getStoreSettingsForAdmin()).toEqual({ ...store, senderAddress: null });
   });
 });

@@ -1,4 +1,3 @@
-import { brand } from '@/config/brand';
 import type { Locale } from '@/lib/localized';
 import {
   addressLines,
@@ -8,6 +7,7 @@ import {
   rupiah,
 } from '@/modules/emails/emails.format';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
+import type { StoreProfile } from '@/modules/settings/settings.service';
 
 const WORDS = {
   id: {
@@ -26,7 +26,7 @@ const WORDS = {
     subtotal: 'Subtotal',
     shipping: 'Ongkos kirim',
     total: 'Total',
-    thanks: `Terima kasih telah berbelanja di ${brand.name}.`,
+    thanks: 'Terima kasih telah berbelanja di {store}.',
   },
   en: {
     title: 'INVOICE',
@@ -44,7 +44,7 @@ const WORDS = {
     subtotal: 'Subtotal',
     shipping: 'Shipping',
     total: 'Total',
-    thanks: `Thank you for shopping at ${brand.name}.`,
+    thanks: 'Thank you for shopping at {store}.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -64,7 +64,7 @@ export type InvoiceContent = {
  * What an order's invoice says, in the order's language (ACC-2): the invoice number is the order
  * number, and there is no tax line (the business isn't a PKP).
  */
-export function invoiceContent(order: OrderSummary): InvoiceContent {
+export function invoiceContent(order: OrderSummary, store: StoreProfile): InvoiceContent {
   const { locale } = order;
   const words = WORDS[locale];
   const paidAt = order.paidAt ?? order.createdAt;
@@ -102,8 +102,8 @@ export function invoiceContent(order: OrderSummary): InvoiceContent {
       [words.total, rupiah(order.total)],
     ],
     footer: [
-      words.thanks,
-      [brand.contact.email, brand.contact.whatsapp, brand.contact.address].join(' · '),
+      words.thanks.replace('{store}', store.name),
+      [store.email, store.whatsapp, store.address].filter(Boolean).join(' · '),
     ],
   };
 }

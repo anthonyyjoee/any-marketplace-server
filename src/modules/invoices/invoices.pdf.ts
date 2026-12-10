@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 
 import { brand } from '@/config/brand';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
+import type { StoreProfile } from '@/modules/settings/settings.service';
 
 import { invoiceContent } from './invoices.content';
 
@@ -15,16 +16,16 @@ const COLUMNS = [
   { x: 445, width: 100, align: 'right' },
 ] as const;
 
-/** The order's invoice as an A4 PDF in the order's language. */
-export function renderInvoice(order: OrderSummary): Promise<Buffer> {
-  const content = invoiceContent(order);
+/** The order's invoice as an A4 PDF in the order's language, from the store in the profile. */
+export function renderInvoice(order: OrderSummary, store: StoreProfile): Promise<Buffer> {
+  const content = invoiceContent(order, store);
   const doc = new PDFDocument({
     size: 'A4',
     margin: MARGIN,
     lang: content.locale,
     info: {
       Title: `${content.title} ${order.number}`,
-      Author: brand.name,
+      Author: store.name,
       CreationDate: order.paidAt ?? order.createdAt,
     },
   });
@@ -40,7 +41,7 @@ export function renderInvoice(order: OrderSummary): Promise<Buffer> {
     .font('Helvetica-Bold')
     .fontSize(20)
     .fillColor(brand.primaryColor)
-    .text(brand.name, MARGIN, MARGIN);
+    .text(store.name, MARGIN, MARGIN);
   doc
     .fontSize(16)
     .fillColor('#18181b')

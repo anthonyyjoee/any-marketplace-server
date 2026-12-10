@@ -728,6 +728,157 @@
           "availableCouriers"
         ]
       },
+      "StoreSettings": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254,
+                "format": "email",
+                "description": "Where customers reach the store; shown in emails and invoices"
+              },
+              "whatsapp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\+[1-9]\\d{7,14}$",
+                "description": "E.164, e.g. +6281234567890"
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Shown under emails and on invoices"
+              }
+            },
+            "required": [
+              "name",
+              "email",
+              "whatsapp",
+              "address"
+            ],
+            "additionalProperties": false
+          },
+          "emailSender": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The name inboxes show the store’s emails from"
+              },
+              "replyTo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 254,
+                "format": "email",
+                "description": "Where replies to the store’s emails go; null for the profile email"
+              }
+            },
+            "required": [
+              "name",
+              "replyTo"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "profile",
+          "emailSender"
+        ],
+        "additionalProperties": false
+      },
+      "AdminStoreSettings": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 254,
+                "format": "email",
+                "description": "Where customers reach the store; shown in emails and invoices"
+              },
+              "whatsapp": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\+[1-9]\\d{7,14}$",
+                "description": "E.164, e.g. +6281234567890"
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Shown under emails and on invoices"
+              }
+            },
+            "required": [
+              "name",
+              "email",
+              "whatsapp",
+              "address"
+            ],
+            "additionalProperties": false
+          },
+          "emailSender": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "The name inboxes show the store’s emails from"
+              },
+              "replyTo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 254,
+                "format": "email",
+                "description": "Where replies to the store’s emails go; null for the profile email"
+              }
+            },
+            "required": [
+              "name",
+              "replyTo"
+            ],
+            "additionalProperties": false
+          },
+          "senderAddress": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address emails are sent from, set on the server with the email provider; null while emails aren’t really sent"
+          }
+        },
+        "required": [
+          "profile",
+          "emailSender",
+          "senderAddress"
+        ]
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -4451,6 +4602,131 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/AdminShippingSettings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/store": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get store settings",
+        "description": "The store profile and email sender; the defaults until the admin first saves them.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The store settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminStoreSettings"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save store settings",
+        "description": "The store profile and email sender (ADM-6). Emails and invoices use them from then on.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved store settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminStoreSettings"
                     }
                   },
                   "required": [

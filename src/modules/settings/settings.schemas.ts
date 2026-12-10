@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { bearerAuth, dataResponse, errorResponses, registry } from '@/openapi/registry';
 
-import { MAX_COURIERS, MAX_FLAT_RATE } from './settings.constants';
+import { MAX_COURIERS, MAX_FLAT_RATE, SENDER_NAME_FORBIDDEN } from './settings.constants';
 
 // ── Shipping ────────────────────────────────────────────────────────────────────────────────────
 
@@ -55,6 +55,65 @@ export const adminShippingSettingsResponse = registry.register(
 
 export type AdminShippingSettings = z.infer<typeof adminShippingSettingsResponse>;
 
+// ── Store ───────────────────────────────────────────────────────────────────────────────────────
+
+const E164 = /^\+[1-9]\d{7,14}$/;
+const email = z.email().max(254);
+
+export const storeProfile = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    email: email.describe('Where customers reach the store; shown in emails and invoices'),
+    whatsapp: z
+      .string()
+      .regex(E164, 'Use E.164, e.g. +6281234567890')
+      .nullable()
+      .describe('E.164, e.g. +6281234567890'),
+    address: z.string().trim().min(1).max(300).describe('Shown under emails and on invoices'),
+  })
+  .strict();
+
+export type StoreProfile = z.infer<typeof storeProfile>;
+
+const storeSettingsShape = {
+  profile: storeProfile,
+  emailSender: z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .max(100)
+        .refine((name) => !SENDER_NAME_FORBIDDEN.test(name), 'No quotes, < > or backslashes')
+        .describe('The name inboxes show the store’s emails from'),
+      replyTo: email
+        .nullable()
+        .describe('Where replies to the store’s emails go; null for the profile email'),
+    })
+    .strict(),
+};
+
+export const storeSettings = z.object(storeSettingsShape).strict();
+export type StoreSettings = z.infer<typeof storeSettings>;
+
+export const saveStoreSettingsBody = registry.register('StoreSettings', storeSettings);
+
+export const adminStoreSettingsResponse = registry.register(
+  'AdminStoreSettings',
+  z.object({
+    ...storeSettingsShape,
+    senderAddress: z
+      .string()
+      .nullable()
+      .describe(
+        'The address emails are sent from, set on the server with the email provider; null ' +
+          'while emails aren’t really sent',
+      ),
+  }),
+);
+
+export type AdminStoreSettings = z.infer<typeof adminStoreSettingsResponse>;
+
 // ── Paths ───────────────────────────────────────────────────────────────────────────────────────
 
 const security = [{ [bearerAuth.name]: [] }];
@@ -83,6 +142,36 @@ registry.registerPath({
   request: { body: { content: { 'application/json': { schema: saveShippingSettingsBody } } } },
   responses: {
     200: dataResponse('The saved shipping settings', adminShippingSettingsResponse),
+    ...errorResponses(400, 401, 403),
+  },
+});
+
+const storePath = '/api/v1/admin/settings/store';
+
+registry.registerPath({
+  method: 'get',
+  path: storePath,
+  tags: ['Admin'],
+  summary: 'Get store settings',
+  description: 'The store profile and email sender; the defaults until the admin first saves them.',
+  security,
+  responses: {
+    200: dataResponse('The store settings', adminStoreSettingsResponse),
+    ...errorResponses(401, 403),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: storePath,
+  tags: ['Admin'],
+  summary: 'Save store settings',
+  description:
+    'The store profile and email sender (ADM-6). Emails and invoices use them from then on.',
+  security,
+  request: { body: { content: { 'application/json': { schema: saveStoreSettingsBody } } } },
+  responses: {
+    200: dataResponse('The saved store settings', adminStoreSettingsResponse),
     ...errorResponses(400, 401, 403),
   },
 });

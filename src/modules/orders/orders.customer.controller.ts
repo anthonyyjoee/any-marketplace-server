@@ -1,0 +1,25 @@
+import type { Request, Response } from 'express';
+
+import { signedInUser } from '@/lib/auth/middleware';
+import { ok, paginated } from '@/lib/respond';
+import type { ValidatedRequest } from '@/lib/validate';
+
+import type { myOrderQuery, myOrdersQuery, orderNumberParams } from './orders.customer.schemas';
+import { getMyOrder, listMyOrders } from './orders.customer.service';
+
+type ListRequest = ValidatedRequest<{ query: typeof myOrdersQuery }>;
+type GetRequest = ValidatedRequest<{
+  params: typeof orderNumberParams;
+  query: typeof myOrderQuery;
+}>;
+
+export async function listMine(req: Request, res: Response): Promise<void> {
+  const { query } = req as unknown as ListRequest;
+  const { rows, meta } = await listMyOrders(signedInUser(req).id, query);
+  paginated(res, rows, meta);
+}
+
+export async function getMine(req: Request, res: Response): Promise<void> {
+  const { params, query } = req as unknown as GetRequest;
+  ok(res, await getMyOrder(signedInUser(req).id, params.number, query.locale));
+}

@@ -30,6 +30,9 @@ export function buildOrderSummary(overrides: Partial<OrderSummary> = {}): OrderS
     trackingNo: null,
     createdAt: new Date('2026-12-10T03:00:00Z'),
     paidAt: new Date('2026-12-10T03:10:00Z'),
+    shippedAt: null,
+    completedAt: null,
+    cancelledAt: null,
     items: [
       {
         id: 'item-1',

@@ -87,6 +87,14 @@ const envSchema = z
      */
     API_URL: optional(z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, ''))),
     RENDER_EXTERNAL_URL: optional(z.url()),
+    /**
+     * `true` only on the live demo: every night its orders, carts and audit trail are deleted
+     * and its catalog, landing page and demo logins restored. Never on a real store.
+     */
+    DEMO_RESET: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.stringbool().default(false),
+    ),
     /** Sentry project DSN; empty sends no error reports. */
     SENTRY_DSN: optional(z.url({ protocol: /^https$/ })),
     /** Which deployment reports come from, e.g. `staging`; defaults to NODE_ENV. */

@@ -113,9 +113,13 @@ export const demoLanding: Record<'id' | 'en', DemoLanding> = {
 
 /**
  * Creates the demo landing page when there is none, after the catalog, whose ids it features.
- * Content that already exists is left alone, so the seed never undoes the admin's edits.
+ * Content that already exists is left alone, so the seed never undoes the admin's edits, unless
+ * `replace` is set: the nightly demo reset puts the demo page back.
  */
-export async function seedDemoContent(prisma: PrismaClient): Promise<void> {
+export async function seedDemoContent(
+  prisma: PrismaClient,
+  { replace = false }: { replace?: boolean } = {},
+): Promise<void> {
   const products = await prisma.product.findMany({
     where: { slugId: { in: demoFeaturedSlugs } },
     select: { id: true, slugId: true },
@@ -127,7 +131,7 @@ export async function seedDemoContent(prisma: PrismaClient): Promise<void> {
     await prisma.pageContent.upsert({
       where: { key_locale: { key: 'landing', locale } },
       create: { key: 'landing', locale, value: { ...demoLanding[locale], featuredProductIds } },
-      update: {},
+      update: replace ? { value: { ...demoLanding[locale], featuredProductIds } } : {},
     });
   }
 }

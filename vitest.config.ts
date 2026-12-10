@@ -6,6 +6,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@test': fileURLToPath(new URL('./test', import.meta.url)),
+      // The demo data, shared by the seed scripts and the live demo's nightly reset.
+      '@seed': fileURLToPath(new URL('./prisma/seed', import.meta.url)),
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },

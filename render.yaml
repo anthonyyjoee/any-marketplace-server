@@ -68,6 +68,8 @@ services:
         sync: false
       - key: STORE_URL
         sync: false
+      - key: DEMO_RESET
+        sync: false
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_ENVIRONMENT
@@ -132,6 +134,8 @@ services:
       - key: EMAIL_FROM
         sync: false
       - key: STORE_URL
+        sync: false
+      - key: DEMO_RESET
         sync: false
       - key: SENTRY_DSN
         sync: false

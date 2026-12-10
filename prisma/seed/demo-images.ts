@@ -6,6 +6,8 @@ import sharp from 'sharp';
 import type { PrismaClient } from '@/generated/prisma/client';
 import { uploadImage } from '@/modules/uploads/uploads.service';
 
+import { demoProducts } from './demo-data';
+
 /** Real photos named `<Indonesian slug>.<ext>` here replace the generated placeholders. */
 const PHOTO_DIR = new URL('./images/', import.meta.url);
 const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
@@ -92,4 +94,25 @@ export async function seedDemoImages(
     added += 1;
   }
   return added;
+}
+
+/** Gives each demo product without images its demo image; returns how many were added. */
+export async function seedDemoProductImages(prisma: PrismaClient): Promise<number> {
+  const products = await prisma.product.findMany({
+    where: { slugId: { in: demoProducts.map((product) => product.slug.id) } },
+    select: {
+      id: true,
+      slugId: true,
+      nameId: true,
+      nameEn: true,
+      category: { select: { slugId: true } },
+    },
+  });
+  return seedDemoImages(
+    prisma,
+    products.map(({ category, ...product }) => ({
+      ...product,
+      categorySlug: category?.slugId ?? null,
+    })),
+  );
 }

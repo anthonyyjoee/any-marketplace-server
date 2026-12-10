@@ -5,7 +5,14 @@ import { ensureAccount } from './accounts';
 export const DEMO_CUSTOMER_EMAIL = 'customer@demo.test';
 export const DEMO_ADMIN_EMAIL = 'admin@demo.test';
 
-const DEMO_ADDRESS = {
+/** The demo logins' profiles, as the seed creates them and the nightly reset puts them back. */
+export const DEMO_PROFILES = {
+  [DEMO_CUSTOMER_EMAIL]: { role: 'customer', name: 'Siti Rahma', locale: 'id' },
+  [DEMO_ADMIN_EMAIL]: { role: 'admin', name: 'Demo Admin', locale: 'en' },
+} as const;
+
+/** The demo customer's saved address, restored by the nightly demo reset too. */
+export const DEMO_ADDRESS = {
   recipient: 'Siti Rahma',
   phone: '+6281234567890',
   province: 'DKI Jakarta',
@@ -27,16 +34,12 @@ export async function seedDemoAccounts(
   const customer = await ensureAccount(prisma, supabase, {
     email: DEMO_CUSTOMER_EMAIL,
     password,
-    role: 'customer',
-    name: 'Siti Rahma',
-    locale: 'id',
+    ...DEMO_PROFILES[DEMO_CUSTOMER_EMAIL],
   });
   await ensureAccount(prisma, supabase, {
     email: DEMO_ADMIN_EMAIL,
     password,
-    role: 'admin',
-    name: 'Demo Admin',
-    locale: 'en',
+    ...DEMO_PROFILES[DEMO_ADMIN_EMAIL],
   });
 
   const hasAddress = await prisma.address.count({ where: { userId: customer.id } });

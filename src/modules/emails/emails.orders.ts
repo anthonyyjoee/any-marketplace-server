@@ -9,6 +9,7 @@ import { composeEmail, paragraph, section } from './emails.compose';
 import type { Block } from './emails.compose';
 import {
   addressLines,
+  courierLabel,
   itemLabel,
   itemsHtml,
   itemsText,
@@ -135,7 +136,7 @@ async function paid(order: OrderSummary): Promise<OutgoingEmail[]> {
 function shipped(order: OrderSummary): OutgoingEmail[] {
   if (order.status !== 'shipped' || !order.trackingNo) return [];
   const { locale, number } = order;
-  const courier = [order.courier?.toUpperCase(), order.courierService].filter(Boolean).join(' ');
+  const courier = courierLabel(order, locale);
   const copy = t(
     {
       id: {

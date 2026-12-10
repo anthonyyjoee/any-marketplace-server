@@ -22,7 +22,8 @@ import {
 } from './products.images.service';
 import type { setPriceBody, setStockBody } from './products.inventory.schemas';
 import { setVariantPrice, setVariantStock } from './products.inventory.service';
-import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
+import type { archiveProductsBody } from './products.lifecycle.schemas';
+import { archiveProduct, archiveProducts, duplicateProduct } from './products.lifecycle.service';
 import { toAdminProduct, toAdminProductListItem, toKeyPool } from './products.mapper';
 import { toPublicProduct, toPublicProductListItem } from './products.public.mapper';
 import type {
@@ -199,4 +200,11 @@ export async function listStore(req: Request, res: Response): Promise<void> {
 export async function getStore(req: Request, res: Response): Promise<void> {
   const { params, query } = req as unknown as StoreProductRequest;
   ok(res, toPublicProduct(await getStoreProduct(params.slug, query.locale), query.locale));
+}
+
+type ArchiveManyRequest = ValidatedRequest<{ body: typeof archiveProductsBody }>;
+
+export async function archiveMany(req: Request, res: Response): Promise<void> {
+  const { body } = req as unknown as ArchiveManyRequest;
+  ok(res, { results: await archiveProducts(body.ids) });
 }

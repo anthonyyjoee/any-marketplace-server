@@ -4,7 +4,7 @@ import { revalidateStore } from '@/lib/revalidate';
 import { buildImage, buildProduct, buildVariant } from '@test/factories/products';
 import { uniqueViolation } from '@test/fakes/db-errors';
 
-import { archiveProduct, duplicateProduct } from './products.lifecycle.service';
+import { archiveProduct, archiveProducts, duplicateProduct } from './products.lifecycle.service';
 import type { NewProduct, NewVariant } from './products.repository';
 
 const repository = vi.hoisted(() => ({
@@ -13,6 +13,8 @@ const repository = vi.hoisted(() => ({
   findUsedSkus: vi.fn(),
   insertProduct: vi.fn(),
   updateProductById: vi.fn(),
+  findProductStatuses: vi.fn(),
+  archiveProductsById: vi.fn(),
 }));
 
 vi.mock('./products.repository', () => repository);
@@ -156,5 +158,37 @@ describe('telling the store', () => {
 
     expect(revalidateStore).toHaveBeenCalledTimes(1);
     expect(revalidateStore).toHaveBeenCalledWith(['products', `product:${original.id}`]);
+  });
+});
+
+describe('archiveProducts', () => {
+  it('archives each product on its own and reports what happened, in order', async () => {
+    repository.findProductStatuses.mockResolvedValue(
+      new Map([
+        ['p1', 'active'],
+        ['p2', 'archived'],
+        ['p3', 'draft'],
+      ]),
+    );
+
+    const results = await archiveProducts(['p1', 'p2', 'missing', 'p3']);
+
+    expect(repository.archiveProductsById).toHaveBeenCalledWith(['p1', 'p3']);
+    expect(revalidateStore).toHaveBeenCalledWith(['products', 'product:p1', 'product:p3']);
+    expect(results).toEqual([
+      { id: 'p1', result: 'archived' },
+      { id: 'p2', result: 'already_archived' },
+      { id: 'missing', result: 'not_found' },
+      { id: 'p3', result: 'archived' },
+    ]);
+  });
+
+  it('changes nothing when none can be archived', async () => {
+    repository.findProductStatuses.mockResolvedValue(new Map([['p2', 'archived']]));
+
+    await archiveProducts(['p2']);
+
+    expect(repository.archiveProductsById).not.toHaveBeenCalled();
+    expect(revalidateStore).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,13 @@ import { productTags, revalidateStore } from '@/lib/revalidate';
 import { SLUG_MAX_LENGTH } from '@/lib/slug';
 
 import { PRODUCT_NAME_MAX_LENGTH, SKU_MAX_LENGTH } from './products.constants';
-import { findProductWithSlug, insertProduct, updateProductById } from './products.repository';
+import {
+  archiveProductsById,
+  findProductStatuses,
+  findProductWithSlug,
+  insertProduct,
+  updateProductById,
+} from './products.repository';
 import type { NewVariant, ProductDetail } from './products.repository';
 import { withUniqueGuard } from './products.rules';
 import { getProduct } from './products.service';
@@ -19,6 +25,32 @@ export async function archiveProduct(id: string): Promise<ProductDetail> {
   const archived = await updateProductById(id, { status: 'archived' });
   void revalidateStore(productTags(id));
   return archived;
+}
+
+export type BulkArchiveResult = {
+  id: string;
+  result: 'archived' | 'already_archived' | 'not_found';
+};
+
+/**
+ * Archives several products at once (ADM-3), each on its own: one missing or already archived
+ * doesn't stop the rest. Returns a result per id, in the order given.
+ */
+export async function archiveProducts(ids: string[]): Promise<BulkArchiveResult[]> {
+  const statuses = await findProductStatuses(ids);
+  const toArchive = ids.filter((id) => {
+    const status = statuses.get(id);
+    return status !== undefined && status !== 'archived';
+  });
+  if (toArchive.length > 0) {
+    await archiveProductsById(toArchive);
+    void revalidateStore(['products', ...toArchive.map((id) => `product:${id}`)]);
+  }
+  return ids.map((id) => {
+    const status = statuses.get(id);
+    if (status === undefined) return { id, result: 'not_found' };
+    return { id, result: status === 'archived' ? 'already_archived' : 'archived' };
+  });
 }
 
 /** `text` + `suffix`, shortening `text` so the whole fits in `maxLength`. */

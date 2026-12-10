@@ -8,6 +8,7 @@ import {
   addFile,
   addImage,
   archive,
+  archiveMany,
   create,
   duplicate,
   get,
@@ -34,6 +35,7 @@ import {
   updateImageBody,
 } from './products.images.schemas';
 import { setPriceBody, setStockBody } from './products.inventory.schemas';
+import { archiveProductsBody } from './products.lifecycle.schemas';
 import {
   publicProductParams,
   publicProductQuery,
@@ -63,6 +65,7 @@ export const adminProductsRouter = Router();
 adminProductsRouter.use(requireAdmin);
 adminProductsRouter.get('/', validate({ query: listProductsQuery }), list);
 adminProductsRouter.post('/', validate({ body: createProductBody }), create);
+adminProductsRouter.post('/archive', validate({ body: archiveProductsBody }), archiveMany);
 adminProductsRouter.get('/:id', validate({ params: productIdParams }), get);
 adminProductsRouter.patch(
   '/:id',

@@ -108,3 +108,35 @@ describe('POST /admin/products/:id/duplicate', () => {
     expect(missing.status).toBe(404);
   });
 });
+
+describe('POST /admin/products/archive', () => {
+  it('archives several products, reporting each', async () => {
+    const [first, second] = await Promise.all([createPhysicalProduct(), createPhysicalProduct()]);
+    await asAdmin(request(app).post(`${PATH}/${second.id}/archive`));
+    const missing = randomUUID();
+
+    const res = await asAdmin(request(app).post(`${PATH}/archive`)).send({
+      ids: [first.id, second.id, missing],
+    });
+
+    expect(res.status).toBe(200);
+    expect((res.body as Body<{ results: unknown[] }>).data.results).toEqual([
+      { id: first.id, result: 'archived' },
+      { id: second.id, result: 'already_archived' },
+      { id: missing, result: 'not_found' },
+    ]);
+    const firstNow = await asAdmin(request(app).get(`${PATH}/${first.id}`));
+    expect((firstNow.body as Body<AdminProductResponse>).data.status).toBe('archived');
+  });
+
+  it('rejects an empty, repeated or oversized list, and customers', async () => {
+    const id = randomUUID();
+    const send = (ids: string[], user: SignedInUser = admin) =>
+      request(app).post(`${PATH}/archive`).auth(user.accessToken, { type: 'bearer' }).send({ ids });
+
+    expect((await send([])).status).toBe(400);
+    expect((await send([id, id])).status).toBe(400);
+    expect((await send(Array.from({ length: 51 }, () => randomUUID()))).status).toBe(400);
+    expect((await send([id], customer)).status).toBe(403);
+  });
+});

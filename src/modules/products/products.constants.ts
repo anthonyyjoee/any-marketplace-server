@@ -51,3 +51,6 @@ export const LICENSE_KEY_MAX_LENGTH = 200;
 export const MAX_KEYS_PER_IMPORT = 1000;
 /** The admin is warned when fewer unused license keys than this are left (DIG-3). */
 export const LOW_KEY_THRESHOLD = 10;
+
+/** Products one bulk action takes at most. */
+export const BULK_PRODUCTS_MAX = 50;

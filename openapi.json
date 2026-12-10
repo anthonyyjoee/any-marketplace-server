@@ -1757,6 +1757,496 @@
           "invoiceAvailable"
         ]
       },
+      "AdminOrderListItem": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "isGuest": {
+                "type": "boolean",
+                "description": "Ordered without an account"
+              }
+            },
+            "required": [
+              "name",
+              "email",
+              "isGuest"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Units bought, all lines together"
+          },
+          "contents": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "digital",
+              "mixed"
+            ],
+            "description": "Something to ship, only digital items, or both"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "createdAt",
+          "paidAt",
+          "customer",
+          "total",
+          "itemCount",
+          "contents"
+        ]
+      },
+      "AdminOrder": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "Also the invoice number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "id",
+              "en"
+            ],
+            "description": "Language of the customer’s emails and invoice"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "shippedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "customer": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Null for a guest order"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "description": "E.164"
+              }
+            },
+            "required": [
+              "userId",
+              "name",
+              "email",
+              "phone"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "productId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "Null once the product is deleted"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "physical",
+                    "digital"
+                  ]
+                },
+                "name": {
+                  "$ref": "#/components/schemas/Localized"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/components/schemas/Localized"
+                      },
+                      "value": {
+                        "$ref": "#/components/schemas/Localized"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ]
+                  }
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "integer",
+                  "description": "Per unit, as bought"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer",
+                  "description": "Whole rupiah"
+                },
+                "weightG": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Per unit, as bought; null when digital"
+                }
+              },
+              "required": [
+                "id",
+                "productId",
+                "type",
+                "name",
+                "options",
+                "sku",
+                "price",
+                "quantity",
+                "total",
+                "weightG"
+              ]
+            }
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shippingCost": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "type": "object",
+                "properties": {
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "subdistrict": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recipient",
+                  "phone",
+                  "line",
+                  "subdistrict",
+                  "district",
+                  "city",
+                  "province",
+                  "postalCode"
+                ]
+              },
+              "courier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Courier code, e.g. `jne`, or `flat`"
+              },
+              "service": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trackingNo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "address",
+              "courier",
+              "service",
+              "trackingNo"
+            ],
+            "description": "Null for an order with nothing to ship"
+          },
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "xendit",
+                  "fake"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "paid",
+                  "expired",
+                  "failed"
+                ]
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "amount": {
+                "type": "integer",
+                "description": "Whole rupiah"
+              },
+              "paidAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "checkoutUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "provider",
+              "status",
+              "method",
+              "amount",
+              "paidAt",
+              "checkoutUrl",
+              "expiresAt"
+            ],
+            "description": "The latest payment attempt"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Internal notes; never shown to the customer"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "description": "e.g. `status.update`"
+                },
+                "before": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {}
+                },
+                "after": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {}
+                },
+                "actor": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "description": "Null for the system: payments, jobs"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "action",
+                "before",
+                "after",
+                "actor",
+                "at"
+              ]
+            },
+            "description": "Recorded changes, oldest first"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "locale",
+          "createdAt",
+          "paidAt",
+          "shippedAt",
+          "completedAt",
+          "cancelledAt",
+          "customer",
+          "items",
+          "subtotal",
+          "shippingCost",
+          "total",
+          "shipping",
+          "payment",
+          "notes",
+          "history"
+        ]
+      },
       "LibraryItem": {
         "type": "object",
         "properties": {
@@ -6618,6 +7108,259 @@
                   "required": [
                     "data"
                   ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders": {
+      "get": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "List orders",
+        "description": "Every order, filtered, searched and sorted, newest first by default (ADM-4).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Part of the order number, or of the customer’s name or email"
+            },
+            "required": false,
+            "description": "Part of the order number, or of the customer’s name or email",
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_payment",
+                "paid",
+                "processing",
+                "shipped",
+                "delivered",
+                "completed",
+                "cancelled",
+                "refunded"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "physical",
+                "digital"
+              ],
+              "description": "`physical`: orders with something to ship; `digital`: orders with nothing to ship"
+            },
+            "required": false,
+            "description": "`physical`: orders with something to ship; `digital`: orders with nothing to ship",
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Placed on or after this day, in Jakarta time (YYYY-MM-DD)"
+            },
+            "required": false,
+            "description": "Placed on or after this day, in Jakarta time (YYYY-MM-DD)",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Placed on or before this day, in Jakarta time (YYYY-MM-DD)"
+            },
+            "required": false,
+            "description": "Placed on or before this day, in Jakarta time (YYYY-MM-DD)",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt:desc",
+                "createdAt:asc",
+                "total:desc",
+                "total:asc"
+              ],
+              "default": "createdAt:desc"
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminOrderListItem"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}": {
+      "get": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Get an order",
+        "description": "Everything about one order: the customer, items in both languages, shipping, the latest payment, internal notes and the history of its changes (ADM-4).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

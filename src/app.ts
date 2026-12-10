@@ -9,8 +9,10 @@ import { env } from '@/config/env';
 import { errorHandler, notFoundHandler } from '@/lib/errors/error-handler';
 import { logger } from '@/lib/logger';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/request-id';
+import { fakePaymentsRouter } from '@/modules/fake-payments/fake-payments.routes';
 import { healthRouter } from '@/modules/health/health.routes';
 import { apiReferenceRouter } from '@/openapi/reference';
+import { FAKE_PAYMENT_PAGE_PATH, hasFakePaymentPage } from '@/providers/payment/payment';
 
 const JSON_BODY_LIMIT = '100kb';
 
@@ -44,6 +46,7 @@ export function createApp(): Express {
   app.use('/health', healthRouter);
   app.use(apiReferenceRouter);
   app.use('/api/v1', apiRouter);
+  if (hasFakePaymentPage()) app.use(FAKE_PAYMENT_PAGE_PATH, fakePaymentsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

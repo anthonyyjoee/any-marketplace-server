@@ -2,7 +2,7 @@
 
 | Environment | Database and auth | Payments | Deploys |
 | --- | --- | --- | --- |
-| Local | Supabase CLI (`npm run db:start`) | Xendit test keys; callbacks through a tunnel such as ngrok | `npm run dev` |
+| Local | Supabase CLI (`npm run db:start`) | The fake provider's test page, or Xendit test keys with callbacks through a tunnel such as ngrok | `npm run dev` |
 | Staging | Supabase project `staging` | Xendit test mode | Automatically from `main` |
 | Production | Supabase project `production` | Xendit test mode until the business is approved | From a release tag |
 

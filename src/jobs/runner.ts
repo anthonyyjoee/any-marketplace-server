@@ -1,6 +1,7 @@
 import type { PgBoss } from 'pg-boss';
 
 import { logger } from '@/lib/logger';
+import { reportError } from '@/lib/monitoring';
 
 import type { JobDefinition } from './job';
 import { JOBS_STOP_TIMEOUT_MS, JOBS_TIME_ZONE } from './jobs.constants';
@@ -59,6 +60,7 @@ export async function runJob(job: JobDefinition, data: unknown, jobId: string): 
     await job.handler(job.payload.parse(data), { jobId });
   } catch (error) {
     logger.error({ err: error, job: job.name }, 'job failed');
+    reportError(error, { job: job.name });
     throw error;
   }
   logger.info({ job: job.name, ms: Date.now() - startedAt }, 'job finished');

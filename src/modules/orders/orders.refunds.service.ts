@@ -30,7 +30,13 @@ import {
 } from './orders.repository';
 import { canMoveOrder } from './orders.status';
 
-export type RefundInput = { amount: bigint; reason: string; method: RefundMethod };
+export type RefundInput = {
+  amount: bigint;
+  reason: string;
+  method: RefundMethod;
+  /** A bank transfer's reference. */
+  transferRef?: string;
+};
 
 /** Refunds count against the payment unless they failed. */
 const COUNTED = ['pending', 'succeeded'] as const;
@@ -101,6 +107,7 @@ async function startRefund(
     reason: input.reason,
     method: input.method,
     status: isManual ? 'succeeded' : 'pending',
+    providerRef: input.transferRef ?? null,
     createdById: actorId,
   });
   await recordAudit(tx, {

@@ -5,7 +5,7 @@ import { dataResponse, errorResponses, registry } from '@/openapi/registry';
 import { adminOrder, orderNumberParams, security, tags } from './orders.admin.schemas';
 
 /** How a refund reaches the customer. */
-export const REFUND_METHODS = ['provider'] as const;
+export const REFUND_METHODS = ['provider', 'manual_bank_transfer'] as const;
 
 export const REFUND_REASON_MAX_LENGTH = 500;
 
@@ -17,9 +17,23 @@ export const refundOrderBody = registry.register(
       reason: z.string().trim().min(1).max(REFUND_REASON_MAX_LENGTH),
       method: z
         .enum(REFUND_METHODS)
-        .describe('`provider`: back the way the customer paid, through the payment provider'),
+        .describe(
+          '`provider`: back the way the customer paid, through the payment provider; ' +
+            '`manual_bank_transfer`: the store already paid it back by bank transfer',
+        ),
+      transferRef: z
+        .string()
+        .trim()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('For a bank transfer: its reference, to find it in the bank statement'),
     })
-    .strict(),
+    .strict()
+    .refine((body) => body.method === 'manual_bank_transfer' || body.transferRef === undefined, {
+      path: ['transferRef'],
+      message: 'Only for a bank transfer',
+    }),
 );
 
 registry.registerPath({
@@ -28,7 +42,9 @@ registry.registerPath({
   tags,
   summary: 'Refund an order',
   description:
-    'Gives all or part of a paid order’s payment back. Through the provider, the refund may stay ' +
+    'Gives all or part of a paid order’s payment back, or records that the store paid it back by ' +
+    'bank transfer (for virtual accounts and retail outlets, which the provider can’t refund). ' +
+    'A bank transfer counts at once; through the provider, the refund may stay ' +
     'pending until its callback; once refunds give back the whole payment, the order is ' +
     'refunded, and an order not sent yet gives its stock back. 409 `REFUND_TOO_LARGE` above ' +
     '`refundable`, `REFUND_NOT_SUPPORTED` or `PARTIAL_REFUND_NOT_SUPPORTED` when the payment ' +

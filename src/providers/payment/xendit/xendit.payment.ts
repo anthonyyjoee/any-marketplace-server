@@ -36,10 +36,34 @@ const STATUSES: Record<XenditInvoice['status'], PaymentStatus> = {
   EXPIRED: 'expired',
 };
 
-/** Xendit returns payment channels in capitals (`BCA`, `QRIS`); the method only when it differs. */
+/** Channels Xendit writes in capitals that their brands don't (`BCA`, `OVO` and `QRIS` do). */
+const CHANNEL_NAMES: Record<string, string> = {
+  ALFAMART: 'Alfamart',
+  INDOMARET: 'Indomaret',
+  SHOPEEPAY: 'ShopeePay',
+  LINKAJA: 'LinkAja',
+  ASTRAPAY: 'AstraPay',
+  JENIUSPAY: 'Jenius Pay',
+};
+
+/** `CREDIT_CARD` → `Credit Card`. */
+const inWords = (code: string) =>
+  code
+    .toLowerCase()
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+/**
+ * How the customer paid, as they'd say it: the channel (`QRIS`, `OVO`, `Alfamart`), `BCA Virtual
+ * Account` for a bank transfer, or the method in words when Xendit names no channel.
+ */
 function methodOf(invoice: XenditInvoiceCallback): string | null {
-  const parts = [invoice.payment_method, invoice.payment_channel].filter(Boolean);
-  return parts.length > 0 ? [...new Set(parts)].join(' ') : null;
+  const { payment_method: method, payment_channel: channel } = invoice;
+  if (channel && method === 'BANK_TRANSFER') return `${channel} Virtual Account`;
+  if (channel)
+    return CHANNEL_NAMES[channel] ?? (channel.includes('_') ? inWords(channel) : channel);
+  return method ? inWords(method) : null;
 }
 
 function toPaymentState(invoice: XenditInvoice | XenditInvoiceCallback): PaymentState {

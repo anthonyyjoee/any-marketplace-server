@@ -137,9 +137,23 @@ describe('Xendit getPayment', () => {
 
     expect(state).toMatchObject({
       status: expected,
-      method: 'BANK_TRANSFER BCA',
+      method: 'BCA Virtual Account',
       paidAt: new Date('2026-12-09T17:30:00.000Z'),
     });
+  });
+
+  it.each([
+    [{ payment_method: 'QR_CODE', payment_channel: 'QRIS' }, 'QRIS'],
+    [{ payment_method: 'EWALLET', payment_channel: 'OVO' }, 'OVO'],
+    [{ payment_method: 'EWALLET', payment_channel: 'SHOPEEPAY' }, 'ShopeePay'],
+    [{ payment_method: 'CREDIT_CARD', payment_channel: 'CREDIT_CARD' }, 'Credit Card'],
+    [{ payment_method: 'DIRECT_DEBIT' }, 'Direct Debit'],
+  ])('names the payment method %o as %s', async (how, expected) => {
+    const paid = { ...RECORDED_INVOICE, status: 'PAID', ...how };
+
+    const state = await xenditWith(answer(200, paid)).getPayment(RECORDED_INVOICE.id);
+
+    expect(state.method).toBe(expected);
   });
 
   it('throws a provider error for an unexpected answer', async () => {
@@ -186,7 +200,7 @@ describe('Xendit parseCallback', () => {
         orderNumber: 'INV-20261210-0001',
         status: 'paid',
         amount: 125_000n,
-        method: 'RETAIL_OUTLET ALFAMART',
+        method: 'Alfamart',
         paidAt: new Date('2026-12-10T02:32:50.912Z'),
       },
       raw: PAID_CALLBACK,

@@ -158,7 +158,7 @@ describe('Xendit callbacks for an order', () => {
     const paid = await saved(order.id);
     expect(paid.status).toBe('paid');
     expect(paid.paidAt).toEqual(new Date('2026-12-10T03:00:00.000Z'));
-    expect(paid.payments[0]).toMatchObject({ status: 'paid', method: 'QR_CODE QRIS' });
+    expect(paid.payments[0]).toMatchObject({ status: 'paid', method: 'QRIS' });
     expect(await stockOf(poolId)).toBe(3);
     const audits = await prisma.auditLog.count({
       where: { entity: 'order', entityId: order.id, action: 'status.update' },

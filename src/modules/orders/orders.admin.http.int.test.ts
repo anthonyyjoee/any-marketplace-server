@@ -217,3 +217,55 @@ describe('GET /api/v1/admin/orders/:number', () => {
     expect(res.body).toMatchObject({ error: { code: 'NOT_FOUND' } });
   });
 });
+
+describe('PATCH /api/v1/admin/orders/:number/status', () => {
+  const patch = (number: string, body: object, user: SignedInUser = admin) =>
+    request(app)
+      .patch(`/api/v1/admin/orders/${number}/status`)
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .send(body);
+
+  it('moves a paid order to processing and records the admin in its history', async () => {
+    const order = await createOrder([line], { status: 'paid' });
+
+    const res = await patch(order.number, { status: 'processing' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      data: {
+        status: 'processing',
+        nextStatuses: [],
+        history: [
+          {
+            action: 'status.update',
+            before: { status: 'paid' },
+            after: { status: 'processing' },
+            actor: { id: admin.id, name: 'Test Admin' },
+          },
+        ],
+      },
+    });
+  });
+
+  it('refuses a change the status doesn’t allow, and statuses with their own action', async () => {
+    const order = await createOrder([line], { status: 'paid' });
+
+    const skipShipping = await patch(order.number, { status: 'completed' });
+    const ship = await patch(order.number, { status: 'shipped' });
+
+    expect(skipShipping.status).toBe(409);
+    expect(skipShipping.body).toMatchObject({
+      error: { code: 'INVALID_STATUS_TRANSITION', details: { from: 'paid', to: 'completed' } },
+    });
+    expect(ship.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+    expect((await get(`/${order.number}`)).body).toMatchObject({
+      data: { status: 'paid', history: [] },
+    });
+  });
+
+  it('is for admins only', async () => {
+    const order = await createOrder([line], { status: 'paid' });
+
+    expect((await patch(order.number, { status: 'processing' }, customer)).status).toBe(403);
+  });
+});

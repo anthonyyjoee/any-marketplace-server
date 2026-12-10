@@ -3,8 +3,12 @@ import { Router } from 'express';
 import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
-import { get, list } from './orders.admin.controller';
-import { listAdminOrdersQuery, orderNumberParams } from './orders.admin.schemas';
+import { changeStatus, get, list } from './orders.admin.controller';
+import {
+  changeOrderStatusBody,
+  listAdminOrdersQuery,
+  orderNumberParams,
+} from './orders.admin.schemas';
 
 /** `/api/v1/admin/orders`: every order, for the admin (ADM-4). */
 export const adminOrdersRouter = Router();
@@ -12,3 +16,8 @@ export const adminOrdersRouter = Router();
 adminOrdersRouter.use(requireAdmin);
 adminOrdersRouter.get('/', validate({ query: listAdminOrdersQuery }), list);
 adminOrdersRouter.get('/:number', validate({ params: orderNumberParams }), get);
+adminOrdersRouter.patch(
+  '/:number/status',
+  validate({ params: orderNumberParams, body: changeOrderStatusBody }),
+  changeStatus,
+);

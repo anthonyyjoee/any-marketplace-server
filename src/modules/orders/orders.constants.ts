@@ -47,3 +47,10 @@ export const ORDER_SEARCH_MAX_LENGTH = 100;
 /** What an order holds: something to ship, only digital items, or both. */
 export const ORDER_CONTENTS = ['physical', 'digital', 'mixed'] as const;
 export type OrderContents = (typeof ORDER_CONTENTS)[number];
+
+/**
+ * Statuses the admin sets with `PATCH /admin/orders/:number/status`. The others come from payments
+ * (paid), or have their own action: ship (shipped), cancel (cancelled) and refund (refunded).
+ */
+export const ADMIN_SET_STATUSES = ['processing', 'delivered', 'completed'] as const;
+export type AdminSetStatus = (typeof ADMIN_SET_STATUSES)[number];

@@ -186,6 +186,230 @@
           "contentType"
         ]
       },
+      "Localized": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "en"
+        ],
+        "description": "Text in Indonesian (`id`) and English"
+      },
+      "DashboardStats": {
+        "type": "object",
+        "properties": {
+          "revenue": {
+            "type": "object",
+            "properties": {
+              "today": {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Start of the window: midnight in Jakarta"
+                  },
+                  "orders": {
+                    "type": "integer",
+                    "description": "Orders paid in the window"
+                  },
+                  "sales": {
+                    "type": "integer",
+                    "description": "What those orders came to, shipping included"
+                  },
+                  "refunded": {
+                    "type": "integer",
+                    "description": "What has been refunded on those orders so far"
+                  },
+                  "revenue": {
+                    "type": "integer",
+                    "description": "Sales less refunds"
+                  }
+                },
+                "required": [
+                  "since",
+                  "orders",
+                  "sales",
+                  "refunded",
+                  "revenue"
+                ]
+              },
+              "last7Days": {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Start of the window: midnight in Jakarta"
+                  },
+                  "orders": {
+                    "type": "integer",
+                    "description": "Orders paid in the window"
+                  },
+                  "sales": {
+                    "type": "integer",
+                    "description": "What those orders came to, shipping included"
+                  },
+                  "refunded": {
+                    "type": "integer",
+                    "description": "What has been refunded on those orders so far"
+                  },
+                  "revenue": {
+                    "type": "integer",
+                    "description": "Sales less refunds"
+                  }
+                },
+                "required": [
+                  "since",
+                  "orders",
+                  "sales",
+                  "refunded",
+                  "revenue"
+                ]
+              },
+              "last30Days": {
+                "type": "object",
+                "properties": {
+                  "since": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Start of the window: midnight in Jakarta"
+                  },
+                  "orders": {
+                    "type": "integer",
+                    "description": "Orders paid in the window"
+                  },
+                  "sales": {
+                    "type": "integer",
+                    "description": "What those orders came to, shipping included"
+                  },
+                  "refunded": {
+                    "type": "integer",
+                    "description": "What has been refunded on those orders so far"
+                  },
+                  "revenue": {
+                    "type": "integer",
+                    "description": "Sales less refunds"
+                  }
+                },
+                "required": [
+                  "since",
+                  "orders",
+                  "sales",
+                  "refunded",
+                  "revenue"
+                ]
+              }
+            },
+            "required": [
+              "today",
+              "last7Days",
+              "last30Days"
+            ],
+            "description": "`today`, and the last 7 and 30 days counting today"
+          },
+          "ordersByStatus": {
+            "type": "object",
+            "properties": {
+              "pending_payment": {
+                "type": "integer"
+              },
+              "paid": {
+                "type": "integer"
+              },
+              "processing": {
+                "type": "integer"
+              },
+              "shipped": {
+                "type": "integer"
+              },
+              "delivered": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              },
+              "cancelled": {
+                "type": "integer"
+              },
+              "refunded": {
+                "type": "integer"
+              }
+            },
+            "description": "How many orders are in each status now; every status is listed"
+          },
+          "lowStock": {
+            "type": "object",
+            "properties": {
+              "threshold": {
+                "type": "integer",
+                "description": "At or below this many units counts as low"
+              },
+              "total": {
+                "type": "integer",
+                "description": "Low-stock lines in all; `items` lists the lowest"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "$ref": "#/components/schemas/Localized"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "stock",
+                        "license_keys"
+                      ],
+                      "description": "`stock`: units on hand; `license_keys`: unsold keys"
+                    },
+                    "units": {
+                      "type": "integer"
+                    },
+                    "skus": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Active variants that sell from this stock"
+                    }
+                  },
+                  "required": [
+                    "productId",
+                    "name",
+                    "kind",
+                    "units",
+                    "skus"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "threshold",
+              "total",
+              "items"
+            ]
+          }
+        },
+        "required": [
+          "revenue",
+          "ordersByStatus",
+          "lowStock"
+        ]
+      },
       "ShippingRatesRequest": {
         "type": "object",
         "properties": {
@@ -560,22 +784,6 @@
           "locale",
           "createdAt"
         ]
-      },
-      "Localized": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "en": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "en"
-        ],
-        "description": "Text in Indonesian (`id`) and English"
       },
       "AdminVariant": {
         "type": "object",
@@ -3830,6 +4038,60 @@
           },
           "415": {
             "description": "Uploaded file is not an accepted type (`UNSUPPORTED_MEDIA_TYPE`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get dashboard stats",
+        "description": "Revenue for today and the last 7 and 30 days, orders by status, and stock running low (5 units or fewer). Revenue counts orders by the day they were paid.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The dashboard stats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/DashboardStats"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
             "content": {
               "application/json": {
                 "schema": {

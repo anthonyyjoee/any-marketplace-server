@@ -13,6 +13,7 @@ import { adminProductsRouter, productsRouter } from '@/modules/products/products
 import { meRouter } from '@/modules/profiles/profiles.routes';
 import { adminSettingsRouter } from '@/modules/settings/settings.routes';
 import { shippingRouter } from '@/modules/shipping/shipping.routes';
+import { adminStatsRouter } from '@/modules/stats/stats.routes';
 import { adminUploadsRouter } from '@/modules/uploads/uploads.routes';
 import { webhooksRouter } from '@/modules/webhooks/webhooks.routes';
 
@@ -38,3 +39,4 @@ apiRouter.use('/admin/products', adminProductsRouter);
 apiRouter.use('/admin/content', adminContentRouter);
 apiRouter.use('/admin/settings', adminSettingsRouter);
 apiRouter.use('/admin/orders', adminOrdersRouter);
+apiRouter.use('/admin/stats', adminStatsRouter);

@@ -2,14 +2,16 @@ import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { recordAudit } from '@/modules/audit/audit.service';
+import { queueOrderEmail } from '@/modules/emails/emails.service';
+import { getShipping } from '@/providers/shipping/shipping';
 
 import { lockOrderByNumber } from './orders.admin.repository';
 import type { LockedOrder } from './orders.admin.repository';
-import type { AdminOrder } from './orders.admin.schemas';
+import type { AdminOrder, ShipOrderInput } from './orders.admin.schemas';
 import { getAdminOrder } from './orders.admin.service';
 import type { AdminSetStatus } from './orders.constants';
 import { countPhysicalItems, updateOrder } from './orders.repository';
-import { adminNextStatuses } from './orders.status';
+import { adminNextStatuses, canShipOrder } from './orders.status';
 
 async function lockOrFail(tx: Transaction, number: string): Promise<LockedOrder> {
   const order = await lockOrderByNumber(tx, number);
@@ -48,6 +50,63 @@ export async function changeOrderStatus(
       before: { status: order.status },
       after: { status: to },
     });
+  });
+  return getAdminOrder(number);
+}
+
+function checkCourier(courier: string | undefined): void {
+  if (courier === undefined) return;
+  if (getShipping().couriers.some((known) => known.code === courier)) return;
+  throw new AppError('VALIDATION_ERROR', 400, 'Unknown courier', [
+    { path: 'body.courier', message: 'Unknown courier' },
+  ]);
+}
+
+/**
+ * Hands a paid or processing order to the courier (SHP-3): saves the tracking number (and the
+ * courier, when it isn't the one chosen at checkout), marks it shipped with an audit record and
+ * queues the shipped email, all in one transaction.
+ */
+export async function shipOrder(
+  number: string,
+  input: ShipOrderInput,
+  actorId: string,
+  now = new Date(),
+): Promise<AdminOrder> {
+  checkCourier(input.courier);
+  await prisma.$transaction(async (tx) => {
+    const order = await lockOrFail(tx, number);
+    const hasSomethingToShip = (await countPhysicalItems(tx, order.id)) > 0;
+    if (!canShipOrder(order.status, hasSomethingToShip)) {
+      throw new AppError('INVALID_STATUS_TRANSITION', 409, 'Order can’t be shipped', {
+        from: order.status,
+        to: 'shipped',
+      });
+    }
+    const courier = input.courier && {
+      courier: input.courier,
+      courierService: input.service ?? null,
+    };
+    await updateOrder(tx, order.id, {
+      status: 'shipped',
+      shippedAt: now,
+      trackingNo: input.trackingNo,
+      ...(input.service && { courierService: input.service }),
+      ...courier,
+    });
+    await recordAudit(tx, {
+      actorId,
+      entity: 'order',
+      entityId: order.id,
+      action: 'status.update',
+      before: { status: order.status },
+      after: {
+        status: 'shipped',
+        trackingNo: input.trackingNo,
+        ...(input.courier && { courier: input.courier }),
+      },
+    });
+    await queueOrderEmail('order.shipped', order.id, tx);
   });
   return getAdminOrder(number);
 }

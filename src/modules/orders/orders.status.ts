@@ -4,14 +4,14 @@ import { ADMIN_SET_STATUSES } from './orders.constants';
 import type { AdminSetStatus } from './orders.constants';
 
 /**
- * Where an order can go from each status. Paid orders aren't cancelled: their money goes back,
- * so they are refunded. An order with only digital items goes from paid straight to completed
+ * Where an order can go from each status. A paid order may ship without a processing step first.
+ * Paid orders aren't cancelled: their money goes back, so they are refunded. An order with only digital items goes from paid straight to completed
  * (DIG-4). Cancelled and refunded are final; the one exception is a payment that arrives after
  * the order was cancelled, which `applyPaymentUpdate` handles on its own.
  */
 export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
   pending_payment: ['paid', 'cancelled'],
-  paid: ['processing', 'completed', 'refunded'],
+  paid: ['processing', 'shipped', 'completed', 'refunded'],
   processing: ['shipped', 'refunded'],
   shipped: ['delivered', 'refunded'],
   delivered: ['completed', 'refunded'],
@@ -36,4 +36,9 @@ export function adminNextStatuses(
     (to) =>
       canMoveOrder(from, to) && !(to === 'completed' && from === 'paid' && hasSomethingToShip),
   );
+}
+
+/** Whether the order can be handed to a courier now: it has something to ship and is paid for. */
+export function canShipOrder(status: OrderStatus, hasSomethingToShip: boolean): boolean {
+  return hasSomethingToShip && canMoveOrder(status, 'shipped');
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { changeOrderStatus } from './orders.admin.actions.service';
+import { changeOrderStatus, shipOrder } from './orders.admin.actions.service';
 
 const tx = vi.hoisted(() => ({}));
 const db = vi.hoisted(() => ({
@@ -10,11 +10,22 @@ const adminRepository = vi.hoisted(() => ({ lockOrderByNumber: vi.fn() }));
 const repository = vi.hoisted(() => ({ countPhysicalItems: vi.fn(), updateOrder: vi.fn() }));
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 const adminService = vi.hoisted(() => ({ getAdminOrder: vi.fn() }));
+const emails = vi.hoisted(() => ({ queueOrderEmail: vi.fn() }));
+const shipping = vi.hoisted(() => ({
+  getShipping: () => ({
+    couriers: [
+      { code: 'jne', name: 'JNE' },
+      { code: 'sicepat', name: 'SiCepat' },
+    ],
+  }),
+}));
 vi.mock('@/lib/db', () => db);
 vi.mock('./orders.admin.repository', () => adminRepository);
 vi.mock('./orders.repository', () => repository);
 vi.mock('@/modules/audit/audit.service', () => audit);
 vi.mock('./orders.admin.service', () => adminService);
+vi.mock('@/modules/emails/emails.service', () => emails);
+vi.mock('@/providers/shipping/shipping', () => shipping);
 
 const now = new Date('2026-12-12T03:00:00Z');
 const order = { id: 'order-1', number: 'INV-20261210-0001' };
@@ -66,5 +77,63 @@ describe('changeOrderStatus', () => {
     await expect(changeOrderStatus('INV-0', 'processing', 'admin-1')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+});
+
+describe('shipOrder', () => {
+  it('saves the tracking number, marks it shipped, records it and queues the email', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'paid' });
+
+    await shipOrder(order.number, { trackingNo: 'JNE123' }, 'admin-1', now);
+
+    expect(repository.updateOrder).toHaveBeenCalledWith(tx, 'order-1', {
+      status: 'shipped',
+      shippedAt: now,
+      trackingNo: 'JNE123',
+    });
+    expect(audit.recordAudit).toHaveBeenCalledWith(tx, {
+      actorId: 'admin-1',
+      entity: 'order',
+      entityId: 'order-1',
+      action: 'status.update',
+      before: { status: 'paid' },
+      after: { status: 'shipped', trackingNo: 'JNE123' },
+    });
+    expect(emails.queueOrderEmail).toHaveBeenCalledWith('order.shipped', 'order-1', tx);
+  });
+
+  it('replaces the courier chosen at checkout when another one took the parcel', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'processing' });
+
+    await shipOrder(order.number, { trackingNo: 'SCP9', courier: 'sicepat' }, 'admin-1', now);
+
+    expect(repository.updateOrder).toHaveBeenCalledWith(tx, 'order-1', {
+      status: 'shipped',
+      shippedAt: now,
+      trackingNo: 'SCP9',
+      courier: 'sicepat',
+      courierService: null,
+    });
+  });
+
+  it('refuses a courier the shipping provider doesn’t know, before touching the order', async () => {
+    await expect(
+      shipOrder(order.number, { trackingNo: 'X1', courier: 'pigeon' }, 'admin-1'),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: [{ path: 'body.courier', message: 'Unknown courier' }],
+    });
+    expect(adminRepository.lockOrderByNumber).not.toHaveBeenCalled();
+  });
+
+  it('throws INVALID_STATUS_TRANSITION for an order with nothing to ship', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'paid' });
+    repository.countPhysicalItems.mockResolvedValue(0);
+
+    await expect(shipOrder(order.number, { trackingNo: 'X1' }, 'admin-1')).rejects.toMatchObject({
+      code: 'INVALID_STATUS_TRANSITION',
+      details: { from: 'paid', to: 'shipped' },
+    });
+    expect(emails.queueOrderEmail).not.toHaveBeenCalled();
   });
 });

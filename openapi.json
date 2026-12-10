@@ -2178,6 +2178,10 @@
             },
             "description": "What `PATCH …/status` accepts for this order now"
           },
+          "canShip": {
+            "type": "boolean",
+            "description": "Whether `POST …/ship` accepts this order now"
+          },
           "history": {
             "type": "array",
             "items": {
@@ -2258,6 +2262,7 @@
           "payment",
           "notes",
           "nextStatuses",
+          "canShip",
           "history"
         ]
       },
@@ -2275,6 +2280,34 @@
         },
         "required": [
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "ShipOrderRequest": {
+        "type": "object",
+        "properties": {
+          "trackingNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "pattern": "^[A-Za-z0-9-]+$",
+            "description": "The courier’s tracking number (resi)"
+          },
+          "courier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "description": "The courier that took the parcel, when not the one chosen at checkout"
+          },
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "Its service, e.g. `REG`"
+          }
+        },
+        "required": [
+          "trackingNo"
         ],
         "additionalProperties": false
       },
@@ -7447,6 +7480,113 @@
         "responses": {
           "200": {
             "description": "The order, changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/ship": {
+      "post": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Ship an order",
+        "description": "Records the tracking number, marks a paid or processing order shipped and emails the customer (SHP-3). `courier` and `service` replace the ones chosen at checkout, for example for an order at the flat rate. 409 `INVALID_STATUS_TRANSITION` when `canShip` is false.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order, shipped",
             "content": {
               "application/json": {
                 "schema": {

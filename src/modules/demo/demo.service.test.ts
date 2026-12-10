@@ -22,7 +22,7 @@ beforeEach(() => {
   env.DEMO_RESET = true;
   repo.clearActivity.mockResolvedValue({ orders: 3, carts: 2, auditLogs: 9 });
   repo.removeExtraCatalog.mockResolvedValue({ products: 1, categories: 0 });
-  repo.restoreDemoCatalog.mockResolvedValue({ images: 1 });
+  repo.restoreDemoCatalog.mockResolvedValue({ images: 1, files: 2 });
   repo.findAccountIds.mockResolvedValue(new Map([['customer@demo.test', 'c1']]));
 });
 
@@ -56,6 +56,7 @@ describe('resetDemoData', () => {
       products: 1,
       categories: 0,
       images: 1,
+      files: 2,
       accounts: 1,
     });
   });

@@ -1,27 +1,29 @@
 import type { Request, Response } from 'express';
+import type { z } from 'zod';
 
 import { signedInUser } from '@/lib/auth/middleware';
 import { ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
-import { changeOrderStatus, shipOrder } from './orders.admin.actions.service';
 import type {
   changeOrderStatusBody,
-  listAdminOrdersQuery,
-  orderNumberParams,
+  orderNotesBody,
   shipOrderBody,
-} from './orders.admin.schemas';
-import { getAdminOrder, listAdminOrders } from './orders.admin.service';
+} from './orders.admin.actions.schemas';
+import {
+  cancelOrder,
+  changeOrderStatus,
+  saveOrderNotes,
+  shipOrder,
+} from './orders.admin.actions.service';
+import type { listAdminOrdersQuery, orderNumberParams } from './orders.admin.schemas';
+import { getAdminOrder, getPackingSlip, listAdminOrders } from './orders.admin.service';
 
 type ListRequest = ValidatedRequest<{ query: typeof listAdminOrdersQuery }>;
 type NumberRequest = ValidatedRequest<{ params: typeof orderNumberParams }>;
-type ShipRequest = ValidatedRequest<{
+type BodyRequest<Body extends z.ZodType> = ValidatedRequest<{
   params: typeof orderNumberParams;
-  body: typeof shipOrderBody;
-}>;
-type StatusRequest = ValidatedRequest<{
-  params: typeof orderNumberParams;
-  body: typeof changeOrderStatusBody;
+  body: Body;
 }>;
 
 export async function list(req: Request, res: Response): Promise<void> {
@@ -36,11 +38,26 @@ export async function get(req: Request, res: Response): Promise<void> {
 }
 
 export async function changeStatus(req: Request, res: Response): Promise<void> {
-  const { params, body } = req as unknown as StatusRequest;
+  const { params, body } = req as unknown as BodyRequest<typeof changeOrderStatusBody>;
   ok(res, await changeOrderStatus(params.number, body.status, signedInUser(req).id));
 }
 
 export async function ship(req: Request, res: Response): Promise<void> {
-  const { params, body } = req as unknown as ShipRequest;
+  const { params, body } = req as unknown as BodyRequest<typeof shipOrderBody>;
   ok(res, await shipOrder(params.number, body, signedInUser(req).id));
+}
+
+export async function saveNotes(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as BodyRequest<typeof orderNotesBody>;
+  ok(res, await saveOrderNotes(params.number, body.notes));
+}
+
+export async function cancel(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as NumberRequest;
+  ok(res, await cancelOrder(params.number, signedInUser(req).id));
+}
+
+export async function packingSlip(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as NumberRequest;
+  ok(res, await getPackingSlip(params.number));
 }

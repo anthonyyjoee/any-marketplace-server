@@ -2,6 +2,7 @@ import type { Localized } from '@/lib/localized';
 import { toApiAmount } from '@/lib/money';
 import type { AuditTrailEntry } from '@/modules/audit/audit.service';
 
+import type { PackingSlip } from './orders.admin.actions.schemas';
 import type { AdminOrderListRow } from './orders.admin.repository';
 import type { AdminOrder, AdminOrderListItem } from './orders.admin.schemas';
 import type { OrderContents } from './orders.constants';
@@ -93,6 +94,33 @@ export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]):
     notes: order.notes,
     nextStatuses: adminNextStatuses(order.status, hasSomethingToShip),
     canShip: canShipOrder(order.status, hasSomethingToShip),
+    canCancel: order.status === 'pending_payment',
     history: history.map((entry) => ({ ...entry, at: entry.at.toISOString() })),
+  };
+}
+
+/** The parcel: its physical items and where it goes; null for an order with nothing to ship. */
+export function toPackingSlip(order: OrderWithItems): PackingSlip | null {
+  const shipping = toShipping(order);
+  if (!shipping) return null;
+  const items = order.items
+    .filter((item) => item.type === 'physical')
+    .map((item) => ({
+      name: item.nameSnapshot as Localized,
+      options: item.optionsSnapshot as OrderSummaryItem['options'],
+      sku: item.skuSnapshot,
+      quantity: item.quantity,
+      weightG: item.weightGSnapshot,
+    }));
+  return {
+    number: order.number,
+    createdAt: order.createdAt.toISOString(),
+    shipTo: shipping.address,
+    courier: shipping.courier,
+    service: shipping.service,
+    trackingNo: shipping.trackingNo,
+    items,
+    totalWeightG: items.reduce((sum, item) => sum + (item.weightG ?? 0) * item.quantity, 0),
+    notes: order.notes,
   };
 }

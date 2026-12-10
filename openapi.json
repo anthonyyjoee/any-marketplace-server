@@ -39,6 +39,7 @@
                   "VALIDATION_ERROR",
                   "UNAUTHENTICATED",
                   "FORBIDDEN",
+                  "MFA_REQUIRED",
                   "NOT_FOUND",
                   "PAYLOAD_TOO_LARGE",
                   "UNSUPPORTED_MEDIA_TYPE",
@@ -2140,6 +2141,57 @@
           "low"
         ]
       },
+      "ArchiveProductsRequest": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Up to 50 product ids"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "ArchiveProductsResult": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "archived",
+                    "already_archived",
+                    "not_found"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "result"
+              ]
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
       "StoreImage": {
         "type": "object",
         "properties": {
@@ -2706,6 +2758,33 @@
                     "null"
                   ],
                   "description": "Per unit, as bought; null when digital"
+                },
+                "downloads": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "used": {
+                      "type": "integer"
+                    },
+                    "max": {
+                      "type": "integer"
+                    },
+                    "lastAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "used",
+                    "max",
+                    "lastAt"
+                  ],
+                  "description": "Downloads of a file item, once paid; null for anything else"
                 }
               },
               "required": [
@@ -2718,7 +2797,8 @@
                 "price",
                 "quantity",
                 "total",
-                "weightG"
+                "weightG",
+                "downloads"
               ]
             }
           },
@@ -3083,6 +3163,67 @@
           "status"
         ],
         "additionalProperties": false
+      },
+      "ChangeOrdersStatusRequest": {
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Up to 50 order numbers"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "delivered",
+              "completed"
+            ]
+          }
+        },
+        "required": [
+          "numbers",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeOrdersStatusResult": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "changed",
+                    "not_found",
+                    "invalid_transition"
+                  ]
+                }
+              },
+              "required": [
+                "number",
+                "result"
+              ]
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
       },
       "ShipOrderRequest": {
         "type": "object",
@@ -8535,6 +8676,79 @@
         }
       }
     },
+    "/api/v1/admin/products/archive": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Archive several products",
+        "description": "Archives each product given, on its own: one that is missing or already archived is reported and the rest still go. The results follow the order of `ids`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveProductsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened to each product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ArchiveProductsResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products": {
       "get": {
         "tags": [
@@ -9481,6 +9695,166 @@
           },
           "409": {
             "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/items/{itemId}/downloads/reset": {
+      "post": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Give a file item its downloads back",
+        "description": "Sets the item’s used downloads back to zero (DIG-2), for a customer who lost the file or ran out, and records who did it. 404 when the item isn’t the order’s or has no downloads.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order, with the item’s downloads reset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/status": {
+      "post": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Change several orders’ status",
+        "description": "Moves each order to processing, delivered or completed as its own change, with its own audit record. An order that is missing or whose status doesn’t allow it is reported as `not_found` or `invalid_transition` and the rest still go. Results follow the order of `numbers`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOrdersStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What happened to each order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ChangeOrdersStatusResult"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11664,7 +12038,8 @@
                 "price.update",
                 "stock.update",
                 "status.update",
-                "refund.create"
+                "refund.create",
+                "download.reset"
               ]
             },
             "required": false,

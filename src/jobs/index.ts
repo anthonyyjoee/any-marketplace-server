@@ -1,3 +1,4 @@
+import { resetDemoJob } from './demo.reset.job';
 import { sendEmailJob } from './emails.send.job';
 import type { JobDefinition } from './job';
 import { completeShippedOrdersJob } from './orders.complete-shipped.job';
@@ -10,4 +11,5 @@ export const jobs: readonly JobDefinition[] = [
   reconcilePaymentsJob,
   completeShippedOrdersJob,
   sendEmailJob,
+  resetDemoJob,
 ];

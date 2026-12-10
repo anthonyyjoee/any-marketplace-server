@@ -18,7 +18,8 @@
     "skipLibCheck": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@test/*": ["./test/*"]
+      "@test/*": ["./test/*"],
+      "@seed/*": ["./prisma/seed/*"]
     },
     "noEmit": true
   },

@@ -2,6 +2,8 @@ import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 
+import { DOWNLOADABLE_ORDER_STATUSES } from './downloads.constants';
+
 /** The order's items delivered as files; their product may have been deleted since. */
 export async function findFileItems(tx: Transaction, orderId: string): Promise<{ id: string }[]> {
   return tx.orderItem.findMany({
@@ -97,10 +99,11 @@ export async function countUnusedKeys(tx: Transaction, productId: string): Promi
   return tx.licenseKey.count({ where: { productId, orderItemId: null } });
 }
 
-const digitalItem = {
+/** What delivering a digital item needs: its download record, the product's files and keys. */
+export const digitalItem = {
   id: true,
   quantity: true,
-  download: { select: { id: true } },
+  download: { select: { id: true, count: true, max: true } },
   product: {
     select: {
       digitalDelivery: true,
@@ -119,4 +122,36 @@ export async function findDigitalItems(orderId: string): Promise<DigitalItem[]> 
     orderBy: { createdAt: 'asc' },
     select: digitalItem,
   });
+}
+
+const libraryItem = {
+  ...digitalItem,
+  nameSnapshot: true,
+  optionsSnapshot: true,
+  order: { select: { number: true, paidAt: true } },
+} as const satisfies Prisma.OrderItemSelect;
+
+export type LibraryRow = Prisma.OrderItemGetPayload<{ select: typeof libraryItem }>;
+
+/** A page of the digital items the user has paid for and keeps, the latest bought first. */
+export async function findLibraryItems(
+  userId: string,
+  page: { skip: number; take: number },
+): Promise<{ rows: LibraryRow[]; total: number }> {
+  const where = {
+    type: 'digital',
+    order: { userId, status: { in: [...DOWNLOADABLE_ORDER_STATUSES] } },
+  } as const satisfies Prisma.OrderItemWhereInput;
+  // Not one transaction: its connection can't run the nested queries alongside each other.
+  const [rows, total] = await Promise.all([
+    prisma.orderItem.findMany({
+      where,
+      select: libraryItem,
+      // The id breaks ties, so pages never repeat or skip an item.
+      orderBy: [{ order: { paidAt: 'desc' } }, { createdAt: 'asc' }, { id: 'asc' }],
+      ...page,
+    }),
+    prisma.orderItem.count({ where }),
+  ]);
+  return { rows, total };
 }

@@ -38,6 +38,7 @@ The storefront and admin dashboard live in the separate `any-marketplace-client`
 | [Git workflow](docs/git-workflow.md) | Branches, commits, pull requests, releases |
 | [How-to guides](docs/how-to/) | Adding endpoints, migrations, jobs and providers; releasing; database backups |
 | [Architecture decisions](docs/adr/) | Why the main technical choices were made |
+| [Load test](docs/load-test.md) | Many buyers checking out the last units at once: the store never oversells |
 
 ## Getting started
 

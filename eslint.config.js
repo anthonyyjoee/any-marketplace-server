@@ -142,5 +142,22 @@ export default defineConfig(
     files: ['*.js'],
     extends: [tsConfigs.disableTypeChecked],
   },
+  {
+    // The load test: a tool script that prints its result and sets the API's variables, and a
+    // k6 script, which runs in k6 (its own globals and modules), not Node.
+    files: ['load/**'],
+    rules: { 'no-console': 'off', 'n/no-process-env': 'off' },
+  },
+  {
+    files: ['load/**/*.k6.js'],
+    extends: [tsConfigs.disableTypeChecked],
+    languageOptions: { globals: { __ENV: 'readonly' } },
+    rules: {
+      'import-x/no-unresolved': 'off',
+      // k6 runs the default export, once per virtual user.
+      'import-x/no-default-export': 'off',
+      '@typescript-eslint/explicit-module-boundary-types': 'off',
+    },
+  },
   prettier,
 );

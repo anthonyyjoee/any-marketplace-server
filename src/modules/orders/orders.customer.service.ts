@@ -30,3 +30,16 @@ export async function getMyOrder(
   if (!order || order.userId !== userId) throw new AppError('NOT_FOUND', 404, 'Order not found');
   return toCustomerOrder(order, locale);
 }
+
+/** A guest's order, by its number and the email it was placed with (ACC-3). */
+export async function lookupOrder(
+  { number, email }: { number: string; email: string },
+  locale: Locale,
+): Promise<CustomerOrder> {
+  const order = await getOrderSummaryByNumber(number);
+  // One answer for a wrong number and a wrong email, so neither can be told apart.
+  if (!order || order.email.toLowerCase() !== email.toLowerCase()) {
+    throw new AppError('NOT_FOUND', 404, 'Order not found');
+  }
+  return toCustomerOrder(order, locale);
+}

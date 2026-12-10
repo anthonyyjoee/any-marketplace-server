@@ -14,6 +14,20 @@ import { ORDER_STATUSES } from './orders.constants';
 
 export const myOrdersQuery = paginationQuery.extend(localeQuery.shape);
 export const myOrderQuery = localeQuery;
+export const orderLookupQuery = localeQuery;
+export const orderLookupBody = registry.register(
+  'OrderLookupRequest',
+  z
+    .object({
+      number: z.string().trim().min(1).max(60).describe('The order number, e.g. INV-20261210-0001'),
+      email: z.email().max(254).describe('The email the order was placed with'),
+    })
+    .strict(),
+);
+
+/** Lookups one client may try per window (ACC-3). */
+export const LOOKUP_LIMIT = { max: 10, windowMs: 15 * 60 * 1000 };
+
 export const orderNumberParams = z.object({
   number: z.string().min(1).max(60).describe('The order number, e.g. INV-20261210-0001'),
 });
@@ -120,5 +134,24 @@ registry.registerPath({
   responses: {
     200: dataResponse('The order', customerOrder),
     ...errorResponses(400, 401, 404),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/orders/lookup',
+  tags,
+  summary: 'Look up an order',
+  description:
+    'For guests: the order with this number, if it was placed with this email (ACC-3); the same ' +
+    `404 otherwise. ${LOOKUP_LIMIT.max} tries per ${LOOKUP_LIMIT.windowMs / 60_000} minutes, ` +
+    'then 429 `RATE_LIMITED`.',
+  request: {
+    query: orderLookupQuery,
+    body: { content: { 'application/json': { schema: orderLookupBody } } },
+  },
+  responses: {
+    200: dataResponse('The order', customerOrder),
+    ...errorResponses(400, 404, 429),
   },
 });

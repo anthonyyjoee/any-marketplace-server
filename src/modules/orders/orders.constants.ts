@@ -31,3 +31,19 @@ export const ORDER_STATUSES = [
   'cancelled',
   'refunded',
 ] as const;
+
+/** How the admin's order list can be sorted (ADM-4). */
+export const ADMIN_ORDER_SORTS = [
+  'createdAt:desc',
+  'createdAt:asc',
+  'total:desc',
+  'total:asc',
+] as const;
+export type AdminOrderSort = (typeof ADMIN_ORDER_SORTS)[number];
+
+/** The admin's order search: a number, a name or an email. */
+export const ORDER_SEARCH_MAX_LENGTH = 100;
+
+/** What an order holds: something to ship, only digital items, or both. */
+export const ORDER_CONTENTS = ['physical', 'digital', 'mixed'] as const;
+export type OrderContents = (typeof ORDER_CONTENTS)[number];

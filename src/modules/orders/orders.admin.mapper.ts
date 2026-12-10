@@ -1,0 +1,94 @@
+import type { Localized } from '@/lib/localized';
+import { toApiAmount } from '@/lib/money';
+import type { AuditTrailEntry } from '@/modules/audit/audit.service';
+
+import type { AdminOrderListRow } from './orders.admin.repository';
+import type { AdminOrder, AdminOrderListItem } from './orders.admin.schemas';
+import type { OrderContents } from './orders.constants';
+import type { OrderWithItems } from './orders.repository';
+import type { ShippingAddressSnapshot } from './orders.service';
+import type { OrderSummaryItem } from './orders.summary';
+
+const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
+
+function contentsOf(items: { type: 'physical' | 'digital' }[]): OrderContents {
+  const hasPhysical = items.some((item) => item.type === 'physical');
+  const hasDigital = items.some((item) => item.type === 'digital');
+  if (hasPhysical && hasDigital) return 'mixed';
+  return hasPhysical ? 'physical' : 'digital';
+}
+
+export function toAdminOrderListItem(row: AdminOrderListRow): AdminOrderListItem {
+  return {
+    number: row.number,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    paidAt: iso(row.paidAt),
+    customer: { name: row.name, email: row.email, isGuest: row.userId === null },
+    total: toApiAmount(row.total),
+    itemCount: row.items.reduce((sum, item) => sum + item.quantity, 0),
+    contents: contentsOf(row.items),
+  };
+}
+
+function toShipping(order: OrderWithItems): AdminOrder['shipping'] {
+  // The snapshot the API wrote itself at checkout.
+  const address = order.shippingAddress as ShippingAddressSnapshot | null;
+  if (!address) return null;
+  const { recipient, phone, line, subdistrict, district, city, province, postalCode } = address;
+  return {
+    address: { recipient, phone, line, subdistrict, district, city, province, postalCode },
+    courier: order.courier,
+    service: order.courierService,
+    trackingNo: order.trackingNo,
+  };
+}
+
+function toPayment(order: OrderWithItems): AdminOrder['payment'] {
+  const [payment] = order.payments;
+  if (!payment) return null;
+  return {
+    provider: payment.provider,
+    status: payment.status,
+    method: payment.method,
+    amount: toApiAmount(payment.amount),
+    paidAt: iso(payment.paidAt),
+    checkoutUrl: payment.checkoutUrl,
+    expiresAt: iso(payment.expiresAt),
+  };
+}
+
+/** The order as the admin sees it: everything, in both languages, with its history. */
+export function toAdminOrder(order: OrderWithItems, history: AuditTrailEntry[]): AdminOrder {
+  return {
+    number: order.number,
+    status: order.status,
+    locale: order.locale,
+    createdAt: order.createdAt.toISOString(),
+    paidAt: iso(order.paidAt),
+    shippedAt: iso(order.shippedAt),
+    completedAt: iso(order.completedAt),
+    cancelledAt: iso(order.cancelledAt),
+    customer: { userId: order.userId, name: order.name, email: order.email, phone: order.phone },
+    items: order.items.map((item) => ({
+      id: item.id,
+      productId: item.productId,
+      type: item.type,
+      // Snapshots written at checkout.
+      name: item.nameSnapshot as Localized,
+      options: item.optionsSnapshot as OrderSummaryItem['options'],
+      sku: item.skuSnapshot,
+      price: toApiAmount(item.priceSnapshot),
+      quantity: item.quantity,
+      total: toApiAmount(item.priceSnapshot * BigInt(item.quantity)),
+      weightG: item.weightGSnapshot,
+    })),
+    subtotal: toApiAmount(order.subtotal),
+    shippingCost: toApiAmount(order.shippingCost),
+    total: toApiAmount(order.total),
+    shipping: toShipping(order),
+    payment: toPayment(order),
+    notes: order.notes,
+    history: history.map((entry) => ({ ...entry, at: entry.at.toISOString() })),
+  };
+}

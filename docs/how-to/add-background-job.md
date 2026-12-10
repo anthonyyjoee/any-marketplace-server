@@ -14,4 +14,4 @@ Jobs run on pg-boss (stored in Postgres, schema `pgboss`). Examples: release exp
 5. The runner logs each job's name and duration, and the error when it fails. Log counts from the service (`completed 12 orders`), never personal data.
 6. Add a unit test for the service function the job calls.
 
-Note: the API on Render's free plan sleeps without traffic. The keep-alive ping keeps scheduled jobs running; if a job is missed, it must catch up on the next run (query by time, not "since last run").
+Note: the API on Render's free plan sleeps without traffic. The keep-alive workflow keeps production awake from 06:00 to 24:00 in Jakarta and from 02:50 to 03:50 for the nightly jobs ([ADR 0006](../adr/0006-render-and-cloudflare-hosting.md)); schedule a daily job inside those hours, or add its time to `.github/workflows/keep-alive.yml`. Staging sleeps between uses. If a job is missed, it must catch up on the next run (query by time, not "since last run").

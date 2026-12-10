@@ -43,3 +43,4 @@ Environment variables are set per service in the Render dashboard, never in the 
    - **URL Configuration**: the site URL is the store (`https://<domain>`), and the redirect URLs include `https://<domain>/**`.
 
 5. Set up the nightly database backup of production ([backups](backups.md)).
+6. Set the repository variable `KEEP_ALIVE_URL` (**Settings → Secrets and variables → Actions → Variables**) to the production API's URL, so the keep-alive workflow keeps it awake during the day ([ADR 0006](../adr/0006-render-and-cloudflare-hosting.md)). Don't add staging: the free plan's hours don't cover both.

@@ -109,6 +109,14 @@ export const adminOrder = registry.register(
         quantity: z.number().int(),
         total: amount,
         weightG: z.number().int().nullable().describe('Per unit, as bought; null when digital'),
+        downloads: z
+          .object({
+            used: z.number().int(),
+            max: z.number().int(),
+            lastAt: time.nullable(),
+          })
+          .nullable()
+          .describe('Downloads of a file item, once paid; null for anything else'),
       }),
     ),
     subtotal: amount,

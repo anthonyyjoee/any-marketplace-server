@@ -5,9 +5,12 @@ import { getStorage } from '@/providers/storage/storage';
 import { DOWNLOAD_URL_SECONDS, DOWNLOADABLE_ORDER_STATUSES } from './downloads.constants';
 import {
   countDownload,
+  findAllowancesOfOrder,
   findDownloadFile,
   findFileItems,
   insertDownloads,
+  lockAllowance,
+  resetAllowance,
 } from './downloads.repository';
 import { readDownloadToken } from './downloads.tokens';
 
@@ -49,4 +52,31 @@ export async function startDownload(token: string, now = new Date()): Promise<st
     throw new AppError('DOWNLOAD_LIMIT_REACHED', 403, 'This purchase has no downloads left');
   }
   return url;
+}
+
+export type DownloadAllowance = { used: number; max: number; lastAt: Date | null };
+
+/** How many downloads each of the order's file items has used, by order item id. */
+export async function getDownloadAllowances(
+  orderId: string,
+): Promise<Map<string, DownloadAllowance>> {
+  const rows = await findAllowancesOfOrder(orderId);
+  return new Map(
+    rows.map((row) => [row.orderItemId, { used: row.count, max: row.max, lastAt: row.lastAt }]),
+  );
+}
+
+/**
+ * Gives an item of the order all its downloads back (DIG-2), in the caller's transaction, and
+ * returns how many had been used; null when the item isn't the order's or has no downloads.
+ */
+export async function resetDownloadAllowance(
+  tx: Transaction,
+  orderId: string,
+  orderItemId: string,
+): Promise<{ used: number } | null> {
+  const allowance = await lockAllowance(tx, orderId, orderItemId);
+  if (!allowance) return null;
+  await resetAllowance(tx, allowance.id);
+  return { used: allowance.count };
 }

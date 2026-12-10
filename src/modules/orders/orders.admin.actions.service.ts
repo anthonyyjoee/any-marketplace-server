@@ -2,6 +2,7 @@ import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 import { recordAudit } from '@/modules/audit/audit.service';
+import { resetDownloadAllowance } from '@/modules/downloads/downloads.service';
 import { queueOrderEmail } from '@/modules/emails/emails.service';
 import { getShipping } from '@/providers/shipping/shipping';
 
@@ -139,6 +140,32 @@ export async function cancelOrder(
         to: 'cancelled',
       });
     }
+  });
+  return getAdminOrder(number);
+}
+
+/**
+ * Gives a file item all its downloads back (DIG-2), say for a customer who lost the file, with an
+ * audit record in the same transaction. NOT_FOUND when the item isn't the order's or has no
+ * downloads (not a file, or the order isn't paid).
+ */
+export async function resetItemDownloads(
+  number: string,
+  itemId: string,
+  actorId: string,
+): Promise<AdminOrder> {
+  await prisma.$transaction(async (tx) => {
+    const order = await lockOrFail(tx, number);
+    const reset = await resetDownloadAllowance(tx, order.id, itemId);
+    if (!reset) throw new AppError('NOT_FOUND', 404, 'This item has no downloads');
+    await recordAudit(tx, {
+      actorId,
+      entity: 'order',
+      entityId: order.id,
+      action: 'download.reset',
+      before: { itemId, used: reset.used },
+      after: { itemId, used: 0 },
+    });
   });
   return getAdminOrder(number);
 }

@@ -155,3 +155,35 @@ export async function findLibraryItems(
   ]);
   return { rows, total };
 }
+
+export type DownloadAllowanceRow = {
+  orderItemId: string;
+  count: number;
+  max: number;
+  lastAt: Date | null;
+};
+
+/** The download records of the order's file items. */
+export async function findAllowancesOfOrder(orderId: string): Promise<DownloadAllowanceRow[]> {
+  return prisma.download.findMany({
+    where: { orderItem: { orderId } },
+    select: { orderItemId: true, count: true, max: true, lastAt: true },
+  });
+}
+
+/** Locks the item's download record, if the item is the order's and has one. */
+export async function lockAllowance(
+  tx: Transaction,
+  orderId: string,
+  orderItemId: string,
+): Promise<{ id: string; count: number } | null> {
+  const rows = await tx.$queryRaw<{ id: string; count: number }[]>`
+    SELECT d.id, d.count FROM downloads d JOIN order_items i ON i.id = d.order_item_id
+    WHERE d.order_item_id = ${orderItemId}::uuid AND i.order_id = ${orderId}::uuid
+    FOR UPDATE OF d`;
+  return rows[0] ?? null;
+}
+
+export async function resetAllowance(tx: Transaction, id: string): Promise<void> {
+  await tx.download.update({ where: { id }, data: { count: 0 } });
+}

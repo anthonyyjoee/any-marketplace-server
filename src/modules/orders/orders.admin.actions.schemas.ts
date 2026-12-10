@@ -51,6 +51,8 @@ export const shipOrderBody = registry.register(
 
 export type ShipOrderInput = z.infer<typeof shipOrderBody>;
 
+export const orderItemParams = orderNumberParams.extend({ itemId: z.uuid() });
+
 export const orderNotesBody = registry.register(
   'OrderNotesRequest',
   z
@@ -179,5 +181,21 @@ registry.registerPath({
   responses: {
     200: dataResponse('The packing slip', packingSlip),
     ...errorResponses(401, 403, 404, 409),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/admin/orders/{number}/items/{itemId}/downloads/reset',
+  tags,
+  summary: 'Give a file item its downloads back',
+  description:
+    'Sets the item’s used downloads back to zero (DIG-2), for a customer who lost the file or ' +
+    'ran out, and records who did it. 404 when the item isn’t the order’s or has no downloads.',
+  security,
+  request: { params: orderItemParams },
+  responses: {
+    200: dataResponse('The order, with the item’s downloads reset', adminOrder),
+    ...errorResponses(401, 403, 404),
   },
 });

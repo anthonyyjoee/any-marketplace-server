@@ -1,6 +1,7 @@
 import type { Localized } from '@/lib/localized';
 import { toApiAmount } from '@/lib/money';
 import type { AuditTrailEntry } from '@/modules/audit/audit.service';
+import type { DownloadAllowance } from '@/modules/downloads/downloads.service';
 
 import type { PackingSlip } from './orders.admin.actions.schemas';
 import type { AdminOrderListRow } from './orders.admin.repository';
@@ -77,11 +78,18 @@ function toRefunds(order: OrderWithItems, refunds: RefundRow[]) {
   };
 }
 
+function toDownloads(allowance: DownloadAllowance | undefined) {
+  return allowance
+    ? { used: allowance.used, max: allowance.max, lastAt: iso(allowance.lastAt) }
+    : null;
+}
+
 /** The order as the admin sees it: everything, in both languages, with its history. */
 export function toAdminOrder(
   order: OrderWithItems,
   history: AuditTrailEntry[],
   refunds: RefundRow[],
+  downloads: Map<string, DownloadAllowance> = new Map(),
 ): AdminOrder {
   const hasSomethingToShip = order.items.some((item) => item.type === 'physical');
   return {
@@ -106,6 +114,7 @@ export function toAdminOrder(
       quantity: item.quantity,
       total: toApiAmount(item.priceSnapshot * BigInt(item.quantity)),
       weightG: item.weightGSnapshot,
+      downloads: toDownloads(downloads.get(item.id)),
     })),
     subtotal: toApiAmount(order.subtotal),
     shippingCost: toApiAmount(order.shippingCost),

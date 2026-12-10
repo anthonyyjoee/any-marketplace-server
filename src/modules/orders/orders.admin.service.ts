@@ -3,6 +3,7 @@ import { toPageMeta, toSkipTake } from '@/lib/pagination';
 import type { PageMeta } from '@/lib/pagination';
 import { DAY_MS, jakartaDayStart } from '@/lib/store-time';
 import { getAuditTrail } from '@/modules/audit/audit.service';
+import { getDownloadAllowances } from '@/modules/downloads/downloads.service';
 
 import type { PackingSlip } from './orders.admin.actions.schemas';
 import { toAdminOrder, toAdminOrderListItem, toPackingSlip } from './orders.admin.mapper';
@@ -41,11 +42,12 @@ async function findOrFail(number: string): Promise<OrderWithItems> {
 /** One order with everything the admin needs, and its history; 404 when there is none. */
 export async function getAdminOrder(number: string): Promise<AdminOrder> {
   const order = await findOrFail(number);
-  const [history, refunds] = await Promise.all([
+  const [history, refunds, downloads] = await Promise.all([
     getAuditTrail('order', order.id),
     findRefundsOfOrder(order.id),
+    getDownloadAllowances(order.id),
   ]);
-  return toAdminOrder(order, history, refunds);
+  return toAdminOrder(order, history, refunds, downloads);
 }
 
 /** Statuses an order can be packed in: paid for, and not yet gone or given up. */

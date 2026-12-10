@@ -8,12 +8,14 @@ import type { ValidatedRequest } from '@/lib/validate';
 
 import type {
   changeOrderStatusBody,
+  orderItemParams,
   orderNotesBody,
   shipOrderBody,
 } from './orders.admin.actions.schemas';
 import {
   cancelOrder,
   changeOrderStatus,
+  resetItemDownloads,
   saveOrderNotes,
   shipOrder,
 } from './orders.admin.actions.service';
@@ -24,6 +26,7 @@ import { refundOrder } from './orders.refunds.service';
 
 type ListRequest = ValidatedRequest<{ query: typeof listAdminOrdersQuery }>;
 type NumberRequest = ValidatedRequest<{ params: typeof orderNumberParams }>;
+type ItemRequest = ValidatedRequest<{ params: typeof orderItemParams }>;
 type BodyRequest<Body extends z.ZodType> = ValidatedRequest<{
   params: typeof orderNumberParams;
   body: Body;
@@ -69,4 +72,9 @@ export async function refund(req: Request, res: Response): Promise<void> {
   const { params, body } = req as unknown as BodyRequest<typeof refundOrderBody>;
   const input = { ...body, amount: fromApiAmount(body.amount) };
   ok(res, await refundOrder(params.number, input, signedInUser(req).id));
+}
+
+export async function resetDownloads(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as ItemRequest;
+  ok(res, await resetItemDownloads(params.number, params.itemId, signedInUser(req).id));
 }

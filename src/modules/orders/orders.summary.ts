@@ -35,6 +35,9 @@ export type OrderSummary = {
   trackingNo: string | null;
   createdAt: Date;
   paidAt: Date | null;
+  shippedAt: Date | null;
+  completedAt: Date | null;
+  cancelledAt: Date | null;
   items: OrderSummaryItem[];
   payment: { checkoutUrl: string | null; expiresAt: Date | null; method: string | null } | null;
 };
@@ -60,6 +63,9 @@ function toSummary(order: OrderWithItems): OrderSummary {
     trackingNo: order.trackingNo,
     createdAt: order.createdAt,
     paidAt: order.paidAt,
+    shippedAt: order.shippedAt,
+    completedAt: order.completedAt,
+    cancelledAt: order.cancelledAt,
     items: order.items.map((item) => ({
       id: item.id,
       type: item.type,

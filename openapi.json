@@ -1379,6 +1379,306 @@
           "soldOut"
         ]
       },
+      "CustomerOrderListItem": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Units bought, all lines together"
+          },
+          "firstItemName": {
+            "type": "string",
+            "description": "The first line’s name, to recognize the order by"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "total",
+          "itemCount",
+          "firstItemName",
+          "createdAt"
+        ]
+      },
+      "CustomerOrder": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "Also the invoice number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "shippedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "physical",
+                    "digital"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ]
+                  }
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "integer",
+                  "description": "Per unit, as bought"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer",
+                  "description": "Whole rupiah"
+                }
+              },
+              "required": [
+                "type",
+                "name",
+                "options",
+                "sku",
+                "price",
+                "quantity",
+                "total"
+              ]
+            }
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shippingCost": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "type": "object",
+                "properties": {
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "subdistrict": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recipient",
+                  "phone",
+                  "line",
+                  "subdistrict",
+                  "district",
+                  "city",
+                  "province",
+                  "postalCode"
+                ]
+              },
+              "courier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RajaOngkir courier code, e.g. `jne`"
+              },
+              "service": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trackingNo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Set once the order has shipped"
+              }
+            },
+            "required": [
+              "address",
+              "courier",
+              "service",
+              "trackingNo"
+            ],
+            "description": "Null for an order with nothing to ship"
+          },
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "checkoutUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The payment page; only while unpaid"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "method",
+              "checkoutUrl",
+              "expiresAt"
+            ]
+          },
+          "invoiceAvailable": {
+            "type": "boolean",
+            "description": "Once paid: `GET …/invoice` sends the PDF"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "createdAt",
+          "paidAt",
+          "shippedAt",
+          "completedAt",
+          "cancelledAt",
+          "items",
+          "subtotal",
+          "shippingCost",
+          "total",
+          "shipping",
+          "payment",
+          "invoiceAvailable"
+        ]
+      },
       "LandingContent": {
         "type": "object",
         "properties": {
@@ -5587,6 +5887,194 @@
           },
           "400": {
             "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "List my orders",
+        "description": "The signed-in customer’s orders, newest first (ACC-2).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerOrderListItem"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/orders/{number}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Get one of my orders",
+        "description": "Items as bought, totals, shipping with the tracking number once shipped, and the payment (ACC-2). 404 for an order that isn’t the signed-in customer’s.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
             "content": {
               "application/json": {
                 "schema": {

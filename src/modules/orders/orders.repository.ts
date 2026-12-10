@@ -217,3 +217,34 @@ export async function findOrderWithItems(id: string): Promise<OrderWithItems | n
 export async function findOrderWithItemsByNumber(number: string): Promise<OrderWithItems | null> {
   return prisma.order.findUnique({ where: { number }, include: withItemsAndPayment });
 }
+
+const listItem = {
+  id: true,
+  number: true,
+  status: true,
+  total: true,
+  createdAt: true,
+  items: { select: { nameSnapshot: true, quantity: true }, orderBy: { createdAt: 'asc' } },
+} as const satisfies Prisma.OrderSelect;
+
+export type OrderListRow = Prisma.OrderGetPayload<{ select: typeof listItem }>;
+
+/** A page of the user's orders, newest first, with how many there are in all. */
+export async function findOrdersOfUser(
+  userId: string,
+  page: { skip: number; take: number },
+): Promise<{ rows: OrderListRow[]; total: number }> {
+  const where = { userId };
+  // Not one transaction: its connection can't run the items query alongside the orders one.
+  const [rows, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      select: listItem,
+      // The id breaks ties, so pages never repeat or skip an order.
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      ...page,
+    }),
+    prisma.order.count({ where }),
+  ]);
+  return { rows, total };
+}

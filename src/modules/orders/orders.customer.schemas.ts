@@ -1,0 +1,124 @@
+import { z } from 'zod';
+
+import { localeQuery } from '@/lib/localized';
+import { paginationQuery } from '@/lib/pagination';
+import {
+  bearerAuth,
+  dataResponse,
+  errorResponses,
+  pageResponse,
+  registry,
+} from '@/openapi/registry';
+
+import { ORDER_STATUSES } from './orders.constants';
+
+export const myOrdersQuery = paginationQuery.extend(localeQuery.shape);
+export const myOrderQuery = localeQuery;
+export const orderNumberParams = z.object({
+  number: z.string().min(1).max(60).describe('The order number, e.g. INV-20261210-0001'),
+});
+
+const amount = z.number().int().describe('Whole rupiah');
+
+export const customerOrderListItem = registry.register(
+  'CustomerOrderListItem',
+  z.object({
+    number: z.string(),
+    status: z.enum(ORDER_STATUSES),
+    total: amount,
+    itemCount: z.number().int().describe('Units bought, all lines together'),
+    firstItemName: z.string().describe('The first line’s name, to recognize the order by'),
+    createdAt: z.iso.datetime(),
+  }),
+);
+
+const shippingAddress = z.object({
+  recipient: z.string(),
+  phone: z.string(),
+  line: z.string(),
+  subdistrict: z.string().nullable(),
+  district: z.string(),
+  city: z.string(),
+  province: z.string(),
+  postalCode: z.string(),
+});
+
+export const customerOrder = registry.register(
+  'CustomerOrder',
+  z.object({
+    number: z.string().describe('Also the invoice number'),
+    status: z.enum(ORDER_STATUSES),
+    createdAt: z.iso.datetime(),
+    paidAt: z.iso.datetime().nullable(),
+    shippedAt: z.iso.datetime().nullable(),
+    completedAt: z.iso.datetime().nullable(),
+    cancelledAt: z.iso.datetime().nullable(),
+    items: z.array(
+      z.object({
+        type: z.enum(['physical', 'digital']),
+        name: z.string(),
+        options: z.array(z.object({ name: z.string(), value: z.string() })),
+        sku: z.string(),
+        price: amount.describe('Per unit, as bought'),
+        quantity: z.number().int(),
+        total: amount,
+      }),
+    ),
+    subtotal: amount,
+    shippingCost: amount,
+    total: amount,
+    shipping: z
+      .object({
+        address: shippingAddress,
+        courier: z.string().nullable().describe('RajaOngkir courier code, e.g. `jne`'),
+        service: z.string().nullable(),
+        trackingNo: z.string().nullable().describe('Set once the order has shipped'),
+      })
+      .nullable()
+      .describe('Null for an order with nothing to ship'),
+    payment: z
+      .object({
+        method: z.string().nullable(),
+        checkoutUrl: z.string().nullable().describe('The payment page; only while unpaid'),
+        expiresAt: z.iso.datetime().nullable(),
+      })
+      .nullable(),
+    invoiceAvailable: z.boolean().describe('Once paid: `GET …/invoice` sends the PDF'),
+  }),
+);
+
+export type CustomerOrder = z.infer<typeof customerOrder>;
+export type CustomerOrderListItem = z.infer<typeof customerOrderListItem>;
+
+const tags = ['Orders'];
+const security = [{ [bearerAuth.name]: [] }];
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/orders',
+  tags,
+  summary: 'List my orders',
+  description: 'The signed-in customer’s orders, newest first (ACC-2).',
+  security,
+  request: { query: myOrdersQuery },
+  responses: {
+    200: pageResponse('A page of orders', customerOrderListItem),
+    ...errorResponses(400, 401),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/me/orders/{number}',
+  tags,
+  summary: 'Get one of my orders',
+  description:
+    'Items as bought, totals, shipping with the tracking number once shipped, and the payment ' +
+    '(ACC-2). 404 for an order that isn’t the signed-in customer’s.',
+  security,
+  request: { params: orderNumberParams, query: myOrderQuery },
+  responses: {
+    200: dataResponse('The order', customerOrder),
+    ...errorResponses(400, 401, 404),
+  },
+});

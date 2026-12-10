@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors/app-error';
 import { toPageMeta, toSkipTake } from '@/lib/pagination';
 import type { PageMeta } from '@/lib/pagination';
+import { DAY_MS, jakartaDayStart } from '@/lib/store-time';
 import { getAuditTrail } from '@/modules/audit/audit.service';
 
 import type { PackingSlip } from './orders.admin.actions.schemas';
@@ -10,13 +11,6 @@ import type { AdminOrder, AdminOrderListItem, ListAdminOrdersQuery } from './ord
 import { findRefundsOfOrder } from './orders.refunds.repository';
 import type { OrderWithItems } from './orders.repository';
 import { findOrderWithItemsByNumber } from './orders.repository';
-
-/** The start of a Jakarta day (UTC+7 all year), as an instant. */
-function jakartaDayStart(day: string): Date {
-  return new Date(`${day}T00:00:00+07:00`);
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Orders for the admin's list (ADM-4); `from` and `to` are whole days in Jakarta time. */
 export async function listAdminOrders(

@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 
 import { seedDemo } from './seed/demo';
 import { seedDemoAccounts } from './seed/demo-accounts';
+import { seedDemoFiles } from './seed/demo-files';
 import { seedDemoProductImages } from './seed/demo-images';
 
 if (env.NODE_ENV === 'production') {
@@ -19,6 +20,9 @@ try {
 
   const added = await seedDemoProductImages(prisma);
   logger.info(`demo images: ${added} uploaded`);
+
+  const files = await seedDemoFiles(prisma);
+  logger.info(`demo files: ${files} uploaded`);
 
   if (seedEnv.DEMO_PASSWORD) {
     await seedDemoAccounts(prisma, supabaseAdminConfig(seedEnv), seedEnv.DEMO_PASSWORD);

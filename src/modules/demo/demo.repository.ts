@@ -2,6 +2,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { seedDemo } from '@seed/demo';
 import { seedDemoContent } from '@seed/demo-content';
+import { seedDemoFiles } from '@seed/demo-files';
 import { seedDemoProductImages } from '@seed/demo-images';
 
 /** What the demo catalog is made of, as the seed defines it. */
@@ -92,10 +93,12 @@ export async function restoreProfile(
 
 /**
  * Upserts the demo catalog (prices, stock, options) and replaces the landing page with the demo
- * one, then uploads the demo image of any demo product left without one.
+ * one, then uploads the demo image of any demo product left without one and any demo e-book file
+ * missing from storage.
  */
-export async function restoreDemoCatalog(): Promise<{ images: number }> {
+export async function restoreDemoCatalog(): Promise<{ images: number; files: number }> {
   await seedDemo(prisma);
   await seedDemoContent(prisma, { replace: true });
-  return { images: await seedDemoProductImages(prisma) };
+  const images = await seedDemoProductImages(prisma);
+  return { images, files: await seedDemoFiles(prisma) };
 }

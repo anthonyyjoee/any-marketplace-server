@@ -26,6 +26,7 @@ export type DemoResetResult = {
   products: number;
   categories: number;
   images: number;
+  files: number;
   accounts: number;
 };
 
@@ -40,7 +41,7 @@ export async function resetDemoData(): Promise<DemoResetResult | null> {
 
   const activity = await clearActivity();
   const extra = await removeExtraCatalog(DEMO_CATALOG);
-  const { images } = await restoreDemoCatalog();
+  const { images, files } = await restoreDemoCatalog();
 
   const ids = await findAccountIds(Object.keys(DEMO_PROFILES));
   for (const [email, profile] of Object.entries(DEMO_PROFILES)) {
@@ -49,7 +50,7 @@ export async function resetDemoData(): Promise<DemoResetResult | null> {
     await restoreProfile(id, profile, email === DEMO_CUSTOMER_EMAIL ? [DEMO_ADDRESS] : []);
   }
 
-  const result = { ...activity, ...extra, images, accounts: ids.size };
+  const result = { ...activity, ...extra, images, files, accounts: ids.size };
   logger.info(result, 'demo data reset');
   return result;
 }

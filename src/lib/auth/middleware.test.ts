@@ -3,6 +3,7 @@ import type { Request, RequestHandler, Response } from 'express';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { env } from '@/config/env';
 import { errorHandler } from '@/lib/errors/error-handler';
 
 import { optionalAuth, requireAdmin, requireAuth } from './middleware';
@@ -40,6 +41,7 @@ beforeEach(() => {
     Promise.resolve(token === 'valid' ? USER : null),
   );
   mocks.findProfile.mockReset();
+  env.ADMIN_REQUIRE_MFA = false;
 });
 
 describe('optionalAuth', () => {
@@ -128,5 +130,41 @@ describe('requireAdmin', () => {
       .auth('valid', { type: 'bearer' });
 
     expect(response.status).toBe(200);
+  });
+});
+
+describe('requireAdmin with ADMIN_REQUIRE_MFA', () => {
+  beforeEach(() => {
+    env.ADMIN_REQUIRE_MFA = true;
+    mocks.findProfile.mockResolvedValue({ role: 'admin' });
+  });
+
+  it('asks an admin signed in with a password alone for their second factor', async () => {
+    const response = await request(appWith(requireAdmin))
+      .get('/')
+      .auth('valid', { type: 'bearer' });
+
+    expect(response.status).toBe(403);
+    expect(errorCode(response)).toBe('MFA_REQUIRED');
+  });
+
+  it('lets a two-factor session through', async () => {
+    mocks.verifyAccessToken.mockResolvedValue({ ...USER, aal: 'aal2' });
+
+    const response = await request(appWith(requireAdmin))
+      .get('/')
+      .auth('valid', { type: 'bearer' });
+
+    expect(response.status).toBe(200);
+  });
+
+  it('still answers FORBIDDEN, not MFA_REQUIRED, to a customer', async () => {
+    mocks.findProfile.mockResolvedValue({ role: 'customer' });
+
+    const response = await request(appWith(requireAdmin))
+      .get('/')
+      .auth('valid', { type: 'bearer' });
+
+    expect(errorCode(response)).toBe('FORBIDDEN');
   });
 });

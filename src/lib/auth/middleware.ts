@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 
+import { env } from '@/config/env';
 import { prisma } from '@/lib/db';
 import { AppError } from '@/lib/errors/app-error';
 
@@ -37,10 +38,16 @@ const requireAdminRole: RequestHandler = async (req, _res, next) => {
     select: { role: true },
   });
   if (profile?.role !== 'admin') throw new AppError('FORBIDDEN', 403, 'Admins only');
+  if (env.ADMIN_REQUIRE_MFA && signedInUser(req).aal !== 'aal2') {
+    throw new AppError('MFA_REQUIRED', 403, 'Sign in with your second factor to continue');
+  }
   next();
 };
 
-/** For `/admin/*`: a valid token (401 otherwise) whose profile has the admin role (403 otherwise). */
+/**
+ * For `/admin/*`: a valid token (401 otherwise) whose profile has the admin role (403 FORBIDDEN
+ * otherwise). With ADMIN_REQUIRE_MFA on, the session must also be two-factor (403 MFA_REQUIRED).
+ */
 export const requireAdmin: RequestHandler[] = [requireAuth, requireAdminRole];
 
 /** The user set by requireAuth; for handlers that run after it. */

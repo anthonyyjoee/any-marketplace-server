@@ -2,8 +2,11 @@ import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { env } from '@/config/env';
 
-/** The signed-in user behind a request; `id` equals `profiles.id`. */
-export type AuthUser = { id: string; email: string | null };
+/**
+ * The signed-in user behind a request; `id` equals `profiles.id`. `aal` is how they signed in:
+ * `aal1` with a password or Google alone, `aal2` with a second factor too.
+ */
+export type AuthUser = { id: string; email: string | null; aal?: 'aal1' | 'aal2' };
 
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -21,8 +24,12 @@ export async function verifyAccessToken(token: string): Promise<AuthUser | null>
     return null;
   }
   if (!data) return null;
-  const { sub, email } = data.claims;
-  return { id: sub, email: typeof email === 'string' ? email : null };
+  const { sub, email, aal } = data.claims;
+  return {
+    id: sub,
+    email: typeof email === 'string' ? email : null,
+    aal: aal === 'aal2' ? 'aal2' : 'aal1',
+  };
 }
 
 const BEARER = /^Bearer ([^\s]+)$/i;

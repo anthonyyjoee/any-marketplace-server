@@ -89,6 +89,7 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `STORE_URL` | API | Empty (the first of `CORS_ORIGINS`) | The store's address, for links in emails, e.g. `https://<domain>` |
 | `API_URL` | API | Empty (`http://localhost:<PORT>`) | Empty on Render (its own address), or the API's custom domain |
 | `DEMO_RESET` | API | Empty (off) | `true` only where the public demo runs: every night at 03:30 its orders, carts and audit trail are deleted and the demo catalog, landing page and demo logins' profiles restored (settings and visitors' accounts are kept; passwords aren't reset) |
+| `ADMIN_REQUIRE_MFA` | API | Empty (off) | `true` makes every admin route ask for a two-factor (`aal2`) session; turn it on once each admin has added an authenticator app |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | API | Empty (no error reports) | The DSN from **Sentry → Project Settings → Client Keys**; the environment is set in `render.yaml` (`staging`, `production`) |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |

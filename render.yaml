@@ -70,6 +70,8 @@ services:
         sync: false
       - key: DEMO_RESET
         sync: false
+      - key: ADMIN_REQUIRE_MFA
+        sync: false
       - key: SENTRY_DSN
         sync: false
       - key: SENTRY_ENVIRONMENT
@@ -136,6 +138,8 @@ services:
       - key: STORE_URL
         sync: false
       - key: DEMO_RESET
+        sync: false
+      - key: ADMIN_REQUIRE_MFA
         sync: false
       - key: SENTRY_DSN
         sync: false

@@ -95,6 +95,14 @@ const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.stringbool().default(false),
     ),
+    /**
+     * `true` makes admin routes ask for a two-factor (aal2) session: an admin who signed in with
+     * a password alone gets 403 MFA_REQUIRED until they enter a code from their authenticator.
+     */
+    ADMIN_REQUIRE_MFA: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.stringbool().default(false),
+    ),
     /** Sentry project DSN; empty sends no error reports. */
     SENTRY_DSN: optional(z.url({ protocol: /^https$/ })),
     /** Which deployment reports come from, e.g. `staging`; defaults to NODE_ENV. */

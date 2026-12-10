@@ -20,6 +20,7 @@ describe('verifyAccessToken', () => {
     await expect(verifyAccessToken(user.accessToken)).resolves.toEqual({
       id: user.id,
       email: user.email,
+      aal: 'aal1',
     });
   });
 

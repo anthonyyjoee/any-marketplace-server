@@ -27,6 +27,8 @@ export type AdminOrderFilters = {
   from?: Date;
   /** Placed before this instant. */
   before?: Date;
+  /** Placed by this account. */
+  userId?: string;
 };
 
 const ORDER_BY: Record<AdminOrderSort, Prisma.OrderOrderByWithRelationInput> = {
@@ -36,10 +38,12 @@ const ORDER_BY: Record<AdminOrderSort, Prisma.OrderOrderByWithRelationInput> = {
   'total:asc': { total: 'asc' },
 };
 
-function whereFor({ q, status, type, from, before }: AdminOrderFilters): Prisma.OrderWhereInput {
+function whereFor(filters: AdminOrderFilters): Prisma.OrderWhereInput {
+  const { q, status, type, from, before, userId } = filters;
   const contains = { contains: q, mode: 'insensitive' } as const;
   return {
     ...(status && { status }),
+    ...(userId && { userId }),
     ...(type === 'physical' && { items: { some: { type: 'physical' } } }),
     ...(type === 'digital' && { items: { none: { type: 'physical' } } }),
     ...((from ?? before) && {

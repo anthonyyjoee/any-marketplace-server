@@ -38,6 +38,7 @@ export const listAdminOrdersQuery = paginationQuery.extend({
     .describe('`physical`: orders with something to ship; `digital`: orders with nothing to ship'),
   from: day.optional().describe('Placed on or after this day, in Jakarta time (YYYY-MM-DD)'),
   to: day.optional().describe('Placed on or before this day, in Jakarta time (YYYY-MM-DD)'),
+  customerId: z.uuid().optional().describe('Placed by this customer account'),
   sort: z.enum(ADMIN_ORDER_SORTS).default('createdAt:desc'),
 });
 

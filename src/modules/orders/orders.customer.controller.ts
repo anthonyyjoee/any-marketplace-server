@@ -10,8 +10,9 @@ import type {
   orderLookupBody,
   orderLookupQuery,
   orderNumberParams,
+  orderStatusParams,
 } from './orders.customer.schemas';
-import { getMyOrder, listMyOrders, lookupOrder } from './orders.customer.service';
+import { getMyOrder, getOrderStatus, listMyOrders, lookupOrder } from './orders.customer.service';
 
 type ListRequest = ValidatedRequest<{ query: typeof myOrdersQuery }>;
 type LookupRequest = ValidatedRequest<{
@@ -37,4 +38,9 @@ export async function getMine(req: Request, res: Response): Promise<void> {
 export async function lookup(req: Request, res: Response): Promise<void> {
   const { query, body } = req as unknown as LookupRequest;
   ok(res, await lookupOrder(body, query.locale));
+}
+
+export async function status(req: Request, res: Response): Promise<void> {
+  const { params } = req as unknown as ValidatedRequest<{ params: typeof orderStatusParams }>;
+  ok(res, await getOrderStatus(params.token));
 }

@@ -90,9 +90,17 @@ describe('POST /api/v1/checkout', () => {
     const response = await submit(guest.cookie);
 
     expect(response.status).toBe(201);
-    const { data } = response.body as { data: { orderNumber: string; checkoutUrl: string } };
+    const { data } = response.body as {
+      data: { orderNumber: string; statusToken: string; checkoutUrl: string };
+    };
     expect(data).toMatchObject({ status: 'pending_payment', total: 145_000 });
-    expect(data.checkoutUrl).toBe(`${STORE}/id/checkout/return?order=${data.orderNumber}`);
+    // The fake payment page sends the customer straight back to the return page.
+    const back = new URL(data.checkoutUrl);
+    expect(`${back.origin}${back.pathname}`).toBe(`${STORE}/id/checkout/return`);
+    expect(Object.fromEntries(back.searchParams)).toEqual({
+      order: data.orderNumber,
+      token: data.statusToken,
+    });
     const order = await prisma.order.findUniqueOrThrow({
       where: { number: data.orderNumber },
       include: { payments: true },

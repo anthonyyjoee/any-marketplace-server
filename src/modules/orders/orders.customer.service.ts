@@ -1,11 +1,13 @@
 import { AppError } from '@/lib/errors/app-error';
 import type { Locale } from '@/lib/localized';
+import { toApiAmount } from '@/lib/money';
 import { toPageMeta, toSkipTake } from '@/lib/pagination';
 import type { PageMeta, Pagination } from '@/lib/pagination';
 
 import { toCustomerOrder, toCustomerOrderListItem } from './orders.customer.mapper';
-import type { CustomerOrder, CustomerOrderListItem } from './orders.customer.schemas';
+import type { CustomerOrder, CustomerOrderListItem, OrderStatus } from './orders.customer.schemas';
 import { findOrdersOfUser } from './orders.repository';
+import { readOrderStatusToken } from './orders.status-token';
 import { getOrderSummaryByNumber } from './orders.summary';
 
 /** A page of the customer's orders, newest first (ACC-2). */
@@ -42,4 +44,20 @@ export async function lookupOrder(
     throw new AppError('NOT_FOUND', 404, 'Order not found');
   }
   return toCustomerOrder(order, locale);
+}
+
+/** Where an order stands, for the holder of its status token (CHK-4, CHK-5). */
+export async function getOrderStatus(token: string): Promise<OrderStatus> {
+  const number = readOrderStatusToken(token);
+  const order = number ? await getOrderSummaryByNumber(number) : null;
+  if (!order) throw new AppError('NOT_FOUND', 404, 'Order not found');
+  const unpaid = order.status === 'pending_payment';
+  return {
+    number: order.number,
+    status: order.status,
+    total: toApiAmount(order.total),
+    paidAt: order.paidAt?.toISOString() ?? null,
+    checkoutUrl: unpaid ? (order.payment?.checkoutUrl ?? null) : null,
+    expiresAt: unpaid ? (order.payment?.expiresAt?.toISOString() ?? null) : null,
+  };
 }

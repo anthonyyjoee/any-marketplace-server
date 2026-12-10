@@ -8,6 +8,7 @@ import { queueOrderEmail } from '@/modules/emails/emails.service';
 import { cancelUnpaidOrder } from '@/modules/orders/orders.cancel.service';
 import { findOrderForIdempotencyKey, recordPayment } from '@/modules/orders/orders.service';
 import type { OrderWithLatestPayment } from '@/modules/orders/orders.service';
+import { orderStatusToken } from '@/modules/orders/orders.status-token';
 import { getPayments } from '@/providers/payment/payment';
 import { PaymentProviderError } from '@/providers/payment/payment.provider';
 import type { CreatedPayment } from '@/providers/payment/payment.provider';
@@ -18,7 +19,7 @@ import type { PlaceOrderInput, PlacedOrder } from './checkout.service';
 
 export type CheckoutInput = PlaceOrderInput & {
   idempotencyKey: string;
-  /** A page of the store; the order number is added as `order`. */
+  /** A page of the store; the order number is added as `order`, its status token as `token`. */
   returnUrl: string;
 };
 
@@ -35,6 +36,7 @@ export function storeReturnUrl(returnUrl: string, orderNumber: string): string {
     ]);
   }
   url.searchParams.set('order', orderNumber);
+  url.searchParams.set('token', orderStatusToken(orderNumber));
   return url.toString();
 }
 
@@ -88,6 +90,7 @@ function replay(order: OrderWithLatestPayment, input: CheckoutInput): CheckoutRe
   const [payment] = order.payments;
   return {
     orderNumber: order.number,
+    statusToken: orderStatusToken(order.number),
     status: order.status,
     total: toApiAmount(order.total),
     checkoutUrl: payment?.checkoutUrl ?? null,
@@ -140,6 +143,7 @@ export async function submitCheckout(
     isNew: true,
     result: {
       orderNumber: order.number,
+      statusToken: orderStatusToken(order.number),
       status: 'pending_payment',
       total: toApiAmount(order.total),
       checkoutUrl: payment.checkoutUrl,

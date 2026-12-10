@@ -37,7 +37,9 @@ export const checkoutBody = registry.register(
       returnUrl: z
         .url({ protocol: /^https?$/ })
         .max(500)
-        .describe('The store page the payment page sends the customer back to; `order` is added'),
+        .describe(
+          'The store page the payment page sends the customer back to; `order` and `token` are added',
+        ),
     })
     .strict(),
 );
@@ -55,6 +57,9 @@ export const checkoutResult = registry.register(
   'CheckoutResult',
   z.object({
     orderNumber: z.string().describe('Also the invoice number, e.g. INV-20261210-0001'),
+    statusToken: z
+      .string()
+      .describe('For `GET /api/v1/orders/status/{token}`; also added to the return URL as `token`'),
     status: z.enum(ORDER_STATUSES),
     total: z.number().int().describe('Whole rupiah, shipping included'),
     checkoutUrl: z

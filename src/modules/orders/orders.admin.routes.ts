@@ -14,10 +14,12 @@ import {
   get,
   list,
   packingSlip,
+  refund,
   saveNotes,
   ship,
 } from './orders.admin.controller';
 import { listAdminOrdersQuery, orderNumberParams } from './orders.admin.schemas';
+import { refundOrderBody } from './orders.refunds.schemas';
 
 /** `/api/v1/admin/orders`: every order, for the admin (ADM-4). */
 export const adminOrdersRouter = Router();
@@ -36,3 +38,4 @@ adminOrdersRouter.patch(
 adminOrdersRouter.post('/:number/ship', validate({ params, body: shipOrderBody }), ship);
 adminOrdersRouter.post('/:number/cancel', validate({ params }), cancel);
 adminOrdersRouter.put('/:number/notes', validate({ params, body: orderNotesBody }), saveNotes);
+adminOrdersRouter.post('/:number/refunds', validate({ params, body: refundOrderBody }), refund);

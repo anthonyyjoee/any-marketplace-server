@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { z } from 'zod';
 
 import { signedInUser } from '@/lib/auth/middleware';
+import { fromApiAmount } from '@/lib/money';
 import { ok, paginated } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
@@ -18,6 +19,8 @@ import {
 } from './orders.admin.actions.service';
 import type { listAdminOrdersQuery, orderNumberParams } from './orders.admin.schemas';
 import { getAdminOrder, getPackingSlip, listAdminOrders } from './orders.admin.service';
+import type { refundOrderBody } from './orders.refunds.schemas';
+import { refundOrder } from './orders.refunds.service';
 
 type ListRequest = ValidatedRequest<{ query: typeof listAdminOrdersQuery }>;
 type NumberRequest = ValidatedRequest<{ params: typeof orderNumberParams }>;
@@ -60,4 +63,10 @@ export async function cancel(req: Request, res: Response): Promise<void> {
 export async function packingSlip(req: Request, res: Response): Promise<void> {
   const { params } = req as unknown as NumberRequest;
   ok(res, await getPackingSlip(params.number));
+}
+
+export async function refund(req: Request, res: Response): Promise<void> {
+  const { params, body } = req as unknown as BodyRequest<typeof refundOrderBody>;
+  const input = { ...body, amount: fromApiAmount(body.amount) };
+  ok(res, await refundOrder(params.number, input, signedInUser(req).id));
 }

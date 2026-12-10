@@ -140,6 +140,21 @@ export const adminOrder = registry.register(
       .describe('What `PATCH …/status` accepts for this order now'),
     canShip: z.boolean().describe('Whether `POST …/ship` accepts this order now'),
     canCancel: z.boolean().describe('Whether `POST …/cancel` accepts this order now'),
+    refunds: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          amount,
+          reason: z.string(),
+          method: z.enum(['provider', 'manual_bank_transfer']),
+          status: z.enum(['pending', 'succeeded', 'failed']),
+          createdAt: time,
+          createdBy: z.object({ id: z.uuid(), name: z.string().nullable() }).nullable(),
+        }),
+      )
+      .describe('Oldest first'),
+    refundable: amount.describe('What is left to refund: paid, less refunds not failed'),
+    canRefund: z.boolean().describe('Whether `POST …/refunds` accepts this order now'),
     history: z
       .array(
         z.object({

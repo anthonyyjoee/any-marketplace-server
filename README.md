@@ -91,7 +91,7 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |
 
-In **Xendit → Settings → Webhooks**, set the invoice callback ("Invoices paid") URL to `https://<API>/api/v1/webhooks/xendit`. Xendit can't reach `localhost`; to receive callbacks locally, expose the API through a tunnel such as `cloudflared tunnel --url http://localhost:4000`.
+In **Xendit → Settings → Webhooks**, set the invoice callback ("Invoices paid") URL and the refund callbacks ("Refund succeeded", "Refund failed") URL to `https://<API>/api/v1/webhooks/xendit`. Refunds use the Payments API, so the secret key needs write access to Refunds. Xendit can't reach `localhost`; to receive callbacks locally, expose the API through a tunnel such as `cloudflared tunnel --url http://localhost:4000`.
 
 Each environment uses its own Supabase project and R2 buckets, so staging and production have different values. The public bucket needs a custom domain (**R2 → bucket → Settings → Custom Domains**) so images are cached by Cloudflare's CDN. The Supabase projects need asymmetric JWT signing keys (**Authentication → JWT Keys**), so the API verifies tokens without calling Supabase.
 

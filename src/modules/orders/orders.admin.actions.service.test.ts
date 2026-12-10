@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cancelOrder,
   changeOrderStatus,
+  resetItemDownloads,
   saveOrderNotes,
   shipOrder,
 } from './orders.admin.actions.service';
@@ -17,6 +18,7 @@ const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 const adminService = vi.hoisted(() => ({ getAdminOrder: vi.fn() }));
 const emails = vi.hoisted(() => ({ queueOrderEmail: vi.fn() }));
 const cancelling = vi.hoisted(() => ({ cancelUnpaidOrderIn: vi.fn() }));
+const downloads = vi.hoisted(() => ({ resetDownloadAllowance: vi.fn() }));
 const shipping = vi.hoisted(() => ({
   getShipping: () => ({
     couriers: [
@@ -32,6 +34,7 @@ vi.mock('@/modules/audit/audit.service', () => audit);
 vi.mock('./orders.admin.service', () => adminService);
 vi.mock('@/modules/emails/emails.service', () => emails);
 vi.mock('./orders.cancel.service', () => cancelling);
+vi.mock('@/modules/downloads/downloads.service', () => downloads);
 vi.mock('@/providers/shipping/shipping', () => shipping);
 
 const now = new Date('2026-12-12T03:00:00Z');
@@ -177,5 +180,34 @@ describe('cancelOrder', () => {
       code: 'INVALID_STATUS_TRANSITION',
       details: { from: 'paid', to: 'cancelled' },
     });
+  });
+});
+
+describe('resetItemDownloads', () => {
+  it('resets the item and records how many downloads were used', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'completed' });
+    downloads.resetDownloadAllowance.mockResolvedValue({ used: 5 });
+
+    await resetItemDownloads(order.number, 'item-1', 'admin-1');
+
+    expect(downloads.resetDownloadAllowance).toHaveBeenCalledWith(tx, 'order-1', 'item-1');
+    expect(audit.recordAudit).toHaveBeenCalledWith(tx, {
+      actorId: 'admin-1',
+      entity: 'order',
+      entityId: 'order-1',
+      action: 'download.reset',
+      before: { itemId: 'item-1', used: 5 },
+      after: { itemId: 'item-1', used: 0 },
+    });
+  });
+
+  it('throws NOT_FOUND for an item without downloads and records nothing', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'completed' });
+    downloads.resetDownloadAllowance.mockResolvedValue(null);
+
+    await expect(resetItemDownloads(order.number, 'item-1', 'admin-1')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(audit.recordAudit).not.toHaveBeenCalled();
   });
 });

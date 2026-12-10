@@ -11,6 +11,7 @@ export const AUDIT_ACTIONS = [
   'stock.update',
   'status.update',
   'refund.create',
+  'download.reset',
 ] as const;
 
 const day = z.iso.date();

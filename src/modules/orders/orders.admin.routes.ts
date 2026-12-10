@@ -5,6 +5,7 @@ import { validate } from '@/lib/validate';
 
 import {
   changeOrderStatusBody,
+  orderItemParams,
   orderNotesBody,
   shipOrderBody,
 } from './orders.admin.actions.schemas';
@@ -15,6 +16,7 @@ import {
   list,
   packingSlip,
   refund,
+  resetDownloads,
   saveNotes,
   ship,
 } from './orders.admin.controller';
@@ -39,3 +41,8 @@ adminOrdersRouter.post('/:number/ship', validate({ params, body: shipOrderBody }
 adminOrdersRouter.post('/:number/cancel', validate({ params }), cancel);
 adminOrdersRouter.put('/:number/notes', validate({ params, body: orderNotesBody }), saveNotes);
 adminOrdersRouter.post('/:number/refunds', validate({ params, body: refundOrderBody }), refund);
+adminOrdersRouter.post(
+  '/:number/items/:itemId/downloads/reset',
+  validate({ params: orderItemParams }),
+  resetDownloads,
+);

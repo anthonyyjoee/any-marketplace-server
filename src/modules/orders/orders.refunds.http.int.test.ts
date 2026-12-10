@@ -139,6 +139,45 @@ describe('POST /api/v1/admin/orders/:number/refunds', () => {
   });
 });
 
+describe('POST …/refunds by bank transfer', () => {
+  it('records a refund the store paid itself, which counts at once', async () => {
+    const { order, poolId } = await paidOrder();
+
+    const res = await refund(order.number, {
+      amount: 120_000,
+      reason: 'Dibayar lewat VA',
+      method: 'manual_bank_transfer',
+      transferRef: 'BCA 0912-3344',
+    });
+
+    expect(res.body).toMatchObject({
+      data: {
+        status: 'refunded',
+        refunds: [{ method: 'manual_bank_transfer', status: 'succeeded', amount: 120_000 }],
+      },
+    });
+    expect(
+      await prisma.refund.findFirstOrThrow({ where: { payment: { orderId: order.id } } }),
+    ).toMatchObject({ providerRef: 'BCA 0912-3344' });
+    expect(await poolStock(poolId)).toBe(5);
+  });
+
+  it('takes a transfer reference only for a bank transfer', async () => {
+    const { order } = await paidOrder();
+
+    const res = await refund(order.number, {
+      amount: 1,
+      reason: 'x',
+      method: 'provider',
+      transferRef: 'BCA 1',
+    });
+
+    expect(res.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', details: [{ path: 'body.transferRef' }] },
+    });
+  });
+});
+
 describe('applyRefundUpdate', () => {
   it('settles a pending refund from its callback, once, and ignores refunds that aren’t ours', async () => {
     const { order } = await paidOrder();

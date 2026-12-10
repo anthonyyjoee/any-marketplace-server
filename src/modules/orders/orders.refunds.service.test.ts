@@ -70,6 +70,7 @@ describe('refundOrder', () => {
       reason: 'Barang habis',
       method: 'provider',
       status: 'pending',
+      providerRef: null,
       createdById: 'admin-1',
     });
     expect(payments.refund).toHaveBeenCalledWith({
@@ -118,5 +119,29 @@ describe('refundOrder', () => {
       'succeeded',
     ]);
     expect(payments.refund).not.toHaveBeenCalled();
+  });
+});
+
+describe('refundOrder by bank transfer', () => {
+  it('records it as paid back at once, without asking the provider', async () => {
+    repository.lockOrder.mockResolvedValue({ number: 'INV-1', status: 'paid' });
+    refundsRepository.sumRefunds.mockResolvedValueOnce(0n).mockResolvedValueOnce(50_000n);
+
+    await refundOrder(
+      'INV-1',
+      { ...input, method: 'manual_bank_transfer', transferRef: 'BCA 0912' },
+      'admin-1',
+    );
+
+    expect(refundsRepository.insertRefund).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        method: 'manual_bank_transfer',
+        status: 'succeeded',
+        providerRef: 'BCA 0912',
+      }),
+    );
+    expect(payments.refund).not.toHaveBeenCalled();
+    expect(repository.updateOrder).not.toHaveBeenCalled();
   });
 });

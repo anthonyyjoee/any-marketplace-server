@@ -97,6 +97,17 @@ export async function markReservationsReleased(
   await tx.stockReservation.updateMany({ where: { id: { in: ids } }, data: { releasedAt: at } });
 }
 
+/** Ids of orders shipped (or delivered) before `before` and not completed, oldest first. */
+export async function findShippedOrdersBefore(before: Date, limit: number): Promise<string[]> {
+  const rows = await prisma.order.findMany({
+    where: { status: { in: ['shipped', 'delivered'] }, shippedAt: { lt: before } },
+    select: { id: true },
+    orderBy: [{ shippedAt: 'asc' }, { id: 'asc' }],
+    take: limit,
+  });
+  return rows.map(({ id }) => id);
+}
+
 /** Orders still waiting for payment that were placed before `before`, oldest first. */
 export async function findUnpaidOrdersBefore(
   before: Date,

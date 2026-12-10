@@ -58,3 +58,9 @@ export type AdminSetStatus = (typeof ADMIN_SET_STATUSES)[number];
 /** Courier tracking numbers (resi): letters, digits and dashes. */
 export const TRACKING_NO_MAX_LENGTH = 50;
 export const TRACKING_NO_PATTERN = /^[A-Za-z0-9-]+$/;
+
+/** A shipped order is complete this many days after it shipped, unless something happened. */
+export const COMPLETE_AFTER_DAYS = 7;
+
+/** Orders one transaction of the completion job finishes; it keeps going until none are left. */
+export const COMPLETION_BATCH_SIZE = 100;

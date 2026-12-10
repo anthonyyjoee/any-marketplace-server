@@ -115,6 +115,19 @@ describe('applyPaymentUpdate when paid', () => {
     expect(emails.queueOrderEmail).toHaveBeenCalledWith('order.digital', 'order-1', tx);
   });
 
+  it('warns the admins when the sale left license keys running low', async () => {
+    withOrder('pending_payment');
+    keys.assignLicenseKeys.mockResolvedValue({
+      assigned: 1,
+      short: [],
+      low: [{ productId: 'p1', left: 3 }],
+    });
+
+    await applyPaymentUpdate(tx, { provider: 'xendit', state: paid }, now);
+
+    expect(emails.queueOrderEmail).toHaveBeenCalledWith('admin.low-keys', 'order-1', tx);
+  });
+
   it('completes an order with nothing to ship once its digital items are delivered', async () => {
     withOrder('pending_payment');
     repository.countPhysicalItems.mockResolvedValue(0);

@@ -8,9 +8,11 @@ import type { OutgoingEmail } from './emails.orders';
 
 const downloads = vi.hoisted(() => ({ getDeliveries: vi.fn() }));
 const profiles = vi.hoisted(() => ({ getAdminContacts: vi.fn() }));
+const keys = vi.hoisted(() => ({ getLowKeyStock: vi.fn() }));
 
 vi.mock('@/modules/downloads/downloads.delivery', () => downloads);
 vi.mock('@/modules/profiles/profiles.service', () => profiles);
+vi.mock('@/modules/downloads/downloads.keys.service', () => keys);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -182,5 +184,38 @@ describe('admin.new-order', () => {
     profiles.getAdminContacts.mockResolvedValue([]);
 
     expect(await ORDER_EMAIL_BUILDERS['admin.new-order'](buildOrderSummary(), store)).toEqual([]);
+  });
+});
+
+describe('admin.low-keys', () => {
+  it('lists the products running low for every admin, linking to the first', async () => {
+    profiles.getAdminContacts.mockResolvedValue([
+      { email: 'a@toko.example', locale: 'id' },
+      { email: 'c@toko.example', locale: 'en' },
+    ]);
+    keys.getLowKeyStock.mockResolvedValue([
+      { productId: 'p1', name: { id: 'Lisensi Foto', en: 'Photo License' }, left: 3 },
+      { productId: 'p2', name: { id: 'Lisensi Video', en: 'Video License' }, left: 0 },
+    ]);
+
+    const emails = await ORDER_EMAIL_BUILDERS['admin.low-keys'](buildOrderSummary(), store);
+
+    expect(emails.map((email) => [email.key, email.message.to])).toEqual([
+      ['admins-id', ['a@toko.example']],
+      ['admins-en', ['c@toko.example']],
+    ]);
+    const english = emails[1]?.message;
+    expect(english?.subject).toBe('License keys running low: Photo License, Video License');
+    expect(english?.text).toContain('Photo License: 3 left');
+    expect(english?.text).toContain('Video License: none left');
+    expect(english?.html).toContain('http://localhost:3000/admin/products/p1');
+    expect(emails[0]?.message.text).toContain('Lisensi Video: habis');
+  });
+
+  it('sends nothing once keys were added', async () => {
+    profiles.getAdminContacts.mockResolvedValue([{ email: 'a@toko.example', locale: 'id' }]);
+    keys.getLowKeyStock.mockResolvedValue([]);
+
+    expect(await ORDER_EMAIL_BUILDERS['admin.low-keys'](buildOrderSummary(), store)).toEqual([]);
   });
 });

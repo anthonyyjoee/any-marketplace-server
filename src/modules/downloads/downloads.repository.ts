@@ -187,3 +187,25 @@ export async function lockAllowance(
 export async function resetAllowance(tx: Transaction, id: string): Promise<void> {
   await tx.download.update({ where: { id }, data: { count: 0 } });
 }
+
+export type KeyStockRow = { productId: string; nameId: string; nameEn: string; left: number };
+
+/** The license-key products of the order, with how many unused keys each has now. */
+export async function findKeyStockOfOrder(orderId: string): Promise<KeyStockRow[]> {
+  const products = await prisma.product.findMany({
+    where: { digitalDelivery: 'license_key', orderItems: { some: { orderId } } },
+    select: {
+      id: true,
+      nameId: true,
+      nameEn: true,
+      _count: { select: { licenseKeys: { where: { orderItemId: null } } } },
+    },
+    orderBy: { nameEn: 'asc' },
+  });
+  return products.map(({ id, nameId, nameEn, _count }) => ({
+    productId: id,
+    nameId,
+    nameEn,
+    left: _count.licenseKeys,
+  }));
+}

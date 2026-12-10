@@ -1,8 +1,14 @@
 import type { Transaction } from '@/lib/db';
+import type { Localized } from '@/lib/localized';
 import { logger } from '@/lib/logger';
 import { LOW_KEY_THRESHOLD } from '@/modules/products/products.constants';
 
-import { assignKeys, countUnusedKeys, findKeyItems } from './downloads.repository';
+import {
+  assignKeys,
+  countUnusedKeys,
+  findKeyItems,
+  findKeyStockOfOrder,
+} from './downloads.repository';
 
 export type KeyAssignment = {
   /** Keys given out by this run. */
@@ -42,4 +48,21 @@ export async function assignLicenseKeys(
   }
   if (result.low.length > 0) logger.warn({ low: result.low }, 'license keys running low');
   return result;
+}
+
+export type LowKeyStock = { productId: string; name: Localized; left: number };
+
+/**
+ * The order's license-key products that have fewer than LOW_KEY_THRESHOLD unused keys now, for
+ * the admin's warning; empty once keys have been added.
+ */
+export async function getLowKeyStock(orderId: string): Promise<LowKeyStock[]> {
+  const stock = await findKeyStockOfOrder(orderId);
+  return stock
+    .filter((product) => product.left < LOW_KEY_THRESHOLD)
+    .map(({ productId, nameId, nameEn, left }) => ({
+      productId,
+      name: { id: nameId, en: nameEn },
+      left,
+    }));
 }

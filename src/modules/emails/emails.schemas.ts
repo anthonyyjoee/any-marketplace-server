@@ -7,6 +7,7 @@ export const ORDER_EMAILS = [
   'order.shipped',
   'order.digital',
   'admin.new-order',
+  'admin.low-keys',
 ] as const;
 
 export type OrderEmail = (typeof ORDER_EMAILS)[number];

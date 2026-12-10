@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth/middleware';
 import { validate } from '@/lib/validate';
 
 import {
+  changeOrdersStatusBody,
   changeOrderStatusBody,
   orderItemParams,
   orderNotesBody,
@@ -11,6 +12,7 @@ import {
 } from './orders.admin.actions.schemas';
 import {
   cancel,
+  changeManyStatuses,
   changeStatus,
   get,
   list,
@@ -30,6 +32,7 @@ const params = orderNumberParams;
 
 adminOrdersRouter.use(requireAdmin);
 adminOrdersRouter.get('/', validate({ query: listAdminOrdersQuery }), list);
+adminOrdersRouter.post('/status', validate({ body: changeOrdersStatusBody }), changeManyStatuses);
 adminOrdersRouter.get('/:number', validate({ params }), get);
 adminOrdersRouter.get('/:number/packing-slip', validate({ params }), packingSlip);
 adminOrdersRouter.patch(

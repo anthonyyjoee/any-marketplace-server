@@ -60,6 +60,7 @@
                   "CHECKOUT_IN_PROGRESS",
                   "DOWNLOAD_LIMIT_REACHED",
                   "ADDRESS_BOOK_FULL",
+                  "ACCOUNT_HAS_OPEN_ORDERS",
                   "RATE_LIMITED",
                   "SHIPPING_PROVIDER_ERROR",
                   "PAYMENT_PROVIDER_ERROR",
@@ -879,6 +880,687 @@
           "senderAddress"
         ]
       },
+      "CreateAddressRequest": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+62[1-9]\\d{7,12}$",
+            "description": "E.164, e.g. +6281234567890"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Street, number, RT/RW and other details"
+          },
+          "destination": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "province": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "district": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "subdistrict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "postalCode": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "id",
+              "province",
+              "city",
+              "district",
+              "subdistrict",
+              "postalCode"
+            ],
+            "additionalProperties": false,
+            "description": "The destination picked from `GET /api/v1/shipping/destinations`"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "default": false,
+            "description": "Make it the default; the first address saved always is"
+          }
+        },
+        "required": [
+          "recipient",
+          "phone",
+          "line",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateAddressRequest": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+62[1-9]\\d{7,12}$",
+            "description": "E.164, e.g. +6281234567890"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Street, number, RT/RW and other details"
+          },
+          "destination": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "province": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "district": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "subdistrict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "postalCode": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "id",
+              "province",
+              "city",
+              "district",
+              "subdistrict",
+              "postalCode"
+            ],
+            "additionalProperties": false,
+            "description": "The destination picked from `GET /api/v1/shipping/destinations`"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Make it the default; to change the default, set another one"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Address": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "province": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "district": {
+                "type": "string"
+              },
+              "subdistrict": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "postalCode": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "province",
+              "city",
+              "district",
+              "subdistrict",
+              "postalCode"
+            ],
+            "description": "Ready to send as `shipping.destination` at checkout"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "recipient",
+          "phone",
+          "line",
+          "destination",
+          "isDefault",
+          "createdAt"
+        ]
+      },
+      "OrderLookupRequest": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The order number, e.g. INV-20261210-0001"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "description": "The email the order was placed with"
+          }
+        },
+        "required": [
+          "number",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "OrderStatus": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah, shipping included"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "checkoutUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The payment page; only while unpaid"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When an unpaid order is cancelled; only while unpaid"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "total",
+          "paidAt",
+          "checkoutUrl",
+          "expiresAt"
+        ]
+      },
+      "CustomerOrderListItem": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "itemCount": {
+            "type": "integer",
+            "description": "Units bought, all lines together"
+          },
+          "firstItemName": {
+            "type": "string",
+            "description": "The first line’s name, to recognize the order by"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "total",
+          "itemCount",
+          "firstItemName",
+          "createdAt"
+        ]
+      },
+      "CustomerOrder": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "Also the invoice number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "refunded"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "shippedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "physical",
+                    "digital"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ]
+                  }
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "integer",
+                  "description": "Per unit, as bought"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "total": {
+                  "type": "integer",
+                  "description": "Whole rupiah"
+                }
+              },
+              "required": [
+                "type",
+                "name",
+                "options",
+                "sku",
+                "price",
+                "quantity",
+                "total"
+              ]
+            }
+          },
+          "subtotal": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shippingCost": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole rupiah"
+          },
+          "shipping": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "type": "object",
+                "properties": {
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  },
+                  "subdistrict": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "recipient",
+                  "phone",
+                  "line",
+                  "subdistrict",
+                  "district",
+                  "city",
+                  "province",
+                  "postalCode"
+                ]
+              },
+              "courier": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "RajaOngkir courier code, e.g. `jne`"
+              },
+              "service": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trackingNo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Set once the order has shipped"
+              }
+            },
+            "required": [
+              "address",
+              "courier",
+              "service",
+              "trackingNo"
+            ],
+            "description": "Null for an order with nothing to ship"
+          },
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "checkoutUrl": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The payment page; only while unpaid"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "method",
+              "checkoutUrl",
+              "expiresAt"
+            ]
+          },
+          "invoiceAvailable": {
+            "type": "boolean",
+            "description": "Once paid: `GET …/invoice` sends the PDF"
+          }
+        },
+        "required": [
+          "number",
+          "status",
+          "createdAt",
+          "paidAt",
+          "shippedAt",
+          "completedAt",
+          "cancelledAt",
+          "items",
+          "subtotal",
+          "shippingCost",
+          "total",
+          "shipping",
+          "payment",
+          "invoiceAvailable"
+        ]
+      },
+      "ExportedOrder": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CustomerOrder"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "contact": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "phone"
+                ]
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "paid",
+                        "expired",
+                        "failed"
+                      ]
+                    },
+                    "method": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer",
+                      "description": "Whole rupiah"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "paidAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "method",
+                    "amount",
+                    "createdAt",
+                    "paidAt"
+                  ]
+                },
+                "description": "Every payment attempt, newest first"
+              }
+            },
+            "required": [
+              "contact",
+              "payments"
+            ]
+          }
+        ]
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -934,6 +1616,54 @@
           "role",
           "locale",
           "createdAt"
+        ]
+      },
+      "AccountExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "consent": {
+            "type": "object",
+            "properties": {
+              "acceptedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the privacy policy was accepted at sign-up; null for older or Google sign-ups"
+              }
+            },
+            "required": [
+              "acceptedAt"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedOrder"
+            },
+            "description": "Oldest first, item names in the profile language"
+          }
+        },
+        "required": [
+          "exportedAt",
+          "profile",
+          "consent",
+          "addresses",
+          "orders"
         ]
       },
       "AdminVariant": {
@@ -1741,383 +2471,6 @@
           "priceMax",
           "compareAtPrice",
           "soldOut"
-        ]
-      },
-      "OrderLookupRequest": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 60,
-            "description": "The order number, e.g. INV-20261210-0001"
-          },
-          "email": {
-            "type": "string",
-            "maxLength": 254,
-            "format": "email",
-            "description": "The email the order was placed with"
-          }
-        },
-        "required": [
-          "number",
-          "email"
-        ],
-        "additionalProperties": false
-      },
-      "OrderStatus": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending_payment",
-              "paid",
-              "processing",
-              "shipped",
-              "delivered",
-              "completed",
-              "cancelled",
-              "refunded"
-            ]
-          },
-          "total": {
-            "type": "integer",
-            "description": "Whole rupiah, shipping included"
-          },
-          "paidAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "checkoutUrl": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The payment page; only while unpaid"
-          },
-          "expiresAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "When an unpaid order is cancelled; only while unpaid"
-          }
-        },
-        "required": [
-          "number",
-          "status",
-          "total",
-          "paidAt",
-          "checkoutUrl",
-          "expiresAt"
-        ]
-      },
-      "CustomerOrderListItem": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending_payment",
-              "paid",
-              "processing",
-              "shipped",
-              "delivered",
-              "completed",
-              "cancelled",
-              "refunded"
-            ]
-          },
-          "total": {
-            "type": "integer",
-            "description": "Whole rupiah"
-          },
-          "itemCount": {
-            "type": "integer",
-            "description": "Units bought, all lines together"
-          },
-          "firstItemName": {
-            "type": "string",
-            "description": "The first line’s name, to recognize the order by"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "number",
-          "status",
-          "total",
-          "itemCount",
-          "firstItemName",
-          "createdAt"
-        ]
-      },
-      "CustomerOrder": {
-        "type": "object",
-        "properties": {
-          "number": {
-            "type": "string",
-            "description": "Also the invoice number"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending_payment",
-              "paid",
-              "processing",
-              "shipped",
-              "delivered",
-              "completed",
-              "cancelled",
-              "refunded"
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "paidAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "shippedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "completedAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "cancelledAt": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "physical",
-                    "digital"
-                  ]
-                },
-                "name": {
-                  "type": "string"
-                },
-                "options": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string"
-                      },
-                      "value": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "value"
-                    ]
-                  }
-                },
-                "sku": {
-                  "type": "string"
-                },
-                "price": {
-                  "type": "integer",
-                  "description": "Per unit, as bought"
-                },
-                "quantity": {
-                  "type": "integer"
-                },
-                "total": {
-                  "type": "integer",
-                  "description": "Whole rupiah"
-                }
-              },
-              "required": [
-                "type",
-                "name",
-                "options",
-                "sku",
-                "price",
-                "quantity",
-                "total"
-              ]
-            }
-          },
-          "subtotal": {
-            "type": "integer",
-            "description": "Whole rupiah"
-          },
-          "shippingCost": {
-            "type": "integer",
-            "description": "Whole rupiah"
-          },
-          "total": {
-            "type": "integer",
-            "description": "Whole rupiah"
-          },
-          "shipping": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "address": {
-                "type": "object",
-                "properties": {
-                  "recipient": {
-                    "type": "string"
-                  },
-                  "phone": {
-                    "type": "string"
-                  },
-                  "line": {
-                    "type": "string"
-                  },
-                  "subdistrict": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "district": {
-                    "type": "string"
-                  },
-                  "city": {
-                    "type": "string"
-                  },
-                  "province": {
-                    "type": "string"
-                  },
-                  "postalCode": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "recipient",
-                  "phone",
-                  "line",
-                  "subdistrict",
-                  "district",
-                  "city",
-                  "province",
-                  "postalCode"
-                ]
-              },
-              "courier": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "RajaOngkir courier code, e.g. `jne`"
-              },
-              "service": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "trackingNo": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Set once the order has shipped"
-              }
-            },
-            "required": [
-              "address",
-              "courier",
-              "service",
-              "trackingNo"
-            ],
-            "description": "Null for an order with nothing to ship"
-          },
-          "payment": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "method": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "checkoutUrl": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "The payment page; only while unpaid"
-              },
-              "expiresAt": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "method",
-              "checkoutUrl",
-              "expiresAt"
-            ]
-          },
-          "invoiceAvailable": {
-            "type": "boolean",
-            "description": "Once paid: `GET …/invoice` sends the PDF"
-          }
-        },
-        "required": [
-          "number",
-          "status",
-          "createdAt",
-          "paidAt",
-          "shippedAt",
-          "completedAt",
-          "cancelledAt",
-          "items",
-          "subtotal",
-          "shippingCost",
-          "total",
-          "shipping",
-          "payment",
-          "invoiceAvailable"
         ]
       },
       "AdminOrderListItem": {
@@ -3047,229 +3400,6 @@
           "downloads",
           "keys",
           "missingKeys"
-        ]
-      },
-      "CreateAddressRequest": {
-        "type": "object",
-        "properties": {
-          "recipient": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+62[1-9]\\d{7,12}$",
-            "description": "E.164, e.g. +6281234567890"
-          },
-          "line": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300,
-            "description": "Street, number, RT/RW and other details"
-          },
-          "destination": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              "province": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "city": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "district": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "subdistrict": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "postalCode": {
-                "type": "string",
-                "pattern": "^\\d{5}$"
-              }
-            },
-            "required": [
-              "id",
-              "province",
-              "city",
-              "district",
-              "subdistrict",
-              "postalCode"
-            ],
-            "additionalProperties": false,
-            "description": "The destination picked from `GET /api/v1/shipping/destinations`"
-          },
-          "isDefault": {
-            "type": "boolean",
-            "default": false,
-            "description": "Make it the default; the first address saved always is"
-          }
-        },
-        "required": [
-          "recipient",
-          "phone",
-          "line",
-          "destination"
-        ],
-        "additionalProperties": false
-      },
-      "UpdateAddressRequest": {
-        "type": "object",
-        "properties": {
-          "recipient": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "phone": {
-            "type": "string",
-            "pattern": "^\\+62[1-9]\\d{7,12}$",
-            "description": "E.164, e.g. +6281234567890"
-          },
-          "line": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300,
-            "description": "Street, number, RT/RW and other details"
-          },
-          "destination": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer",
-                "exclusiveMinimum": 0
-              },
-              "province": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "city": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "district": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "subdistrict": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "minLength": 1,
-                "maxLength": 100
-              },
-              "postalCode": {
-                "type": "string",
-                "pattern": "^\\d{5}$"
-              }
-            },
-            "required": [
-              "id",
-              "province",
-              "city",
-              "district",
-              "subdistrict",
-              "postalCode"
-            ],
-            "additionalProperties": false,
-            "description": "The destination picked from `GET /api/v1/shipping/destinations`"
-          },
-          "isDefault": {
-            "type": "boolean",
-            "enum": [
-              true
-            ],
-            "description": "Make it the default; to change the default, set another one"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Address": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "recipient": {
-            "type": "string"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "line": {
-            "type": "string"
-          },
-          "destination": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "integer"
-              },
-              "province": {
-                "type": "string"
-              },
-              "city": {
-                "type": "string"
-              },
-              "district": {
-                "type": "string"
-              },
-              "subdistrict": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "postalCode": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "province",
-              "city",
-              "district",
-              "subdistrict",
-              "postalCode"
-            ],
-            "description": "Ready to send as `shipping.destination` at checkout"
-          },
-          "isDefault": {
-            "type": "boolean"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "recipient",
-          "phone",
-          "line",
-          "destination",
-          "isDefault",
-          "createdAt"
         ]
       },
       "AdminCustomerListItem": {
@@ -4879,6 +5009,580 @@
         }
       }
     },
+    "/api/v1/me/addresses": {
+      "get": {
+        "tags": [
+          "Addresses"
+        ],
+        "summary": "List my saved addresses",
+        "description": "The default first, then the newest.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The addresses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Address"
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Addresses"
+        ],
+        "summary": "Save an address",
+        "description": "409 `ADDRESS_BOOK_FULL` past 20 addresses.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAddressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The saved address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Address"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/addresses/{id}": {
+      "patch": {
+        "tags": [
+          "Addresses"
+        ],
+        "summary": "Change a saved address",
+        "description": "Only the fields sent change. 404 for an address that isn’t mine.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Address"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Addresses"
+        ],
+        "summary": "Delete a saved address",
+        "description": "Deleting the default makes the newest remaining address the default.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "List my orders",
+        "description": "The signed-in customer’s orders, newest first (ACC-2).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "pageSize",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerOrderListItem"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PageMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/orders/{number}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Get one of my orders",
+        "description": "Items as bought, totals, shipping with the tracking number once shipped, and the payment (ACC-2). 404 for an order that isn’t the signed-in customer’s.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/lookup": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Look up an order",
+        "description": "For guests: the order with this number, if it was placed with this email (ACC-3); the same 404 otherwise. 10 tries per 15 minutes, then 429 `RATE_LIMITED`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "en"
+              ],
+              "default": "id"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLookupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (`RATE_LIMITED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/status/{token}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Follow an order’s status",
+        "description": "For the payment return page, which has the token from checkout or the return URL: whether the order is paid yet, still waiting (with its payment page) or cancelled because it expired (CHK-4, CHK-5). 404 for a token that isn’t valid.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "`statusToken` from checkout"
+            },
+            "required": true,
+            "description": "`statusToken` from checkout",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderStatus"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -4990,6 +5694,97 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Delete my account",
+        "description": "Deletes the sign-in, profile, saved addresses and cart (UU PDP right to erasure). Orders are kept for the books without the account link. 409 `ACCOUNT_HAS_OPEN_ORDERS` while an order is unpaid, paid, shipping or delivered; 403 `FORBIDDEN` for admins. Sign out afterwards: the access token stops working when it expires.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account is deleted"
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Download everything the store holds about me",
+        "description": "The profile, sign-up consent, saved addresses and orders with their items and payments (UU PDP right of access). Sent as an attachment named `account-data-YYYY-MM-DD.json`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AccountExport"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }
@@ -7946,330 +8741,6 @@
         }
       }
     },
-    "/api/v1/me/orders": {
-      "get": {
-        "tags": [
-          "Orders"
-        ],
-        "summary": "List my orders",
-        "description": "The signed-in customer’s orders, newest first (ACC-2).",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            },
-            "required": false,
-            "name": "page",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            },
-            "required": false,
-            "name": "pageSize",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "id",
-                "en"
-              ],
-              "default": "id"
-            },
-            "required": false,
-            "name": "locale",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of orders",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/CustomerOrderListItem"
-                      }
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/PageMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input fails validation (`VALIDATION_ERROR`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/me/orders/{number}": {
-      "get": {
-        "tags": [
-          "Orders"
-        ],
-        "summary": "Get one of my orders",
-        "description": "Items as bought, totals, shipping with the tracking number once shipped, and the payment (ACC-2). 404 for an order that isn’t the signed-in customer’s.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 60,
-              "description": "The order number, e.g. INV-20261210-0001"
-            },
-            "required": true,
-            "description": "The order number, e.g. INV-20261210-0001",
-            "name": "number",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "id",
-                "en"
-              ],
-              "default": "id"
-            },
-            "required": false,
-            "name": "locale",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The order",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CustomerOrder"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input fails validation (`VALIDATION_ERROR`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource does not exist (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/orders/lookup": {
-      "post": {
-        "tags": [
-          "Orders"
-        ],
-        "summary": "Look up an order",
-        "description": "For guests: the order with this number, if it was placed with this email (ACC-3); the same 404 otherwise. 10 tries per 15 minutes, then 429 `RATE_LIMITED`.",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "id",
-                "en"
-              ],
-              "default": "id"
-            },
-            "required": false,
-            "name": "locale",
-            "in": "query"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrderLookupRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The order",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/CustomerOrder"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input fails validation (`VALIDATION_ERROR`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource does not exist (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited (`RATE_LIMITED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/orders/status/{token}": {
-      "get": {
-        "tags": [
-          "Orders"
-        ],
-        "summary": "Follow an order’s status",
-        "description": "For the payment return page, which has the token from checkout or the return URL: whether the order is paid yet, still waiting (with its payment page) or cancelled because it expired (CHK-4, CHK-5). 404 for a token that isn’t valid.",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200,
-              "description": "`statusToken` from checkout"
-            },
-            "required": true,
-            "description": "`statusToken` from checkout",
-            "name": "token",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/OrderStatus"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource does not exist (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/orders": {
       "get": {
         "tags": [
@@ -9370,256 +9841,6 @@
           },
           "403": {
             "description": "Signed in but not allowed (`FORBIDDEN`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource does not exist (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/me/addresses": {
-      "get": {
-        "tags": [
-          "Addresses"
-        ],
-        "summary": "List my saved addresses",
-        "description": "The default first, then the newest.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The addresses",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Address"
-                      }
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Addresses"
-        ],
-        "summary": "Save an address",
-        "description": "409 `ADDRESS_BOOK_FULL` past 20 addresses.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAddressRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The saved address",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Address"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input fails validation (`VALIDATION_ERROR`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflicts with the current state",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/me/addresses/{id}": {
-      "patch": {
-        "tags": [
-          "Addresses"
-        ],
-        "summary": "Change a saved address",
-        "description": "Only the fields sent change. 404 for an address that isn’t mine.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAddressRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The address",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/Address"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Input fails validation (`VALIDATION_ERROR`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource does not exist (`NOT_FOUND`)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Addresses"
-        ],
-        "summary": "Delete a saved address",
-        "description": "Deleting the default makes the newest remaining address the default.",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted"
-          },
-          "401": {
-            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
             "content": {
               "application/json": {
                 "schema": {

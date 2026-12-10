@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { myAddressesRouter } from '@/modules/addresses/addresses.routes';
+import { adminAuditLogsRouter } from '@/modules/audit/audit.routes';
 import { cartRouter } from '@/modules/cart/cart.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/categories.routes';
 import { checkoutRouter } from '@/modules/checkout/checkout.routes';
@@ -42,3 +43,4 @@ apiRouter.use('/admin/settings', adminSettingsRouter);
 apiRouter.use('/admin/orders', adminOrdersRouter);
 apiRouter.use('/admin/stats', adminStatsRouter);
 apiRouter.use('/admin/customers', adminCustomersRouter);
+apiRouter.use('/admin/audit-logs', adminAuditLogsRouter);

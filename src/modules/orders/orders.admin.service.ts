@@ -16,7 +16,7 @@ import { findOrderWithItemsByNumber } from './orders.repository';
 export async function listAdminOrders(
   query: ListAdminOrdersQuery,
 ): Promise<{ rows: AdminOrderListItem[]; meta: PageMeta }> {
-  const { q, status, type, from, to, sort } = query;
+  const { q, status, type, from, to, customerId, sort } = query;
   const { rows, total } = await findAdminOrders(
     {
       q,
@@ -24,6 +24,7 @@ export async function listAdminOrders(
       type,
       from: from ? jakartaDayStart(from) : undefined,
       before: to ? new Date(jakartaDayStart(to).getTime() + DAY_MS) : undefined,
+      userId: customerId,
     },
     sort,
     toSkipTake(query),

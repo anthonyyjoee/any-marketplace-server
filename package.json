@@ -29,6 +29,7 @@
     "seed:admin": "tsx --env-file-if-exists=.env prisma/seed-admin.ts",
     "seed:demo": "prisma db seed",
     "backup": "tsx --env-file-if-exists=.env src/backup/run.ts",
+    "load:checkout": "tsx --env-file-if-exists=.env load/checkout-oversell.ts",
     "erd": "prisma generate --generator erd",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepare": "husky",

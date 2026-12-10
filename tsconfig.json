@@ -23,5 +23,5 @@
     },
     "noEmit": true
   },
-  "include": ["src", "test", "prisma", "*.config.ts"]
+  "include": ["src", "test", "prisma", "load", "*.config.ts"]
 }

@@ -2182,6 +2182,10 @@
             "type": "boolean",
             "description": "Whether `POST …/ship` accepts this order now"
           },
+          "canCancel": {
+            "type": "boolean",
+            "description": "Whether `POST …/cancel` accepts this order now"
+          },
           "history": {
             "type": "array",
             "items": {
@@ -2263,6 +2267,7 @@
           "notes",
           "nextStatuses",
           "canShip",
+          "canCancel",
           "history"
         ]
       },
@@ -2310,6 +2315,164 @@
           "trackingNo"
         ],
         "additionalProperties": false
+      },
+      "OrderNotesRequest": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Replaces the notes; empty removes them"
+          }
+        },
+        "required": [
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "PackingSlip": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipTo": {
+            "type": "object",
+            "properties": {
+              "recipient": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "line": {
+                "type": "string"
+              },
+              "subdistrict": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "district": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "province": {
+                "type": "string"
+              },
+              "postalCode": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "recipient",
+              "phone",
+              "line",
+              "subdistrict",
+              "district",
+              "city",
+              "province",
+              "postalCode"
+            ]
+          },
+          "courier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackingNo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "$ref": "#/components/schemas/Localized"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "$ref": "#/components/schemas/Localized"
+                      },
+                      "value": {
+                        "$ref": "#/components/schemas/Localized"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "value"
+                    ]
+                  }
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "weightG": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Per unit"
+                }
+              },
+              "required": [
+                "name",
+                "options",
+                "sku",
+                "quantity",
+                "weightG"
+              ]
+            },
+            "description": "Only what goes in the parcel: digital items are left out"
+          },
+          "totalWeightG": {
+            "type": "integer",
+            "description": "All units together"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Internal notes, for whoever packs it"
+          }
+        },
+        "required": [
+          "number",
+          "createdAt",
+          "shipTo",
+          "courier",
+          "service",
+          "trackingNo",
+          "items",
+          "totalWeightG",
+          "notes"
+        ]
       },
       "LibraryItem": {
         "type": "object",
@@ -7609,6 +7772,279 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/notes": {
+      "put": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Save an order’s internal notes",
+        "description": "Notes for the store only; the customer never sees them.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderNotesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Input fails validation (`VALIDATION_ERROR`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/cancel": {
+      "post": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Cancel an unpaid order",
+        "description": "Cancels an order still waiting for payment and gives its stock back, recording who did it. A paid order is refunded instead. If the customer still pays the old payment page, the order re-opens when its stock is there. 409 `INVALID_STATUS_TRANSITION` when `canCancel` is false.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order, cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AdminOrder"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid token (`UNAUTHENTICATED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in but not allowed (`FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource does not exist (`NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/orders/{number}/packing-slip": {
+      "get": {
+        "tags": [
+          "Admin orders"
+        ],
+        "summary": "Get an order’s packing slip",
+        "description": "What goes in the parcel and where it goes, for printing. 409 `INVALID_STATUS_TRANSITION` for an order with nothing to ship or not paid for.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "The order number, e.g. INV-20261210-0001"
+            },
+            "required": true,
+            "description": "The order number, e.g. INV-20261210-0001",
+            "name": "number",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The packing slip",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PackingSlip"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }

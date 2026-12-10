@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { changeOrderStatus, shipOrder } from './orders.admin.actions.service';
+import {
+  cancelOrder,
+  changeOrderStatus,
+  saveOrderNotes,
+  shipOrder,
+} from './orders.admin.actions.service';
 
 const tx = vi.hoisted(() => ({}));
 const db = vi.hoisted(() => ({
@@ -11,6 +16,7 @@ const repository = vi.hoisted(() => ({ countPhysicalItems: vi.fn(), updateOrder:
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn() }));
 const adminService = vi.hoisted(() => ({ getAdminOrder: vi.fn() }));
 const emails = vi.hoisted(() => ({ queueOrderEmail: vi.fn() }));
+const cancelling = vi.hoisted(() => ({ cancelUnpaidOrderIn: vi.fn() }));
 const shipping = vi.hoisted(() => ({
   getShipping: () => ({
     couriers: [
@@ -25,6 +31,7 @@ vi.mock('./orders.repository', () => repository);
 vi.mock('@/modules/audit/audit.service', () => audit);
 vi.mock('./orders.admin.service', () => adminService);
 vi.mock('@/modules/emails/emails.service', () => emails);
+vi.mock('./orders.cancel.service', () => cancelling);
 vi.mock('@/providers/shipping/shipping', () => shipping);
 
 const now = new Date('2026-12-12T03:00:00Z');
@@ -135,5 +142,40 @@ describe('shipOrder', () => {
       details: { from: 'paid', to: 'shipped' },
     });
     expect(emails.queueOrderEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveOrderNotes', () => {
+  it('saves the notes, and an empty text as none', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'paid' });
+
+    await saveOrderNotes(order.number, 'Bungkus kado');
+    await saveOrderNotes(order.number, '');
+
+    expect(repository.updateOrder).toHaveBeenNthCalledWith(1, tx, 'order-1', {
+      notes: 'Bungkus kado',
+    });
+    expect(repository.updateOrder).toHaveBeenNthCalledWith(2, tx, 'order-1', { notes: null });
+  });
+});
+
+describe('cancelOrder', () => {
+  it('cancels an unpaid order as the admin', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'pending_payment' });
+    cancelling.cancelUnpaidOrderIn.mockResolvedValue(true);
+
+    await cancelOrder(order.number, 'admin-1', now);
+
+    expect(cancelling.cancelUnpaidOrderIn).toHaveBeenCalledWith(tx, 'order-1', 'admin-1', now);
+  });
+
+  it('throws INVALID_STATUS_TRANSITION for an order that isn’t waiting for payment', async () => {
+    adminRepository.lockOrderByNumber.mockResolvedValue({ ...order, status: 'paid' });
+    cancelling.cancelUnpaidOrderIn.mockResolvedValue(false);
+
+    await expect(cancelOrder(order.number, 'admin-1', now)).rejects.toMatchObject({
+      code: 'INVALID_STATUS_TRANSITION',
+      details: { from: 'paid', to: 'cancelled' },
+    });
   });
 });

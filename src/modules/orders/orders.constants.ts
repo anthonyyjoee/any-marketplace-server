@@ -64,3 +64,6 @@ export const COMPLETE_AFTER_DAYS = 7;
 
 /** Orders one transaction of the completion job finishes; it keeps going until none are left. */
 export const COMPLETION_BATCH_SIZE = 100;
+
+/** The admin's internal notes on an order. */
+export const ORDER_NOTES_MAX_LENGTH = 2000;

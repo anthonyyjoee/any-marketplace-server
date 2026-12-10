@@ -5,10 +5,12 @@ import { recordAudit } from '@/modules/audit/audit.service';
 import { queueOrderEmail } from '@/modules/emails/emails.service';
 import { getShipping } from '@/providers/shipping/shipping';
 
+import type { ShipOrderInput } from './orders.admin.actions.schemas';
 import { lockOrderByNumber } from './orders.admin.repository';
 import type { LockedOrder } from './orders.admin.repository';
-import type { AdminOrder, ShipOrderInput } from './orders.admin.schemas';
+import type { AdminOrder } from './orders.admin.schemas';
 import { getAdminOrder } from './orders.admin.service';
+import { cancelUnpaidOrderIn } from './orders.cancel.service';
 import type { AdminSetStatus } from './orders.constants';
 import { countPhysicalItems, updateOrder } from './orders.repository';
 import { adminNextStatuses, canShipOrder } from './orders.status';
@@ -107,6 +109,36 @@ export async function shipOrder(
       },
     });
     await queueOrderEmail('order.shipped', order.id, tx);
+  });
+  return getAdminOrder(number);
+}
+
+/** Replaces the order's internal notes; an empty text removes them. */
+export async function saveOrderNotes(number: string, notes: string): Promise<AdminOrder> {
+  await prisma.$transaction(async (tx) => {
+    const order = await lockOrFail(tx, number);
+    await updateOrder(tx, order.id, { notes: notes === '' ? null : notes });
+  });
+  return getAdminOrder(number);
+}
+
+/**
+ * Cancels an order still waiting for payment and gives its stock back, recording the admin who
+ * did it; 409 INVALID_STATUS_TRANSITION for any other order (a paid one is refunded instead).
+ */
+export async function cancelOrder(
+  number: string,
+  actorId: string,
+  now = new Date(),
+): Promise<AdminOrder> {
+  await prisma.$transaction(async (tx) => {
+    const order = await lockOrFail(tx, number);
+    if (!(await cancelUnpaidOrderIn(tx, order.id, actorId, now))) {
+      throw new AppError('INVALID_STATUS_TRANSITION', 409, 'Only unpaid orders can be cancelled', {
+        from: order.status,
+        to: 'cancelled',
+      });
+    }
   });
   return getAdminOrder(number);
 }

@@ -42,3 +42,4 @@ Environment variables are set per service in the Render dashboard, never in the 
    - **Sign In / Providers → Email**: turn on **Confirm email**.
    - **URL Configuration**: the site URL is the store (`https://<domain>`), and the redirect URLs include `https://<domain>/**`.
 
+5. Set up the nightly database backup of production ([backups](backups.md)).

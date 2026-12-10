@@ -229,6 +229,18 @@ export async function findOrderWithItemsByNumber(number: string): Promise<OrderW
   return prisma.order.findUnique({ where: { number }, include: withItemsAndPayment });
 }
 
+/** Every order of the user with its items and all its payments (newest first), oldest order first. */
+export async function findOrdersOfUserWithItems(userId: string): Promise<OrderWithItems[]> {
+  return prisma.order.findMany({
+    where: { userId },
+    include: {
+      items: { orderBy: { createdAt: 'asc' } },
+      payments: { orderBy: { createdAt: 'desc' } },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
 const listItem = {
   id: true,
   number: true,

@@ -122,7 +122,27 @@ export const customerOrder = registry.register(
   }),
 );
 
+/** An order in the customer's data export: what the account shows, plus contact and payments. */
+export const exportedOrder = registry.register(
+  'ExportedOrder',
+  customerOrder.extend({
+    contact: z.object({ name: z.string(), email: z.string(), phone: z.string() }),
+    payments: z
+      .array(
+        z.object({
+          status: z.enum(['pending', 'paid', 'expired', 'failed']),
+          method: z.string().nullable(),
+          amount,
+          createdAt: z.iso.datetime(),
+          paidAt: z.iso.datetime().nullable(),
+        }),
+      )
+      .describe('Every payment attempt, newest first'),
+  }),
+);
+
 export type CustomerOrder = z.infer<typeof customerOrder>;
+export type ExportedOrder = z.infer<typeof exportedOrder>;
 export type CustomerOrderListItem = z.infer<typeof customerOrderListItem>;
 
 const tags = ['Orders'];

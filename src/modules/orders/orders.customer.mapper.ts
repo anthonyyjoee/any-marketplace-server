@@ -1,8 +1,13 @@
 import type { Locale, Localized } from '@/lib/localized';
 import { toApiAmount } from '@/lib/money';
 
-import type { CustomerOrder, CustomerOrderListItem } from './orders.customer.schemas';
-import type { OrderListRow } from './orders.repository';
+import type {
+  CustomerOrder,
+  CustomerOrderListItem,
+  ExportedOrder,
+} from './orders.customer.schemas';
+import type { OrderListRow, OrderWithItems } from './orders.repository';
+import { toOrderSummary } from './orders.summary';
 import type { OrderSummary } from './orders.summary';
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
@@ -72,5 +77,20 @@ export function toCustomerOrder(order: OrderSummary, locale: Locale): CustomerOr
         }
       : null,
     invoiceAvailable: order.paidAt !== null,
+  };
+}
+
+/** The order as the customer's data export holds it: contact details and every payment too. */
+export function toExportedOrder(order: OrderWithItems, locale: Locale): ExportedOrder {
+  return {
+    ...toCustomerOrder(toOrderSummary(order), locale),
+    contact: { name: order.name, email: order.email, phone: order.phone },
+    payments: order.payments.map((payment) => ({
+      status: payment.status,
+      method: payment.method,
+      amount: toApiAmount(payment.amount),
+      createdAt: payment.createdAt.toISOString(),
+      paidAt: iso(payment.paidAt),
+    })),
   };
 }

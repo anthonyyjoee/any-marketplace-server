@@ -42,7 +42,7 @@ export type OrderSummary = {
   payment: { checkoutUrl: string | null; expiresAt: Date | null; method: string | null } | null;
 };
 
-function toSummary(order: OrderWithItems): OrderSummary {
+export function toOrderSummary(order: OrderWithItems): OrderSummary {
   const [payment] = order.payments;
   return {
     id: order.id,
@@ -84,10 +84,10 @@ function toSummary(order: OrderWithItems): OrderSummary {
 /** The order with its items and latest payment, or null when there is none. */
 export async function getOrderSummary(orderId: string): Promise<OrderSummary | null> {
   const order = await findOrderWithItems(orderId);
-  return order && toSummary(order);
+  return order && toOrderSummary(order);
 }
 
 export async function getOrderSummaryByNumber(number: string): Promise<OrderSummary | null> {
   const order = await findOrderWithItemsByNumber(number);
-  return order && toSummary(order);
+  return order && toOrderSummary(order);
 }

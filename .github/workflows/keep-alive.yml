@@ -1,0 +1,37 @@
+name: Keep the API awake
+
+# Render's free plan stops a service after 15 minutes without requests, and its scheduled jobs stop
+# with it. This pings production while the store is open (06:00–24:00 in Jakarta) and around the
+# nightly jobs (03:00 and 03:30), which keeps it within the free plan's monthly hours and leaves
+# some for staging, which is allowed to sleep (docs/adr/0006-render-and-cloudflare-hosting.md).
+# Skipped with a notice until the KEEP_ALIVE_URL repository variable is set.
+on:
+  schedule:
+    # 06:00–23:59 in Jakarta (23:00–16:59 UTC).
+    - cron: '*/10 0-16,23 * * *'
+    # Awake from 02:50 to 03:50 in Jakarta for the nightly jobs.
+    - cron: '50 19 * * *'
+    - cron: '*/10 20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      KEEP_ALIVE_URL: ${{ vars.KEEP_ALIVE_URL }}
+    steps:
+      - name: Skip until configured
+        if: env.KEEP_ALIVE_URL == ''
+        run: echo "::notice::Set the KEEP_ALIVE_URL repository variable to the production API's URL."
+      - name: Ping /health
+        if: env.KEEP_ALIVE_URL != ''
+        # A sleeping service takes up to about a minute to start.
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 15 --max-time 90 "${KEEP_ALIVE_URL%/}/health"

@@ -1,12 +1,12 @@
 import type { Request, Response } from 'express';
 
 import { signedInUser } from '@/lib/auth/middleware';
-import { ok } from '@/lib/respond';
+import { noContent, ok } from '@/lib/respond';
 import type { ValidatedRequest } from '@/lib/validate';
 
 import { toProfileResponse } from './profiles.mapper';
 import type { updateProfileBody } from './profiles.schemas';
-import { exportAccount, getProfile, updateProfile } from './profiles.service';
+import { deleteAccount, exportAccount, getProfile, updateProfile } from './profiles.service';
 
 type UpdateMeRequest = ValidatedRequest<{ body: typeof updateProfileBody }>;
 
@@ -35,4 +35,9 @@ export async function exportMe(req: Request, res: Response): Promise<void> {
     'cache-control': 'private, no-store',
   });
   ok(res, data);
+}
+
+export async function deleteMe(req: Request, res: Response): Promise<void> {
+  await deleteAccount(signedInUser(req).id);
+  noContent(res);
 }

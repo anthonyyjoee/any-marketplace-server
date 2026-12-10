@@ -7,7 +7,7 @@ import type {
 import { prisma } from '@/lib/db';
 import type { Transaction } from '@/lib/db';
 
-import { ORDER_NUMBER_LOCK } from './orders.constants';
+import { OPEN_ORDER_STATUSES, ORDER_NUMBER_LOCK } from './orders.constants';
 
 /** Holds the numbering lock until the transaction ends, so orders are numbered one at a time. */
 export async function lockOrderNumbering(tx: Transaction): Promise<void> {
@@ -227,6 +227,11 @@ export async function findOrderWithItems(id: string): Promise<OrderWithItems | n
 
 export async function findOrderWithItemsByNumber(number: string): Promise<OrderWithItems | null> {
   return prisma.order.findUnique({ where: { number }, include: withItemsAndPayment });
+}
+
+/** How many of the user's orders are still in progress. */
+export function countOpenOrdersOfUser(tx: Transaction, userId: string): Promise<number> {
+  return tx.order.count({ where: { userId, status: { in: [...OPEN_ORDER_STATUSES] } } });
 }
 
 /** Every order of the user with its items and all its payments (newest first), oldest order first. */

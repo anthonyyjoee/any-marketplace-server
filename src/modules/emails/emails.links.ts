@@ -14,4 +14,5 @@ export const storeLinks = {
     `${env.STORE_URL}/${locale}/orders/lookup?number=${encodeURIComponent(number)}`,
   adminOrder: (number: string): string =>
     `${env.STORE_URL}/admin/orders/${encodeURIComponent(number)}`,
+  adminProduct: (id: string): string => `${env.STORE_URL}/admin/products/${encodeURIComponent(id)}`,
 };

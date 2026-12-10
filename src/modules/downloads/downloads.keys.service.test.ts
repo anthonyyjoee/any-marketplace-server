@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { logger } from '@/lib/logger';
 
-import { assignLicenseKeys } from './downloads.keys.service';
+import { assignLicenseKeys, getLowKeyStock } from './downloads.keys.service';
 
 const repository = vi.hoisted(() => ({
   findKeyItems: vi.fn(),
   assignKeys: vi.fn(),
   countUnusedKeys: vi.fn(),
+  findKeyStockOfOrder: vi.fn(),
 }));
 
 vi.mock('./downloads.repository', () => repository);
@@ -88,5 +89,20 @@ describe('assignLicenseKeys', () => {
 
     expect(atTen.low).toEqual([]);
     expect(atNine.low).toEqual([{ productId: 'p1', left: 9 }]);
+  });
+});
+
+describe('getLowKeyStock', () => {
+  it('names the order’s products with fewer than 10 unused keys', async () => {
+    repository.findKeyStockOfOrder.mockResolvedValue([
+      { productId: 'p1', nameId: 'Lisensi A', nameEn: 'License A', left: 9 },
+      { productId: 'p2', nameId: 'Lisensi B', nameEn: 'License B', left: 10 },
+      { productId: 'p3', nameId: 'Lisensi C', nameEn: 'License C', left: 0 },
+    ]);
+
+    expect(await getLowKeyStock('order-1')).toEqual([
+      { productId: 'p1', name: { id: 'Lisensi A', en: 'License A' }, left: 9 },
+      { productId: 'p3', name: { id: 'Lisensi C', en: 'License C' }, left: 0 },
+    ]);
   });
 });

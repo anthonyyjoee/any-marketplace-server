@@ -61,6 +61,7 @@ async function deliverDigitalItems(tx: Transaction, order: LockedOrder, at: Date
   if (files > 0 || keys.assigned > 0 || keys.short.length > 0) {
     await queueOrderEmail('order.digital', order.id, tx);
   }
+  if (keys.low.length > 0) await queueOrderEmail('admin.low-keys', order.id, tx);
   if (keys.short.length > 0 || (await countPhysicalItems(tx, order.id)) > 0) return;
   await updateOrder(tx, order.id, { status: 'completed', completedAt: at });
   await recordAudit(tx, {

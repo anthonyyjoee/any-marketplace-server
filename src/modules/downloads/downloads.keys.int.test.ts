@@ -7,7 +7,7 @@ import { decryptSecret, encryptSecret, fingerprintSecret } from '@/lib/encryptio
 import { createDigitalProduct, deleteTestCatalog } from '@test/factories/catalog';
 import { createOrder, deleteTestOrders } from '@test/factories/orders';
 
-import { assignLicenseKeys } from './downloads.keys.service';
+import { assignLicenseKeys, getLowKeyStock } from './downloads.keys.service';
 
 afterAll(async () => {
   await deleteTestOrders();
@@ -75,5 +75,30 @@ describe('assignLicenseKeys', () => {
 
     expect(result.short).toEqual([]);
     expect(await keysOf(order.id)).toHaveLength(2);
+  });
+});
+
+describe('getLowKeyStock', () => {
+  it('counts the unused keys left for the order’s products, as they are now', async () => {
+    const { product, variantId } = await keyProduct(11);
+    const order = await paidOrder(product.id, variantId, 2);
+    await prisma.$transaction((tx) => assignLicenseKeys(tx, order.id, new Date()));
+
+    expect(await getLowKeyStock(order.id)).toEqual([
+      {
+        productId: product.id,
+        name: { id: product.nameId, en: product.nameEn },
+        left: 9,
+      },
+    ]);
+
+    await prisma.licenseKey.create({
+      data: {
+        productId: product.id,
+        keyEncrypted: encryptSecret('TOP-UP'),
+        keyHash: fingerprintSecret(`TOP-UP-${randomUUID()}`),
+      },
+    });
+    expect(await getLowKeyStock(order.id)).toEqual([]);
   });
 });

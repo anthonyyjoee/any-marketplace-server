@@ -4,7 +4,7 @@ import { renderInvoice } from '@/modules/invoices/invoices.pdf';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
 import type { StoreProfile } from '@/modules/settings/settings.service';
 
-import { newOrderForAdmins } from './emails.admin';
+import { lowKeysForAdmins, newOrderForAdmins } from './emails.admin';
 import { composeEmail, items, paragraph, section, SHIP_TO, t } from './emails.compose';
 import type { Block, OutgoingEmail } from './emails.compose';
 import { addressLines, courierLabel, itemLabel, jakartaTime } from './emails.format';
@@ -245,6 +245,7 @@ export const ORDER_EMAIL_BUILDERS = {
   'order.shipped': shipped,
   'order.digital': digital,
   'admin.new-order': newOrderForAdmins,
+  'admin.low-keys': lowKeysForAdmins,
 } satisfies Record<
   string,
   (order: OrderSummary, store: StoreProfile) => OutgoingEmail[] | Promise<OutgoingEmail[]>

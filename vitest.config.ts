@@ -36,6 +36,7 @@ export default defineConfig({
         'src/**/*.test.ts',
         'src/server.ts',
         'src/openapi/generate.ts',
+        'src/backup/run.ts',
         'src/generated/**',
         // Database queries and HTTP wiring are covered by the integration tests (`*.int.test.ts`),
         // which run against the local stack; unit coverage measures services, mappers and lib.

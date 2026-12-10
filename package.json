@@ -28,6 +28,7 @@
     "db:generate": "prisma generate --generator client",
     "seed:admin": "tsx --env-file-if-exists=.env prisma/seed-admin.ts",
     "seed:demo": "prisma db seed",
+    "backup": "tsx --env-file-if-exists=.env src/backup/run.ts",
     "erd": "prisma generate --generator erd",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
     "prepare": "husky",

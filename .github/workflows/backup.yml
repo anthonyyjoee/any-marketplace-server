@@ -1,0 +1,50 @@
+name: Database backup
+
+# Every night at 02:00 in Jakarta: pg_dump of production into its private R2 bucket, keeping 7 days
+# (docs/how-to/backups.md). Skipped with a notice until the BACKUP_* secrets are set.
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Back up the database to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_STORAGE_ENDPOINT: ${{ secrets.BACKUP_STORAGE_ENDPOINT }}
+      BACKUP_STORAGE_ACCESS_KEY_ID: ${{ secrets.BACKUP_STORAGE_ACCESS_KEY_ID }}
+      BACKUP_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_STORAGE_SECRET_ACCESS_KEY }}
+      BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+      # Supabase runs Postgres 17; an older pg_dump refuses to dump it.
+      PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+    steps:
+      - name: Skip until configured
+        if: env.BACKUP_DATABASE_URL == ''
+        run: echo "::notice::Set the BACKUP_* repository secrets to back up the database."
+      - if: env.BACKUP_DATABASE_URL != ''
+        uses: actions/checkout@v7
+      - if: env.BACKUP_DATABASE_URL != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install pg_dump 17
+        if: env.BACKUP_DATABASE_URL != ''
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+      - if: env.BACKUP_DATABASE_URL != ''
+        run: npm ci
+      - if: env.BACKUP_DATABASE_URL != ''
+        run: npm run backup

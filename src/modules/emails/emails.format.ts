@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/localized';
 import type { OrderSummary, OrderSummaryItem } from '@/modules/orders/orders.summary';
+import { FLAT_RATE_COURIER } from '@/modules/shipping/shipping.constants';
 
 import { escapeHtml } from './emails.layout';
 
@@ -71,6 +72,14 @@ export function itemsText(order: OrderSummary, locale: Locale): string {
   );
   const totals = totalsOf(order, locale).map(([label, amount]) => `${label}: ${amount}`);
   return [...lines, '', ...totals].join('\n');
+}
+
+const FLAT_RATE = { id: 'Tarif flat', en: 'Flat rate' } satisfies Record<Locale, string>;
+
+/** The courier and its service (`JNE REG`), or the flat rate by name; empty without a courier. */
+export function courierLabel(order: OrderSummary, locale: Locale): string {
+  if (order.courier === FLAT_RATE_COURIER) return FLAT_RATE[locale];
+  return [order.courier?.toUpperCase(), order.courierService].filter(Boolean).join(' ');
 }
 
 /** The shipping address as lines: recipient, street, area, city and postal code. */

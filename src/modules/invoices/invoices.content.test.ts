@@ -26,6 +26,16 @@ describe('invoiceContent', () => {
     expect(JSON.stringify(content)).not.toMatch(/pajak|PPN|tax/i);
   });
 
+  it('names the flat rate instead of its courier code', () => {
+    const order = buildOrderSummary({ courier: 'flat', courierService: 'FLAT' });
+
+    expect(invoiceContent(order).totals).toContainEqual(['Ongkos kirim (Tarif flat)', 'Rp 20.000']);
+    expect(invoiceContent({ ...order, locale: 'en' }).totals).toContainEqual([
+      'Shipping (Flat rate)',
+      'Rp 20.000',
+    ]);
+  });
+
   it('bills the customer and names where it was shipped', () => {
     const content = invoiceContent(buildOrderSummary());
 

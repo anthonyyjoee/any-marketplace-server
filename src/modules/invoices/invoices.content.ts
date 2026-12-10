@@ -1,6 +1,12 @@
 import { brand } from '@/config/brand';
 import type { Locale } from '@/lib/localized';
-import { addressLines, itemLabel, jakartaTime, rupiah } from '@/modules/emails/emails.format';
+import {
+  addressLines,
+  courierLabel,
+  itemLabel,
+  jakartaTime,
+  rupiah,
+} from '@/modules/emails/emails.format';
 import type { OrderSummary } from '@/modules/orders/orders.summary';
 
 const WORDS = {
@@ -62,7 +68,7 @@ export function invoiceContent(order: OrderSummary): InvoiceContent {
   const { locale } = order;
   const words = WORDS[locale];
   const paidAt = order.paidAt ?? order.createdAt;
-  const shipping = [order.courier?.toUpperCase(), order.courierService].filter(Boolean).join(' ');
+  const shipping = courierLabel(order, locale);
   return {
     locale,
     title: words.title,

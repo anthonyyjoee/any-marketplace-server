@@ -102,6 +102,22 @@ describe('order.shipped', () => {
     expect(email.text).toContain('JNE123');
   });
 
+  it('names the flat rate instead of its courier code', async () => {
+    const email = await only(
+      ORDER_EMAIL_BUILDERS['order.shipped'](
+        buildOrderSummary({
+          status: 'shipped',
+          trackingNo: 'JNE123',
+          courier: 'flat',
+          courierService: 'FLAT',
+        }),
+      ),
+    );
+
+    expect(email.text).toContain('Tarif flat');
+    expect(email.text).not.toContain('FLAT');
+  });
+
   it('is not sent without a tracking number', () => {
     expect(ORDER_EMAIL_BUILDERS['order.shipped'](buildOrderSummary({ status: 'shipped' }))).toEqual(
       [],

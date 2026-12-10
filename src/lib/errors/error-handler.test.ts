@@ -1,12 +1,15 @@
 import express from 'express';
 import { pinoHttp } from 'pino-http';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { logger } from '@/lib/logger';
 
+import { reportError } from '../monitoring';
 import { AppError } from './app-error';
 import { errorHandler, notFoundHandler } from './error-handler';
+
+vi.mock('../monitoring', () => ({ reportError: vi.fn() }));
 
 const app = express();
 app.use(pinoHttp({ logger }));
@@ -17,11 +20,18 @@ app.get('/expected', () => {
 app.get('/unexpected', () => {
   throw new Error('database password is hunter2');
 });
+app.get('/orders/:number', () => {
+  throw new AppError('PAYMENT_PROVIDER_ERROR', 502, 'Xendit is down');
+});
 app.post('/echo', (req, res) => {
   res.json(req.body);
 });
 app.use(notFoundHandler);
 app.use(errorHandler);
+
+beforeEach(() => {
+  vi.mocked(reportError).mockClear();
+});
 
 describe('errorHandler', () => {
   it('sends the code, message and details of an AppError', async () => {
@@ -70,5 +80,18 @@ describe('notFoundHandler', () => {
     expect(response.body).toEqual({
       error: { code: 'NOT_FOUND', message: 'Route GET /nope not found' },
     });
+  });
+
+  it('reports server errors with the route pattern, and not what the client got wrong', async () => {
+    await request(app).get('/unexpected');
+    await request(app).get('/orders/INV-1');
+    await request(app).get('/expected');
+
+    expect(reportError).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(reportError).mock.calls[0]?.[1]).toMatchObject({
+      method: 'GET',
+      route: '/unexpected',
+    });
+    expect(vi.mocked(reportError).mock.calls[1]?.[1]).toMatchObject({ route: '/orders/:number' });
   });
 });

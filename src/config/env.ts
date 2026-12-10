@@ -87,6 +87,12 @@ const envSchema = z
      */
     API_URL: optional(z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, ''))),
     RENDER_EXTERNAL_URL: optional(z.url()),
+    /** Sentry project DSN; empty sends no error reports. */
+    SENTRY_DSN: optional(z.url({ protocol: /^https$/ })),
+    /** Which deployment reports come from, e.g. `staging`; defaults to NODE_ENV. */
+    SENTRY_ENVIRONMENT: optional(z.string().min(1).max(64)),
+    /** Set by Render: the deployed commit, reported as the release. */
+    RENDER_GIT_COMMIT: optional(z.string().min(1)),
     /** The store's address, for links in emails; defaults to the first of CORS_ORIGINS. */
     STORE_URL: optional(
       z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),

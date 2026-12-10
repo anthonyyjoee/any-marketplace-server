@@ -87,6 +87,7 @@ Local tools: Supabase Studio at http://127.0.0.1:54323 and the email inbox (sign
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | API | `fake`, or `resend` with a key and a sender | `resend`; a key from **Resend → API Keys**, and a sender on the store's verified domain, e.g. `Store <orders@domain>` |
 | `STORE_URL` | API | Empty (the first of `CORS_ORIGINS`) | The store's address, for links in emails, e.g. `https://<domain>` |
 | `API_URL` | API | Empty (`http://localhost:<PORT>`) | Empty on Render (its own address), or the API's custom domain |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | API | Empty (no error reports) | The DSN from **Sentry → Project Settings → Client Keys**; the environment is set in `render.yaml` (`staging`, `production`) |
 | `SUPABASE_SECRET_KEY` | Seeds only | `SECRET_KEY` from `npx supabase status` | Only in your shell when seeding; never on Render |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` | Anything | The store owner's login |
 | `DEMO_PASSWORD` | `seed:demo` | Anything (8+ characters) | Password for the demo logins |

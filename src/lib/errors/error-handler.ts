@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 
+import { reportError } from '../monitoring';
 import { AppError } from './app-error';
 import type { ErrorCode } from './codes';
 
@@ -32,6 +33,16 @@ export const notFoundHandler: RequestHandler = (req) => {
 /** Sends every error in the shape of the API contract and hides internals of unexpected ones. */
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const appError = toAppError(err);
+
+  if (!appError || appError.status >= 500) {
+    const route = (req.route as { path?: unknown } | undefined)?.path;
+    reportError(err, {
+      requestId: typeof req.id === 'string' ? req.id : undefined,
+      method: req.method,
+      // The matched pattern (`/:number`), so no order number or token reaches the report.
+      route: `${req.baseUrl}${typeof route === 'string' ? route : ''}`,
+    });
+  }
 
   if (!appError) {
     req.log.error({ err }, 'unexpected error');

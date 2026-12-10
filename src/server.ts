@@ -6,8 +6,12 @@ import { setJobQueue } from '@/jobs/queue';
 import { startJobs, stopJobs } from '@/jobs/runner';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { flushMonitoring, initMonitoring } from '@/lib/monitoring';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+// Imports above only define things; nothing has run that could fail unreported.
+if (initMonitoring()) logger.info('error reporting on');
 
 const boss = createBoss();
 // Without the job runner, reservations never expire and payments aren't reconciled: don't serve.
@@ -24,6 +28,7 @@ function shutdown(signal: NodeJS.Signals): void {
     void stopJobs(boss)
       .catch((error: unknown) => logger.error({ err: error }, 'job runner did not stop cleanly'))
       .finally(() => prisma.$disconnect())
+      .finally(() => flushMonitoring())
       .finally(() => process.exit(0));
   });
   // Don't hang forever on keep-alive connections.

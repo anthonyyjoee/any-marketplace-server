@@ -40,7 +40,7 @@ describe('adminNextStatuses', () => {
     ['paid', true, ['processing']],
     ['paid', false, ['processing', 'completed']],
     ['processing', true, []],
-    ['shipped', true, ['delivered']],
+    ['shipped', true, ['delivered', 'completed']],
     ['delivered', true, ['completed']],
     ['pending_payment', true, []],
     ['refunded', false, []],

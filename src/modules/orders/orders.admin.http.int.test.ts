@@ -295,7 +295,7 @@ describe('POST /api/v1/admin/orders/:number/ship', () => {
       data: {
         status: 'shipped',
         canShip: false,
-        nextStatuses: ['delivered'],
+        nextStatuses: ['delivered', 'completed'],
         history: [
           { before: { status: 'paid' }, after: { status: 'shipped', trackingNo: 'JNE123' } },
         ],

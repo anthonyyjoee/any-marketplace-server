@@ -1,5 +1,6 @@
 import { sendEmailJob } from './emails.send.job';
 import type { JobDefinition } from './job';
+import { completeShippedOrdersJob } from './orders.complete-shipped.job';
 import { reconcilePaymentsJob } from './orders.reconcile-payments.job';
 import { releaseExpiredOrdersJob } from './orders.release-expired.job';
 
@@ -7,5 +8,6 @@ import { releaseExpiredOrdersJob } from './orders.release-expired.job';
 export const jobs: readonly JobDefinition[] = [
   releaseExpiredOrdersJob,
   reconcilePaymentsJob,
+  completeShippedOrdersJob,
   sendEmailJob,
 ];

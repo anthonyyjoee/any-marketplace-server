@@ -77,6 +77,10 @@ export async function findKeyItems(tx: Transaction, orderId: string): Promise<Ke
 /**
  * Gives the item up to `count` of the product's unused keys, oldest first, and returns how many
  * it got. Keys another transaction is assigning are skipped, so two orders never share one.
+ *
+ * The keys are picked in a MATERIALIZED CTE so the pick runs exactly once. Written as
+ * `WHERE id IN (SELECT … LIMIT n FOR UPDATE SKIP LOCKED)`, a plan that rescans the subquery per
+ * row skips the keys this statement already took and picks new ones, so LIMIT stops capping it.
  */
 export async function assignKeys(
   tx: Transaction,
@@ -85,14 +89,15 @@ export async function assignKeys(
   at: Date,
 ): Promise<number> {
   return tx.$executeRaw`
-    UPDATE license_keys SET order_item_id = ${item.id}::uuid, assigned_at = ${at}
-    WHERE id IN (
+    WITH picked AS MATERIALIZED (
       SELECT id FROM license_keys
       WHERE product_id = ${item.productId}::uuid AND order_item_id IS NULL
       ORDER BY created_at, id
       LIMIT ${count}
       FOR UPDATE SKIP LOCKED
-    )`;
+    )
+    UPDATE license_keys SET order_item_id = ${item.id}::uuid, assigned_at = ${at}
+    FROM picked WHERE license_keys.id = picked.id`;
 }
 
 export async function countUnusedKeys(tx: Transaction, productId: string): Promise<number> {

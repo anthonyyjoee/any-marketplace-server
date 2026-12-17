@@ -99,6 +99,7 @@ failure is logged, and the change is saved either way.
 | A product: details, options, variants, images, price, stock, new license keys, archiving | `products`, `product:<id>` |
 | Categories: create, edit, delete, reorder | `categories`, `products` |
 | Page content | `content:<key>`, e.g. `content:landing` |
+| Store settings: profile, social links, email sender | `store` |
 
 Product pages are fetched by slug, so tag them `products` like the lists. Changes the store never
 shows send nothing: a product's digital files, and a duplicate, which starts as a draft.

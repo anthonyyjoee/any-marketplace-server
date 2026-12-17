@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 import { AppError } from '@/lib/errors/app-error';
 import { logger } from '@/lib/logger';
+import { revalidateStore, STORE_TAGS } from '@/lib/revalidate';
 import { getEmail } from '@/providers/email/email';
 import { getShipping } from '@/providers/shipping/shipping';
 
@@ -15,6 +16,7 @@ import type {
   SaveStoreSettingsInput,
   ShippingSettings,
   StoreProfile,
+  StoreResponse,
   StoreSettings,
 } from './settings.schemas';
 
@@ -92,5 +94,12 @@ export async function saveStoreSettings(
   const social = input.social ?? (await getStoreSettings()).social;
   const settings: StoreSettings = { ...input, social };
   await saveSettingValue('store', settings);
+  void revalidateStore(STORE_TAGS);
   return withSenderAddress(settings);
+}
+
+/** The store's name, contact details and social links, for every page of the store. */
+export async function getStore(): Promise<StoreResponse> {
+  const { profile, social } = await getStoreSettings();
+  return { ...profile, social };
 }

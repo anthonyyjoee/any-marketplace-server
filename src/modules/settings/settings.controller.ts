@@ -6,6 +6,7 @@ import type { ValidatedRequest } from '@/lib/validate';
 import type { saveShippingSettingsBody, saveStoreSettingsBody } from './settings.schemas';
 import {
   getShippingSettingsForAdmin,
+  getStore as getStoreProfile,
   getStoreSettingsForAdmin,
   saveShippingSettings,
   saveStoreSettings,
@@ -30,4 +31,8 @@ export async function getStore(_req: Request, res: Response): Promise<void> {
 export async function saveStore(req: Request, res: Response): Promise<void> {
   const { body } = req as unknown as SaveStoreRequest;
   ok(res, await saveStoreSettings(body));
+}
+
+export async function getPublicStore(_req: Request, res: Response): Promise<void> {
+  ok(res, await getStoreProfile());
 }

@@ -17,6 +17,14 @@ export const DEFAULT_SHIPPING_SETTINGS = {
   flatRates: { sameCity: 10_000, sameProvince: 20_000, elsewhere: 35_000 },
 };
 
+/** No profile on any social network: the store shows no social links. */
+export const NO_SOCIAL_LINKS = {
+  instagram: null,
+  tiktok: null,
+  facebook: null,
+  youtube: null,
+};
+
 /** Until the admin saves the store settings: the details in src/config/brand.ts. */
 export const DEFAULT_STORE_SETTINGS = {
   profile: {
@@ -25,6 +33,7 @@ export const DEFAULT_STORE_SETTINGS = {
     whatsapp: brand.contact.whatsapp,
     address: brand.contact.address,
   },
+  social: NO_SOCIAL_LINKS,
   emailSender: { name: brand.name, replyTo: null },
 };
 

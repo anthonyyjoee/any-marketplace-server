@@ -21,6 +21,12 @@ const settings = {
     whatsapp: '+6281111111111',
     address: 'Jl. Braga 1, Bandung',
   },
+  social: {
+    instagram: 'https://www.instagram.com/tokokopi',
+    tiktok: 'https://www.tiktok.com/@tokokopi',
+    facebook: null,
+    youtube: null,
+  },
   emailSender: { name: 'Toko Kopi', replyTo: 'cs@toko.example' },
 };
 
@@ -50,6 +56,7 @@ describe('admin store settings', () => {
     expect(response.body).toMatchObject({
       data: {
         profile: { name: 'Any Marketplace' },
+        social: { instagram: null, tiktok: null, facebook: null, youtube: null },
         emailSender: { name: 'Any Marketplace', replyTo: null },
         senderAddress: null,
       },
@@ -62,6 +69,36 @@ describe('admin store settings', () => {
 
     expect(saved.status).toBe(200);
     expect(read.body).toEqual({ data: { ...settings, senderAddress: null } });
+  });
+
+  it('keeps the saved social links when a save leaves them out', async () => {
+    await asAdmin(request(app).put(PATH)).send(settings);
+
+    const saved = await asAdmin(request(app).put(PATH)).send({
+      profile: settings.profile,
+      emailSender: settings.emailSender,
+    });
+
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject({ data: { social: settings.social } });
+  });
+
+  it('refuses social links that aren’t https addresses', async () => {
+    const response = await asAdmin(request(app).put(PATH)).send({
+      ...settings,
+      social: { ...settings.social, facebook: 'javascript:alert(1)', youtube: 'http://yt.example' },
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      error: {
+        code: 'VALIDATION_ERROR',
+        details: expect.arrayContaining([
+          expect.objectContaining({ path: 'body.social.facebook' }),
+          expect.objectContaining({ path: 'body.social.youtube' }),
+        ]) as unknown,
+      },
+    });
   });
 
   it('refuses a sender name that would break the From header, and a bad phone', async () => {

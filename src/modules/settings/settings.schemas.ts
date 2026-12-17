@@ -2,7 +2,12 @@ import { z } from 'zod';
 
 import { bearerAuth, dataResponse, errorResponses, registry } from '@/openapi/registry';
 
-import { MAX_COURIERS, MAX_FLAT_RATE, SENDER_NAME_FORBIDDEN } from './settings.constants';
+import {
+  MAX_COURIERS,
+  MAX_FLAT_RATE,
+  NO_SOCIAL_LINKS,
+  SENDER_NAME_FORBIDDEN,
+} from './settings.constants';
 
 // ── Shipping ────────────────────────────────────────────────────────────────────────────────────
 
@@ -75,8 +80,30 @@ export const storeProfile = z
 
 export type StoreProfile = z.infer<typeof storeProfile>;
 
+const socialLink = z
+  .url({ protocol: /^https$/, hostname: z.regexes.domain })
+  .max(300)
+  .nullable()
+  .describe('The full https address of the profile; null hides it');
+
+export const storeSocialLinks = registry.register(
+  'StoreSocialLinks',
+  z
+    .object({
+      instagram: socialLink,
+      tiktok: socialLink,
+      facebook: socialLink,
+      youtube: socialLink,
+    })
+    .strict()
+    .describe('The store’s profiles on social networks, linked from the store'),
+);
+
+export type StoreSocialLinks = z.infer<typeof storeSocialLinks>;
+
 const storeSettingsShape = {
   profile: storeProfile,
+  social: storeSocialLinks,
   emailSender: z
     .object({
       name: z
@@ -93,10 +120,22 @@ const storeSettingsShape = {
     .strict(),
 };
 
-export const storeSettings = z.object(storeSettingsShape).strict();
+/** The settings as stored; documents saved before social links existed read as having none. */
+export const storeSettings = z
+  .object({ ...storeSettingsShape, social: storeSocialLinks.default(NO_SOCIAL_LINKS) })
+  .strict();
 export type StoreSettings = z.infer<typeof storeSettings>;
 
-export const saveStoreSettingsBody = registry.register('StoreSettings', storeSettings);
+export const saveStoreSettingsBody = registry.register(
+  'StoreSettings',
+  z
+    .object({
+      ...storeSettingsShape,
+      social: storeSocialLinks.optional().describe('Left out, the saved links are kept'),
+    })
+    .strict(),
+);
+export type SaveStoreSettingsInput = z.infer<typeof saveStoreSettingsBody>;
 
 export const adminStoreSettingsResponse = registry.register(
   'AdminStoreSettings',

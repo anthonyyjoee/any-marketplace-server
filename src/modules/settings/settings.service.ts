@@ -12,6 +12,7 @@ import { shippingSettings, storeSettings } from './settings.schemas';
 import type {
   AdminShippingSettings,
   AdminStoreSettings,
+  SaveStoreSettingsInput,
   ShippingSettings,
   StoreProfile,
   StoreSettings,
@@ -81,8 +82,15 @@ export async function getStoreSettingsForAdmin(): Promise<AdminStoreSettings> {
   return withSenderAddress(await getStoreSettings());
 }
 
-/** Replaces the store settings (ADM-6). */
-export async function saveStoreSettings(input: StoreSettings): Promise<AdminStoreSettings> {
-  await saveSettingValue('store', input);
-  return withSenderAddress(input);
+/**
+ * Replaces the store settings (ADM-6). Social links left out of the input keep their saved value,
+ * so an admin screen that doesn't know them can't erase them.
+ */
+export async function saveStoreSettings(
+  input: SaveStoreSettingsInput,
+): Promise<AdminStoreSettings> {
+  const social = input.social ?? (await getStoreSettings()).social;
+  const settings: StoreSettings = { ...input, social };
+  await saveSettingValue('store', settings);
+  return withSenderAddress(settings);
 }

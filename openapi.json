@@ -730,6 +730,55 @@
           "availableCouriers"
         ]
       },
+      "StoreSocialLinks": {
+        "type": "object",
+        "properties": {
+          "instagram": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "format": "uri",
+            "description": "The full https address of the profile; null hides it"
+          },
+          "tiktok": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "format": "uri",
+            "description": "The full https address of the profile; null hides it"
+          },
+          "facebook": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "format": "uri",
+            "description": "The full https address of the profile; null hides it"
+          },
+          "youtube": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "format": "uri",
+            "description": "The full https address of the profile; null hides it"
+          }
+        },
+        "required": [
+          "instagram",
+          "tiktok",
+          "facebook",
+          "youtube"
+        ],
+        "additionalProperties": false,
+        "description": "The store’s profiles on social networks, linked from the store"
+      },
       "StoreSettings": {
         "type": "object",
         "properties": {
@@ -770,6 +819,16 @@
             ],
             "additionalProperties": false
           },
+          "social": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StoreSocialLinks"
+              },
+              {
+                "description": "Left out, the saved links are kept"
+              }
+            ]
+          },
           "emailSender": {
             "type": "object",
             "properties": {
@@ -801,6 +860,48 @@
           "emailSender"
         ],
         "additionalProperties": false
+      },
+      "Store": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "description": "Where customers reach the store; shown in emails and invoices"
+          },
+          "whatsapp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+[1-9]\\d{7,14}$",
+            "description": "E.164, e.g. +6281234567890"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Shown under emails and on invoices"
+          },
+          "social": {
+            "$ref": "#/components/schemas/StoreSocialLinks"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "whatsapp",
+          "address",
+          "social"
+        ],
+        "additionalProperties": false,
+        "description": "How customers reach the store"
       },
       "AdminStoreSettings": {
         "type": "object",
@@ -842,6 +943,9 @@
             ],
             "additionalProperties": false
           },
+          "social": {
+            "$ref": "#/components/schemas/StoreSocialLinks"
+          },
           "emailSender": {
             "type": "object",
             "properties": {
@@ -877,6 +981,7 @@
         },
         "required": [
           "profile",
+          "social",
           "emailSender",
           "senderAddress"
         ]
@@ -5143,6 +5248,35 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/store": {
+      "get": {
+        "tags": [
+          "Store"
+        ],
+        "summary": "Get the store profile",
+        "description": "The store’s name, contact details and social links as the admin saved them, or the brand defaults until then. Saving the store settings revalidates the store’s `store` cache tag.",
+        "responses": {
+          "200": {
+            "description": "The store profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Store"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 }
               }
             }

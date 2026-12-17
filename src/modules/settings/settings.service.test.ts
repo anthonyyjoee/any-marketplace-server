@@ -5,7 +5,11 @@ import { createFakeEmail } from '@/providers/email/fake/fake.email';
 import { createFakeShipping } from '@/providers/shipping/fake/fake.shipping';
 import { setShipping } from '@/providers/shipping/shipping';
 
-import { DEFAULT_SHIPPING_SETTINGS, DEFAULT_STORE_SETTINGS } from './settings.constants';
+import {
+  DEFAULT_SHIPPING_SETTINGS,
+  DEFAULT_STORE_SETTINGS,
+  NO_SOCIAL_LINKS,
+} from './settings.constants';
 import type { ShippingSettings } from './settings.schemas';
 import {
   getShippingSettings,
@@ -110,11 +114,27 @@ describe('store settings', () => {
     expect(repository.findSettingValue).toHaveBeenCalledWith('store');
   });
 
-  it('saves them, and tells the admin no address sends emails while they are faked', async () => {
+  const social = { ...NO_SOCIAL_LINKS, instagram: 'https://instagram.com/toko' };
+
+  it('reads settings saved before social links existed as having none', async () => {
     repository.findSettingValue.mockResolvedValue(store);
 
-    expect(await saveStoreSettings(store)).toEqual({ ...store, senderAddress: null });
-    expect(repository.saveSettingValue).toHaveBeenCalledWith('store', store);
-    expect(await getStoreSettingsForAdmin()).toEqual({ ...store, senderAddress: null });
+    expect(await getStoreSettings()).toEqual({ ...store, social: NO_SOCIAL_LINKS });
+  });
+
+  it('saves them, and tells the admin no address sends emails while they are faked', async () => {
+    const settings = { ...store, social };
+    repository.findSettingValue.mockResolvedValue(settings);
+
+    expect(await saveStoreSettings(settings)).toEqual({ ...settings, senderAddress: null });
+    expect(repository.saveSettingValue).toHaveBeenCalledWith('store', settings);
+    expect(await getStoreSettingsForAdmin()).toEqual({ ...settings, senderAddress: null });
+  });
+
+  it('keeps the saved social links when a save leaves them out', async () => {
+    repository.findSettingValue.mockResolvedValue({ ...store, social });
+
+    expect(await saveStoreSettings(store)).toEqual({ ...store, social, senderAddress: null });
+    expect(repository.saveSettingValue).toHaveBeenCalledWith('store', { ...store, social });
   });
 });

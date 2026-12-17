@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { revalidateStore } from '@/lib/revalidate';
 import { setEmail } from '@/providers/email/email';
 import { createFakeEmail } from '@/providers/email/fake/fake.email';
 import { createFakeShipping } from '@/providers/shipping/fake/fake.shipping';
@@ -14,6 +15,7 @@ import type { ShippingSettings } from './settings.schemas';
 import {
   getShippingSettings,
   getShippingSettingsForAdmin,
+  getStore,
   getStoreSettings,
   getStoreSettingsForAdmin,
   saveShippingSettings,
@@ -23,6 +25,10 @@ import {
 const repository = vi.hoisted(() => ({ findSettingValue: vi.fn(), saveSettingValue: vi.fn() }));
 
 vi.mock('./settings.repository', () => repository);
+vi.mock('@/lib/revalidate', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  revalidateStore: vi.fn(),
+}));
 
 const saved: ShippingSettings = {
   origin: {
@@ -129,6 +135,20 @@ describe('store settings', () => {
     expect(await saveStoreSettings(settings)).toEqual({ ...settings, senderAddress: null });
     expect(repository.saveSettingValue).toHaveBeenCalledWith('store', settings);
     expect(await getStoreSettingsForAdmin()).toEqual({ ...settings, senderAddress: null });
+  });
+
+  it('refreshes the store’s pages after a save', async () => {
+    repository.findSettingValue.mockResolvedValue(store);
+
+    await saveStoreSettings({ ...store, social });
+
+    expect(revalidateStore).toHaveBeenCalledExactlyOnceWith(['store']);
+  });
+
+  it('gives the store the profile and social links, without the email sender', async () => {
+    repository.findSettingValue.mockResolvedValue({ ...store, social });
+
+    expect(await getStore()).toEqual({ ...store.profile, social });
   });
 
   it('keeps the saved social links when a save leaves them out', async () => {

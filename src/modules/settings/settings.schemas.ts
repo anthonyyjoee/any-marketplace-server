@@ -137,6 +137,14 @@ export const saveStoreSettingsBody = registry.register(
 );
 export type SaveStoreSettingsInput = z.infer<typeof saveStoreSettingsBody>;
 
+/** What the store shows customers; the email sender stays private. */
+export const storeResponse = registry.register(
+  'Store',
+  storeProfile.extend({ social: storeSocialLinks }).describe('How customers reach the store'),
+);
+
+export type StoreResponse = z.infer<typeof storeResponse>;
+
 export const adminStoreSettingsResponse = registry.register(
   'AdminStoreSettings',
   z.object({
@@ -212,5 +220,18 @@ registry.registerPath({
   responses: {
     200: dataResponse('The saved store settings', adminStoreSettingsResponse),
     ...errorResponses(400, 401, 403),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/store',
+  tags: ['Store'],
+  summary: 'Get the store profile',
+  description:
+    'The store’s name, contact details and social links as the admin saved them, or the brand ' +
+    'defaults until then. Saving the store settings revalidates the store’s `store` cache tag.',
+  responses: {
+    200: dataResponse('The store profile', storeResponse),
   },
 });

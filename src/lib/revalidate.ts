@@ -18,6 +18,9 @@ export function contentTags(key: string): string[] {
   return [`content:${key}`];
 }
 
+/** After the store settings change: the contact details and social links on every page. */
+export const STORE_TAGS = ['store'];
+
 /**
  * Asks the store to refresh the pages cached under these tags. Never throws: the change is already
  * saved, so a failure is only logged. Does nothing unless the store's URL and secret are set.

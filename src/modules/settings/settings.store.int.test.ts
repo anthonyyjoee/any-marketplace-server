@@ -129,3 +129,14 @@ describe('admin store settings', () => {
     expect((await request(app).get(PATH)).status).toBe(401);
   });
 });
+
+describe('public store profile', () => {
+  it('shows anyone the saved profile and social links, but not the email sender', async () => {
+    await asAdmin(request(app).put(PATH)).send(settings);
+
+    const response = await request(app).get('/api/v1/store');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { ...settings.profile, social: settings.social } });
+  });
+});

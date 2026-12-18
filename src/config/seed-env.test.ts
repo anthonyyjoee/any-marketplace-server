@@ -9,6 +9,17 @@ describe('parseSeedEnv', () => {
     expect(parseSeedEnv(base)).toEqual(base);
   });
 
+  it('treats variables left empty, as .env.example leaves them, as not set', () => {
+    const seedEnv = parseSeedEnv({
+      ...base,
+      ADMIN_EMAIL: '',
+      ADMIN_PASSWORD: '',
+      DEMO_PASSWORD: '',
+    });
+
+    expect(seedEnv).toEqual(base);
+  });
+
   it('rejects a short admin password and a bad email together', () => {
     expect(() =>
       parseSeedEnv({ ...base, ADMIN_EMAIL: 'not-an-email', ADMIN_PASSWORD: 'short' }),

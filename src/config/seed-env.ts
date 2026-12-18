@@ -1,16 +1,21 @@
 import { z } from 'zod';
 
+/** An optional variable; an empty value (as .env.example leaves it) counts as not set. */
+function optional<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+}
+
 /**
  * Variables only the seed scripts read. The secret key can create and delete users, so the
  * running API never loads it.
  */
 const seedEnvSchema = z.object({
   SUPABASE_URL: z.url(),
-  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
-  ADMIN_EMAIL: z.email().optional(),
-  ADMIN_PASSWORD: z.string().min(8).optional(),
+  SUPABASE_SECRET_KEY: optional(z.string().min(1)),
+  ADMIN_EMAIL: optional(z.email()),
+  ADMIN_PASSWORD: optional(z.string().min(8)),
   /** Password for the demo customer and demo admin; without it seed:demo makes no accounts. */
-  DEMO_PASSWORD: z.string().min(8).optional(),
+  DEMO_PASSWORD: optional(z.string().min(8)),
 });
 
 export type SeedEnv = z.infer<typeof seedEnvSchema>;
